@@ -375,7 +375,9 @@ interface GdtBearingTopicSceneProps {
 export const GdtBearingTopicScene: React.FC<GdtBearingTopicSceneProps> = ({ topics, activeId, onSelect }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasWrapRef = useRef<HTMLDivElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
   const [isVisible, setIsVisible] = useState(false);
+  const [audioMuted, setAudioMuted] = useState(false);
   const webglAvailable = useWebGLAvailable();
   const { state: timeline, setFocus } = useGdtSceneTimeline(isVisible && webglAvailable);
 
@@ -386,6 +388,20 @@ export const GdtBearingTopicScene: React.FC<GdtBearingTopicSceneProps> = ({ topi
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  // Play the ambient cinematic audio once the scene scrolls into view; pause
+  // when it leaves. Browsers may block the initial autoplay attempt until
+  // the user interacts — the mute/unmute button below doubles as that gesture.
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (isVisible && !audioMuted) {
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
+    } else {
+      audio.pause();
+    }
+  }, [isVisible, audioMuted]);
 
   useEffect(() => {
     setFocus(!!activeId);
@@ -443,6 +459,16 @@ export const GdtBearingTopicScene: React.FC<GdtBearingTopicSceneProps> = ({ topi
       <div className="absolute top-4 left-4 font-mono text-[10px] text-cyan-300/80 tracking-widest pointer-events-none">
         GD&amp;T LEARNING SYSTEM // SELECT A TOPIC
       </div>
+
+      <audio ref={audioRef} src="/audio/gdt-bearing-ambience.mp3" preload="auto" />
+      <button
+        type="button"
+        onClick={() => setAudioMuted((m) => !m)}
+        aria-label={audioMuted ? 'Unmute ambient sound' : 'Mute ambient sound'}
+        className="absolute top-4 right-4 flex h-7 w-7 items-center justify-center rounded-full border border-cyan-500/30 bg-slate-900/60 text-cyan-300/80 hover:text-cyan-200 hover:border-cyan-400/60 transition"
+      >
+        {audioMuted ? '🔇' : '🔊'}
+      </button>
     </div>
   );
 };
