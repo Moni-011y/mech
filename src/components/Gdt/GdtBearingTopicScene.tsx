@@ -259,12 +259,16 @@ const TopicPlatform: React.FC<PlatformProps> = ({
         distanceFactor={3.2}
         style={{ pointerEvents: 'none' }}
       >
-        <div ref={labelRef} className="flex flex-col items-center justify-center text-center" style={{ width: 150, opacity: 0 }}>
+        <div ref={labelRef} className="flex flex-col items-center justify-center text-center" style={{ width: 180, opacity: 0 }}>
           <span
-            className={`font-mono text-[13px] font-bold leading-tight ${
-              isActive ? 'text-cyan-200' : 'text-cyan-300/90'
+            className={`font-mono text-[17px] font-extrabold leading-tight ${
+              isActive ? 'text-amber-300' : 'text-white'
             }`}
-            style={{ textShadow: isActive ? '0 0 10px rgba(34,211,238,0.8)' : '0 0 4px rgba(34,211,238,0.3)' }}
+            style={{
+              textShadow: isActive
+                ? '0 0 12px rgba(252,211,77,0.9), 0 1px 3px rgba(0,0,0,0.9)'
+                : '0 0 8px rgba(34,211,238,0.6), 0 1px 3px rgba(0,0,0,0.9)',
+            }}
           >
             {topic.number}. {topic.label}
           </span>
