@@ -30,9 +30,9 @@ function useWebGLAvailable(): boolean {
   return available;
 }
 
-// ── Camera: isometric/three-quarter, eases toward the timeline's target each frame ──
+// ── Camera: top-down (bird's-eye), eases toward the timeline's target each frame ──
 const DESIGN_ASPECT = 1.7;
-const DESIGN_VERTICAL_FOV_DEG = 34;
+const DESIGN_VERTICAL_FOV_DEG = 42;
 
 const CameraRig: React.FC<{ timeline: React.MutableRefObject<GdtSceneState> }> = ({ timeline }) => {
   const { camera, size } = useThree();
@@ -54,11 +54,11 @@ const CameraRig: React.FC<{ timeline: React.MutableRefObject<GdtSceneState> }> =
   useFrame(({ clock }, delta) => {
     const t = timeline.current;
     const lerp = 1 - Math.pow(0.0015, delta);
-    const breathe = Math.sin(clock.elapsedTime * 0.1) * 0.25;
+    const breathe = Math.sin(clock.elapsedTime * 0.1) * 0.15;
     camera.position.z += (t.camZ + breathe - camera.position.z) * lerp;
     camera.position.y += (t.camY - camera.position.y) * lerp;
-    camera.position.x += (Math.sin(clock.elapsedTime * 0.07) * 0.5 - camera.position.x) * lerp * 0.5;
-    camera.lookAt(0, 0.1, 0);
+    camera.position.x += (Math.sin(clock.elapsedTime * 0.07) * 0.35 - camera.position.x) * lerp * 0.5;
+    camera.lookAt(0, 0, 0);
   });
   return null;
 };
@@ -259,7 +259,7 @@ const TopicPlatform: React.FC<PlatformProps> = ({
         transform
         occlude={false}
         position={[0, 0.3, 0]}
-        rotation={[-Math.PI / 2.4, 0, 0]}
+        rotation={[-Math.PI / 2.05, 0, 0]}
         distanceFactor={3.2}
         style={{ pointerEvents: 'none' }}
       >
@@ -297,7 +297,7 @@ const ConstellationScene: React.FC<SceneProps> = ({ topics, activeId, onSelect, 
     []
   );
   const tilts = useMemo<[number, number, number][]>(
-    () => angles.map((a) => [-0.42, -a + Math.PI / 2, 0]),
+    () => angles.map((a) => [-0.12, -a + Math.PI / 2, 0]),
     []
   );
 
@@ -420,7 +420,7 @@ export const GdtBearingTopicScene: React.FC<GdtBearingTopicSceneProps> = ({ topi
           <Canvas
             dpr={[1, 1.5]}
             gl={{ alpha: true, antialias: true }}
-            camera={{ position: [6.0, 3.6, 7.6], fov: 34 }}
+            camera={{ position: [1.2, 13.5, 3.4], fov: 42 }}
             style={{ background: 'transparent' }}
           >
             <ConstellationScene topics={topics} activeId={activeId} onSelect={onSelect} timeline={timeline} />
