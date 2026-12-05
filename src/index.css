@@ -139,11 +139,52 @@ html, body, #root {
   animation: spinReverseSlow 18s linear infinite;
 }
 
+/* Bearing cinematic hero — dark engineering backdrop effects */
+@keyframes scanSweep {
+  0% { transform: translateY(-120%); opacity: 0; }
+  12% { opacity: 0.55; }
+  88% { opacity: 0.55; }
+  100% { transform: translateY(120%); opacity: 0; }
+}
+.animate-scan-sweep {
+  animation: scanSweep 7s ease-in-out infinite;
+}
+
+@keyframes particleFloat {
+  0% { transform: translate(0, 0); opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translate(var(--particle-dx, 8px), var(--particle-dy, -46px)); opacity: 0; }
+}
+.animate-particle-float {
+  animation: particleFloat var(--particle-duration, 6s) ease-in-out infinite;
+}
+
+@keyframes circuitPulse {
+  0%, 100% { opacity: 0.22; }
+  50% { opacity: 0.95; }
+}
+.animate-circuit-pulse {
+  animation: circuitPulse var(--circuit-duration, 3.2s) ease-in-out infinite;
+}
+
+@keyframes gridFloorDrift {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 56px; }
+}
+.animate-grid-floor-drift {
+  animation: gridFloorDrift 3.2s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-grid-drift,
   .animate-spin-slow,
   .animate-spin-reverse-slow,
-  .animate-fadeIn {
+  .animate-fadeIn,
+  .animate-scan-sweep,
+  .animate-particle-float,
+  .animate-circuit-pulse,
+  .animate-grid-floor-drift {
     animation: none !important;
   }
 }

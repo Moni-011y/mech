@@ -9,6 +9,7 @@ import { FadeIn, TextReveal, SectionTransition, JITTER_EASE } from '../component
 import GdtSymbolStudio from '../components/Gdt/GdtSymbolStudio';
 import GdtCardsSection from '../components/Gdt/GdtCardsSection';
 import GdtTheorySection from '../components/Gdt/GdtTheorySection';
+import BearingCinematicHero from '../components/Gdt/BearingCinematicHero';
 import LabSymbolTheoryView from '../components/Gdt/LabSymbolTheoryView';
 import FlatnessVideoPlayer from '../components/Gdt/FlatnessVideoPlayer';
 import CircularityVideoPlayer from '../components/Gdt/CircularityVideoPlayer';
@@ -1228,7 +1229,6 @@ export default function GdtFundamentals() {
 
       {/* ── HERO ── */}
       <div className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-b from-white via-white to-blue-50/50">
-        <div className="absolute inset-0 lasak-dot-grid animate-grid-drift opacity-20 pointer-events-none" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
           <div className="flex items-start justify-between flex-wrap gap-4">
             <div>
@@ -1285,6 +1285,13 @@ export default function GdtFundamentals() {
               </button>
             ))}
           </div>
+
+          {/* Premium cinematic 3D bearing showcase */}
+          <FadeIn delay={0.08} yOffset={10}>
+            <div className="mt-7">
+              <BearingCinematicHero />
+            </div>
+          </FadeIn>
         </div>
       </div>
 
