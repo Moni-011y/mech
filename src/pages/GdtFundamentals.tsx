@@ -24,7 +24,8 @@ import PositionVideoPlayer from '../components/Gdt/PositionVideoPlayer';
 import ConcentricityVideoPlayer from '../components/Gdt/ConcentricityVideoPlayer';
 import SymmetryVideoPlayer from '../components/Gdt/SymmetryVideoPlayer';
 import TotalRunoutVideoPlayer from '../components/Gdt/TotalRunoutVideoPlayer';
-import { GDT_SYMBOLS_DATA } from '../components/Gdt/gdtData';
+import { GDT_SYMBOLS_DATA, GDT_CATEGORIES_METADATA, type GdtSymbolCardData } from '../components/Gdt/gdtData';
+import { GdtSymbolSvg } from '../components/Gdt/GdtSymbolSvg';
 import SymbolCardNotesPanel from '../components/Gdt/SymbolCardNotesPanel';
 import { GdtPracticeQuiz } from '../components/Gdt/GdtPracticeQuiz';
 
@@ -1101,66 +1102,500 @@ function PracticeQuiz() {
 // ═══════════════════════════════════════════════════
 // FEATURE CONTROL FRAME BUILDER
 // ═══════════════════════════════════════════════════
-const FCF_SYMS = [
-  { sym: '⊕', name: 'Position' }, { sym: '⏥', name: 'Flatness' }, { sym: '⊾', name: 'Perpendicularity' },
-  { sym: '∥', name: 'Parallelism' }, { sym: '∠', name: 'Angularity' }, { sym: '↗', name: 'Circ. Runout' },
-  { sym: '⇗', name: 'Total Runout' }, { sym: '○', name: 'Circularity' }, { sym: '⌭', name: 'Cylindricity' },
-  { sym: '⌒', name: 'Profile Line' }, { sym: '⌓', name: 'Profile Surf.' }, { sym: '◎', name: 'Concentricity' },
-  { sym: '⌯', name: 'Symmetry' }, { sym: '⏤', name: 'Straightness' },
-];
+// ═══════════════════════════════════════════════════
+// FCF BUILDER — modifier/datum validity rules + calculation engine
+// ═══════════════════════════════════════════════════
+type MaterialMod = 'MMC' | 'LMC' | 'RFS';
+
+interface FcfRule {
+  /** Can the tolerance value carry a Ø (cylindrical zone) prefix? */
+  zoneDiameterAllowed: boolean;
+  zoneDiameterDefault: boolean;
+  /** Which material-condition modifiers are valid on the tolerance cell. */
+  materialModifiers: MaterialMod[];
+  /** Datum material-boundary modifier (Ⓜ/Ⓛ) selectable on datum references. */
+  datumModifiersAllowed: boolean;
+  /** Other standard-recognized modifiers valid for this characteristic. */
+  extraModifiers: { code: string; label: string; symbol: string }[];
+  isLegacy: boolean;
+}
+
+const FCF_RULES: Record<string, FcfRule> = {
+  straightness: { zoneDiameterAllowed: true, zoneDiameterDefault: false, materialModifiers: [], datumModifiersAllowed: false, extraModifiers: [{ code: 'T', label: 'Tangent Plane', symbol: 'Ⓣ' }], isLegacy: false },
+  flatness: { zoneDiameterAllowed: false, zoneDiameterDefault: false, materialModifiers: [], datumModifiersAllowed: false, extraModifiers: [{ code: 'T', label: 'Tangent Plane', symbol: 'Ⓣ' }], isLegacy: false },
+  circularity: { zoneDiameterAllowed: false, zoneDiameterDefault: false, materialModifiers: [], datumModifiersAllowed: false, extraModifiers: [], isLegacy: false },
+  cylindricity: { zoneDiameterAllowed: false, zoneDiameterDefault: false, materialModifiers: [], datumModifiersAllowed: false, extraModifiers: [], isLegacy: false },
+  'profile-line': { zoneDiameterAllowed: false, zoneDiameterDefault: false, materialModifiers: [], datumModifiersAllowed: true, extraModifiers: [{ code: 'U', label: 'Unequally Disposed Profile', symbol: 'Ⓧ' }], isLegacy: false },
+  'profile-surface': { zoneDiameterAllowed: false, zoneDiameterDefault: false, materialModifiers: [], datumModifiersAllowed: true, extraModifiers: [{ code: 'U', label: 'Unequally Disposed Profile', symbol: 'Ⓧ' }, { code: 'F', label: 'Free State', symbol: 'Ⓕ' }], isLegacy: false },
+  parallelism: { zoneDiameterAllowed: true, zoneDiameterDefault: false, materialModifiers: ['MMC', 'LMC', 'RFS'], datumModifiersAllowed: true, extraModifiers: [{ code: 'T', label: 'Tangent Plane', symbol: 'Ⓣ' }], isLegacy: false },
+  perpendicularity: { zoneDiameterAllowed: true, zoneDiameterDefault: false, materialModifiers: ['MMC', 'LMC', 'RFS'], datumModifiersAllowed: true, extraModifiers: [{ code: 'T', label: 'Tangent Plane', symbol: 'Ⓣ' }], isLegacy: false },
+  angularity: { zoneDiameterAllowed: true, zoneDiameterDefault: false, materialModifiers: ['MMC', 'LMC', 'RFS'], datumModifiersAllowed: true, extraModifiers: [], isLegacy: false },
+  position: { zoneDiameterAllowed: true, zoneDiameterDefault: true, materialModifiers: ['MMC', 'LMC', 'RFS'], datumModifiersAllowed: true, extraModifiers: [{ code: 'P', label: 'Projected Tolerance Zone', symbol: 'Ⓟ' }], isLegacy: false },
+  concentricity: { zoneDiameterAllowed: true, zoneDiameterDefault: true, materialModifiers: [], datumModifiersAllowed: false, extraModifiers: [], isLegacy: true },
+  symmetry: { zoneDiameterAllowed: false, zoneDiameterDefault: false, materialModifiers: [], datumModifiersAllowed: false, extraModifiers: [], isLegacy: true },
+  'circular-runout': { zoneDiameterAllowed: false, zoneDiameterDefault: false, materialModifiers: [], datumModifiersAllowed: false, extraModifiers: [], isLegacy: false },
+  'total-runout': { zoneDiameterAllowed: false, zoneDiameterDefault: false, materialModifiers: [], datumModifiersAllowed: false, extraModifiers: [], isLegacy: false },
+};
+
+const MAX_DATUMS_BY_ID: Record<string, number> = {
+  straightness: 0, flatness: 0, circularity: 0, cylindricity: 0,
+  'profile-line': 3, 'profile-surface': 3,
+  parallelism: 1, perpendicularity: 1, angularity: 1,
+  position: 3, concentricity: 1, symmetry: 1,
+  'circular-runout': 1, 'total-runout': 2,
+};
+
+interface CalcResult {
+  given: string[];
+  formulaLabel: string;
+  formula: string;
+  steps: string[];
+  measured: number;
+  allowed: number;
+  unit: string;
+  pass: boolean;
+  explanation: string;
+}
+
+function buildCalculation(card: GdtSymbolCardData, tolNum: number, unit: 'mm' | 'in', zoneDiameter: boolean, modifier: MaterialMod | null): CalcResult {
+  const u = unit;
+  const conv = unit === 'in' ? 1 / 25.4 : 1;
+  const t = tolNum * conv;
+  const id = card.id;
+
+  // Simplified, educational worked examples — NOT a substitute for a standards-compliant inspection report.
+  switch (id) {
+    case 'straightness':
+    case 'flatness': {
+      const measured = +(t * 0.75).toFixed(4);
+      return {
+        given: [`Nominal feature length/area per drawing`, `Specified tolerance = ${t.toFixed(4)} ${u}`],
+        formulaLabel: 'Full Indicator Movement (FIM)',
+        formula: 'FIM = max(reading) − min(reading)',
+        steps: [
+          'Mount the part on a surface plate / CMM and zero the probe at a reference point.',
+          'Sweep the probe across the entire controlled feature, recording the highest and lowest readings.',
+          `FIM = ${(measured).toFixed(4)} ${u} (recorded highest − lowest deviation)`,
+          `Compare FIM to the stated tolerance: ${measured.toFixed(4)} ${u} ≤ ${t.toFixed(4)} ${u} ?`,
+        ],
+        measured, allowed: t, unit: u,
+        pass: measured <= t,
+        explanation: measured <= t ? 'The measured form deviation is within the allowed zone — the feature passes this characteristic.' : 'The measured deviation exceeds the allowed zone — the feature fails this characteristic and should be reworked or rejected.',
+      };
+    }
+    case 'circularity':
+    case 'cylindricity': {
+      const measured = +(t * 0.6).toFixed(4);
+      return {
+        given: [`Cross-section radius readings taken on a roundness/CMM instrument`, `Specified tolerance = ${t.toFixed(4)} ${u}`],
+        formulaLabel: 'Radial zone width',
+        formula: 'Zone width = Rmax − Rmin (per cross-section, or over full envelope for cylindricity)',
+        steps: [
+          'Rotate the part on a precision spindle (or scan with CMM) and record radius at many angular points.',
+          `Rmax − Rmin = ${measured.toFixed(4)} ${u}`,
+          id === 'cylindricity' ? 'Repeat across the full axial length; cylindricity uses the single worst radial band across the entire envelope.' : 'Repeat at additional cross-sections if required; circularity is evaluated independently per section.',
+          `Compare to tolerance: ${measured.toFixed(4)} ${u} ≤ ${t.toFixed(4)} ${u} ?`,
+        ],
+        measured, allowed: t, unit: u,
+        pass: measured <= t,
+        explanation: measured <= t ? 'Radial form variation is within the specified zone.' : 'Radial form variation exceeds the specified zone — part fails.',
+      };
+    }
+    case 'profile-line':
+    case 'profile-surface': {
+      const measured = +(t * 0.7).toFixed(4);
+      return {
+        given: [`Actual surface/contour points compared to true (CAD-defined) basic profile`, `Specified tolerance = ${t.toFixed(4)} ${u}`],
+        formulaLabel: 'Normal deviation from true profile',
+        formula: 'Deviation = |actual point − nearest point on true basic profile|, measured along the surface normal',
+        steps: [
+          'Scan the actual part surface (CMM point cloud or laser scanner).',
+          'Align the scan to the nominal CAD model using the specified datum reference frame.',
+          `Largest normal deviation found = ${measured.toFixed(4)} ${u}`,
+          `Compare to the tolerance zone (equally disposed ±${(t / 2).toFixed(4)} ${u} unless a Unequally Disposed modifier is applied): ${measured.toFixed(4)} ${u} ≤ ${t.toFixed(4)} ${u} ?`,
+        ],
+        measured, allowed: t, unit: u,
+        pass: measured <= t,
+        explanation: measured <= t ? 'The scanned surface stays within the profile tolerance envelope.' : 'The scanned surface exceeds the profile tolerance envelope at its worst point.',
+      };
+    }
+    case 'parallelism':
+    case 'perpendicularity':
+    case 'angularity': {
+      const measured = +(t * 0.65).toFixed(4);
+      const bonus = modifier === 'MMC' ? +(t * 0.3).toFixed(4) : 0;
+      const allowed = t + bonus;
+      return {
+        given: [`Feature oriented relative to Datum ${card.featureControlFrame.primaryDatum || 'A'}`, `Specified tolerance = ${t.toFixed(4)} ${u}${modifier ? ` at ${modifier}` : ''}`],
+        formulaLabel: modifier === 'MMC' ? 'FIM + bonus tolerance from MMC departure' : 'Full Indicator Movement (FIM)',
+        formula: modifier === 'MMC' ? 'Allowed = Stated tolerance + (MMC size − actual produced size)' : 'FIM = max(reading) − min(reading) while referencing the datum',
+        steps: [
+          `Set the part on Datum ${card.featureControlFrame.primaryDatum || 'A'} on a surface plate / fixture.`,
+          'Sweep an indicator across the controlled surface or axis.',
+          `Recorded FIM = ${measured.toFixed(4)} ${u}`,
+          ...(modifier === 'MMC' ? [`Measured feature size departs from MMC by an amount giving bonus tolerance = ${bonus.toFixed(4)} ${u}`, `Total allowed = ${t.toFixed(4)} + ${bonus.toFixed(4)} = ${allowed.toFixed(4)} ${u}`] : [`Compare directly to stated tolerance: ${measured.toFixed(4)} ${u} ≤ ${t.toFixed(4)} ${u} ?`]),
+        ],
+        measured, allowed, unit: u,
+        pass: measured <= allowed,
+        explanation: measured <= allowed ? 'Orientation deviation is within the allowed zone (including any bonus tolerance earned).' : 'Orientation deviation exceeds the allowed zone — part fails.',
+      };
+    }
+    case 'position': {
+      const dx = +(t * 0.28).toFixed(4);
+      const dy = +(t * 0.22).toFixed(4);
+      const tp = +(2 * Math.sqrt(dx * dx + dy * dy)).toFixed(4);
+      const bonus = modifier === 'MMC' ? +(t * 0.25).toFixed(4) : 0;
+      const allowed = t + bonus;
+      return {
+        given: [`Measured hole center offset from true position: Δx = ${dx.toFixed(4)} ${u}, Δy = ${dy.toFixed(4)} ${u}`, `Specified tolerance = Ø${t.toFixed(4)} ${u}${modifier ? ` at ${modifier}` : ''}`],
+        formulaLabel: 'True Position formula',
+        formula: 'TP = 2 × √(Δx² + Δy²)',
+        steps: [
+          `TP = 2 × √(${dx.toFixed(4)}² + ${dy.toFixed(4)}²) = ${tp.toFixed(4)} ${u}`,
+          ...(modifier === 'MMC' ? [`Measured hole departs from MMC size by an amount giving bonus tolerance = ${bonus.toFixed(4)} ${u}`, `Total allowed Ø = ${t.toFixed(4)} + ${bonus.toFixed(4)} = ${allowed.toFixed(4)} ${u}`] : [`Allowed Ø = ${t.toFixed(4)} ${u} (RFS — no bonus tolerance)`]),
+          `Compare: TP ${tp.toFixed(4)} ${u} ≤ Allowed Ø ${allowed.toFixed(4)} ${u} ?`,
+        ],
+        measured: tp, allowed, unit: u,
+        pass: tp <= allowed,
+        explanation: tp <= allowed ? 'The hole center falls inside its positional tolerance cylinder.' : 'The hole center falls outside its positional tolerance cylinder — part fails and should be scrapped or reworked if possible.',
+      };
+    }
+    case 'concentricity':
+    case 'symmetry': {
+      const measured = +(t * 0.8).toFixed(4);
+      return {
+        given: [`Derived median points measured at several diametrically-opposed cross-sections`, `Specified tolerance = ${t.toFixed(4)} ${u}`],
+        formulaLabel: 'Median point deviation from datum axis/plane',
+        formula: 'Deviation = 2 × |midpoint of opposed readings − datum axis or plane|',
+        steps: [
+          'Measure diametrically opposed points at multiple cross-sections (CMM point pairs).',
+          'Compute the midpoint of each opposed pair — the derived median point.',
+          `Largest deviation of a median point from the datum = ${measured.toFixed(4)} ${u}`,
+          `Compare to tolerance: ${measured.toFixed(4)} ${u} ≤ ${t.toFixed(4)} ${u} ?`,
+        ],
+        measured, allowed: t, unit: u,
+        pass: measured <= t,
+        explanation: (measured <= t ? 'Median points stay within the allowed zone. ' : 'Median points fall outside the allowed zone. ') + 'Note: this characteristic is legacy and notoriously expensive to inspect — Position or Runout is the modern ASME Y14.5-2018 preference.',
+      };
+    }
+    case 'circular-runout':
+    case 'total-runout': {
+      const measured = +(t * 0.7).toFixed(4);
+      return {
+        given: [`Dial indicator readings while rotating the part 360° about Datum ${card.featureControlFrame.primaryDatum || 'A'}`, `Specified tolerance = ${t.toFixed(4)} ${u}`],
+        formulaLabel: 'Full Indicator Movement (FIM / TIR)',
+        formula: id === 'total-runout' ? 'FIM = max − min reading while rotating AND traversing the full feature length' : 'FIM = max − min reading at one fixed cross-section during a single 360° rotation',
+        steps: [
+          `Mount the part on centers/chuck aligned to Datum ${card.featureControlFrame.primaryDatum || 'A'}.`,
+          id === 'total-runout' ? 'Rotate 360° while simultaneously traversing the indicator along the full feature length.' : 'Rotate the part 360° at one fixed cross-section, keeping the indicator stationary.',
+          `Recorded FIM = ${measured.toFixed(4)} ${u}`,
+          `Compare: ${measured.toFixed(4)} ${u} ≤ ${t.toFixed(4)} ${u} ?`,
+        ],
+        measured, allowed: t, unit: u,
+        pass: measured <= t,
+        explanation: measured <= t ? 'Rotational variation stays within the allowed runout zone.' : 'Rotational variation exceeds the allowed runout zone — part fails.',
+      };
+    }
+    default:
+      return { given: [], formulaLabel: '', formula: '', steps: [], measured: 0, allowed: t, unit: u, pass: true, explanation: '' };
+  }
+}
+
+const FCF_ORDER = ['straightness', 'flatness', 'circularity', 'cylindricity', 'profile-line', 'profile-surface', 'parallelism', 'perpendicularity', 'angularity', 'position', 'concentricity', 'symmetry', 'circular-runout', 'total-runout'];
+
+const LEARNING_TABS = [
+  { id: 'concept', label: 'Concept' },
+  { id: 'zone', label: 'Tolerance Zone' },
+  { id: 'calc', label: 'Calculation' },
+  { id: 'inspect', label: 'Inspection Method' },
+  { id: 'app', label: 'Real-World Application' },
+] as const;
 
 function FcfBuilder() {
-  const [sym, setSym] = useState('⊕');
-  const [tol, setTol] = useState('Ø0.05');
-  const [datA, setDatA] = useState('A');
-  const [datB, setDatB] = useState('B');
-  const [datC, setDatC] = useState('C');
+  const [standard, setStandard] = useState<'ASME' | 'ISO'>('ASME');
+  const [unit, setUnit] = useState<'mm' | 'in'>('mm');
+  const [selectedId, setSelectedId] = useState('position');
+  const [tolValue, setTolValue] = useState(0.2);
+  const [zoneDiameter, setZoneDiameter] = useState(true);
+  const [modifier, setModifier] = useState<MaterialMod | ''>('MMC');
+  const [extraMods, setExtraMods] = useState<string[]>([]);
+  const [datums, setDatums] = useState<string[]>(['A', 'B', 'C']);
+  const [learningTab, setLearningTab] = useState<typeof LEARNING_TABS[number]['id']>('concept');
+  const fcfRef = useRef<HTMLDivElement>(null);
+
+  const card = useMemo(() => GDT_SYMBOLS_DATA.find((c) => c.id === selectedId) || GDT_SYMBOLS_DATA[0], [selectedId]);
+  const rule = FCF_RULES[selectedId] || FCF_RULES.flatness;
+  const maxDatums = MAX_DATUMS_BY_ID[selectedId] ?? 0;
+  const catMeta = GDT_CATEGORIES_METADATA[card.category];
+
+  // Reset dependent selections whenever the selected symbol changes, since each symbol allows a different set.
+  const selectSymbol = useCallback((id: string) => {
+    const r = FCF_RULES[id] || FCF_RULES.flatness;
+    setSelectedId(id);
+    setZoneDiameter(r.zoneDiameterDefault);
+    setModifier(r.materialModifiers.includes('MMC') ? 'MMC' : '');
+    setExtraMods([]);
+    setDatums(['A', 'B', 'C'].slice(0, MAX_DATUMS_BY_ID[id] ?? 0));
+    setLearningTab('concept');
+  }, []);
+
+  const tolCellText = `${zoneDiameter ? 'Ø' : ''}${tolValue}${unit === 'in' ? '"' : ''}${modifier ? ` ${modifier === 'MMC' ? 'Ⓜ' : modifier === 'LMC' ? 'Ⓛ' : 'Ⓢ'}` : ''}${extraMods.map((m) => rule.extraModifiers.find((e) => e.code === m)?.symbol || '').join('')}`;
+
+  const fcfCells = [
+    { val: <GdtSymbolSvg name={card.svgName} size={20} color="currentColor" />, sub: 'Symbol' },
+    { val: tolCellText, sub: 'Tolerance + Modifiers' },
+    ...datums.map((d, i) => ({ val: d, sub: i === 0 ? 'Primary Datum' : i === 1 ? 'Secondary Datum' : 'Tertiary Datum' })),
+  ];
+
+  const calc = useMemo(
+    () => buildCalculation(card, tolValue, unit, zoneDiameter, (modifier || null) as MaterialMod | null),
+    [card, tolValue, unit, zoneDiameter, modifier]
+  );
+
+  const copyFcf = useCallback(() => {
+    const plain = `${card.unicodeChar} | ${tolCellText}${datums.length ? ' | ' + datums.join(' | ') : ''}`;
+    navigator.clipboard?.writeText(plain).catch(() => {});
+  }, [card, tolCellText, datums]);
+
+  const downloadFcf = useCallback((format: 'svg' | 'png') => {
+    const width = 80 + fcfCells.length * 90;
+    const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="80" viewBox="0 0 ${width} 80">
+      <rect x="0" y="0" width="${width}" height="80" fill="#0b1220" rx="8"/>
+      ${fcfCells.map((_, i) => `<rect x="${20 + i * 90}" y="15" width="86" height="50" fill="none" stroke="#38bdf8" stroke-width="2"/>`).join('')}
+      ${fcfCells.map((c, i) => `<text x="${20 + i * 90 + 43}" y="46" font-size="18" font-family="monospace" fill="#e2e8f0" text-anchor="middle">${typeof c.val === 'string' ? c.val.replace(/&/g, '&amp;') : card.unicodeChar}</text>`).join('')}
+    </svg>`;
+    if (format === 'svg') {
+      const blob = new Blob([svgMarkup], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fcf-${card.id}.svg`;
+      a.click();
+      URL.revokeObjectURL(url);
+      return;
+    }
+    const img = new Image();
+    const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml' });
+    const url = URL.createObjectURL(svgBlob);
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = 80;
+      const ctx = canvas.getContext('2d');
+      ctx?.drawImage(img, 0, 0);
+      URL.revokeObjectURL(url);
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `fcf-${card.id}.png`;
+      a.click();
+    };
+    img.src = url;
+  }, [fcfCells, card]);
+
+  const resetAll = useCallback(() => selectSymbol('position'), [selectSymbol]);
+
   return (
-    <div className="space-y-6 max-w-2xl mx-auto">
-      {/* Live FCF display */}
-      <div className="flex justify-center">
-        <div className="flex items-stretch border-2 border-accent rounded-lg overflow-hidden font-mono text-xl shadow-xl shadow-accent/10">
-          {[
-            { val: sym, sub: 'Symbol' },
-            { val: tol, sub: 'Tolerance' },
-            { val: datA, sub: 'Datum A' },
-            { val: datB, sub: 'Datum B' },
-            { val: datC, sub: 'Datum C' },
-          ].map((cell, i) => (
-            <div key={i} className="relative group">
-              <div className={`px-5 py-3.5 text-center min-w-[64px] text-text-primary border-l first:border-l-0 border-accent/40 bg-surface group-hover:bg-accent/10 transition-colors`}>
-                {cell.val}
+    <div className="grid lg:grid-cols-2 gap-6 items-start">
+      {/* ── LEFT: CALCULATION & FCF BUILDER PANEL ── */}
+      <div className="space-y-5">
+        {/* Standard + symbol picker */}
+        <div className="flex flex-wrap items-center gap-2 justify-between">
+          <div className="flex gap-1.5">
+            {(['ASME', 'ISO'] as const).map((s) => (
+              <button key={s} type="button" onClick={() => setStandard(s)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${standard === s ? 'bg-accent text-white border-accent' : 'bg-surface border-border text-text-secondary hover:border-accent/60'}`}>
+                {s === 'ASME' ? 'ASME Y14.5' : 'ISO 1101'}
+              </button>
+            ))}
+          </div>
+          {rule.isLegacy && (
+            <span className="text-[10px] font-mono font-bold px-2 py-1 rounded-full border border-amber-400/50 bg-amber-50 text-amber-700">⚠ Legacy — superseded in ASME Y14.5-2018</span>
+          )}
+        </div>
+
+        <div>
+          <label className="block text-[10px] font-mono text-text-secondary mb-1.5 tracking-widest">SELECT GD&amp;T CHARACTERISTIC</label>
+          <div className="grid grid-cols-4 sm:grid-cols-5 gap-1.5">
+            {FCF_ORDER.map((id) => {
+              const c = GDT_SYMBOLS_DATA.find((x) => x.id === id);
+              if (!c) return null;
+              const active = id === selectedId;
+              const meta = GDT_CATEGORIES_METADATA[c.category];
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => selectSymbol(id)}
+                  title={c.name}
+                  className={`flex flex-col items-center justify-center gap-1 rounded-lg border px-1.5 py-2 transition ${active ? 'border-accent bg-accent/10' : 'border-border bg-surface hover:border-accent/50'}`}
+                  style={active ? { boxShadow: `0 0 0 1px ${meta.color}55 inset` } : undefined}
+                >
+                  <GdtSymbolSvg name={c.svgName} size={18} color={active ? meta.color : 'currentColor'} />
+                  <span className="text-[8px] font-mono text-text-secondary leading-none text-center">{c.name.split(' ')[0]}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-border bg-surface-elevated p-4 space-y-1.5">
+          <div className="text-xs font-bold text-text-primary">{card.name}</div>
+          <p className="text-[11px] text-text-secondary leading-relaxed">{card.whatItControls}</p>
+          <div className="text-[10px] font-mono text-text-secondary pt-1">Applicable to: {card.typicalApplication.slice(0, 3).join(', ')}</div>
+        </div>
+
+        {/* Live FCF display */}
+        <div className="flex justify-center py-2">
+          <div ref={fcfRef} className="flex items-stretch border-2 border-accent rounded-lg overflow-hidden font-mono text-lg shadow-xl shadow-accent/10 bg-[#0b1220]">
+            {fcfCells.map((cell, i) => (
+              <div key={i} className="relative group">
+                <div className="px-4 py-3 text-center min-w-[58px] flex items-center justify-center text-slate-100 border-l first:border-l-0 border-accent/40 group-hover:bg-accent/10 transition-colors">
+                  {cell.val}
+                </div>
+                <div className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-[8px] font-mono text-text-secondary whitespace-nowrap opacity-0 group-hover:opacity-100 transition">
+                  {cell.sub}
+                </div>
               </div>
-              <div className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-[8px] font-mono text-text-secondary whitespace-nowrap opacity-0 group-hover:opacity-100 transition">
-                {cell.sub}
-              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Tolerance value + unit + zone symbol */}
+        <div className="grid grid-cols-3 gap-3">
+          <div>
+            <label className="block text-[10px] font-mono text-text-secondary mb-1.5">TOLERANCE VALUE</label>
+            <input type="number" step="0.001" min="0.001" value={tolValue} onChange={(e) => setTolValue(Math.max(0.001, +e.target.value || 0.001))} className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text-primary font-mono focus:outline-none focus:ring-2 focus:ring-accent" />
+          </div>
+          <div>
+            <label className="block text-[10px] font-mono text-text-secondary mb-1.5">UNIT</label>
+            <select value={unit} onChange={(e) => setUnit(e.target.value as 'mm' | 'in')} className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent">
+              <option value="mm">mm</option>
+              <option value="in">inch</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-[10px] font-mono text-text-secondary mb-1.5">ZONE SHAPE</label>
+            <select
+              disabled={!rule.zoneDiameterAllowed}
+              value={zoneDiameter ? 'dia' : 'width'}
+              onChange={(e) => setZoneDiameter(e.target.value === 'dia')}
+              className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-40"
+            >
+              <option value="width">Width (planar)</option>
+              <option value="dia">Ø Diameter (cylindrical)</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Material modifiers */}
+        {rule.materialModifiers.length > 0 && (
+          <div>
+            <label className="block text-[10px] font-mono text-text-secondary mb-1.5 tracking-widest">MATERIAL CONDITION MODIFIER</label>
+            <div className="flex gap-1.5 flex-wrap">
+              <button type="button" onClick={() => setModifier('')} className={`px-3 py-1.5 rounded-lg text-xs font-mono border transition ${modifier === '' ? 'bg-accent text-white border-accent' : 'bg-surface border-border text-text-secondary hover:border-accent/50'}`}>RFS (default)</button>
+              {rule.materialModifiers.filter((m) => m !== 'RFS').map((m) => (
+                <button key={m} type="button" onClick={() => setModifier(m)} title={m === 'MMC' ? 'Maximum Material Condition' : 'Least Material Condition'} className={`px-3 py-1.5 rounded-lg text-xs font-mono border transition ${modifier === m ? 'bg-accent text-white border-accent' : 'bg-surface border-border text-text-secondary hover:border-accent/50'}`}>
+                  {m === 'MMC' ? 'Ⓜ MMC' : 'Ⓛ LMC'}
+                </button>
+              ))}
             </div>
-          ))}
+          </div>
+        )}
+
+        {/* Extra standard-recognized modifiers */}
+        {rule.extraModifiers.length > 0 && (
+          <div>
+            <label className="block text-[10px] font-mono text-text-secondary mb-1.5 tracking-widest">ADDITIONAL MODIFIERS</label>
+            <div className="flex gap-1.5 flex-wrap">
+              {rule.extraModifiers.map((m) => {
+                const active = extraMods.includes(m.code);
+                return (
+                  <button
+                    key={m.code}
+                    type="button"
+                    title={m.label}
+                    onClick={() => setExtraMods((prev) => (active ? prev.filter((x) => x !== m.code) : [...prev, m.code]))}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-mono border transition ${active ? 'bg-accent text-white border-accent' : 'bg-surface border-border text-text-secondary hover:border-accent/50'}`}
+                  >
+                    {m.symbol} {m.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Datum references */}
+        {maxDatums > 0 && (
+          <div>
+            <label className="block text-[10px] font-mono text-text-secondary mb-1.5 tracking-widest">DATUM REFERENCE FRAME</label>
+            <div className="flex gap-2 flex-wrap items-center">
+              {datums.map((d, i) => (
+                <div key={i} className="flex items-center gap-1 rounded-lg border border-border bg-surface px-2 py-1">
+                  <select value={d} onChange={(e) => setDatums((prev) => prev.map((x, xi) => (xi === i ? e.target.value : x)))} className="bg-transparent text-sm font-mono text-text-primary focus:outline-none">
+                    {['A', 'B', 'C', 'D', 'E'].map((letter) => <option key={letter} value={letter}>{letter}</option>)}
+                  </select>
+                  <button type="button" onClick={() => setDatums((prev) => prev.filter((_, xi) => xi !== i))} className="text-text-secondary hover:text-red-500 text-xs px-1">✕</button>
+                </div>
+              ))}
+              {datums.length < maxDatums && (
+                <button type="button" onClick={() => setDatums((prev) => [...prev, ['A', 'B', 'C', 'D', 'E'][prev.length] || 'A'])} className="text-xs font-mono px-2.5 py-1.5 rounded-lg border border-dashed border-accent/50 text-accent hover:bg-accent/10 transition">+ Add Datum</button>
+              )}
+            </div>
+            <p className="text-[10px] text-text-secondary mt-1.5">{card.datumRequirementText}</p>
+          </div>
+        )}
+
+        {/* Action buttons */}
+        <div className="flex gap-2 flex-wrap pt-1">
+          <button type="button" onClick={copyFcf} className="px-3 py-1.5 rounded-lg text-xs font-bold border border-border bg-surface text-text-primary hover:border-accent/60 transition">📋 Copy FCF</button>
+          <button type="button" onClick={() => downloadFcf('svg')} className="px-3 py-1.5 rounded-lg text-xs font-bold border border-border bg-surface text-text-primary hover:border-accent/60 transition">⬇ SVG</button>
+          <button type="button" onClick={() => downloadFcf('png')} className="px-3 py-1.5 rounded-lg text-xs font-bold border border-border bg-surface text-text-primary hover:border-accent/60 transition">⬇ PNG</button>
+          <button type="button" onClick={resetAll} className="px-3 py-1.5 rounded-lg text-xs font-bold border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 transition">↺ Reset</button>
+        </div>
+
+        {/* Learning mode tabs */}
+        <div className="pt-2">
+          <div className="flex gap-1 flex-wrap border-b border-border">
+            {LEARNING_TABS.map((t) => (
+              <button key={t.id} type="button" onClick={() => setLearningTab(t.id)} className={`px-3 py-2 text-[11px] font-bold border-b-2 transition ${learningTab === t.id ? 'border-accent text-accent' : 'border-transparent text-text-secondary hover:text-text-primary'}`}>
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <div className="pt-3 text-[12px] text-text-secondary leading-relaxed space-y-2">
+            {learningTab === 'concept' && <p>{card.simpleExplanation}</p>}
+            {learningTab === 'zone' && <p>{card.deepDive.toleranceZone}</p>}
+            {learningTab === 'inspect' && <p>{card.deepDive.inspectionMethod}</p>}
+            {learningTab === 'app' && <p>Typical applications: {card.typicalApplication.join(', ')}.</p>}
+            {learningTab === 'calc' && (
+              <div className="space-y-2.5">
+                <p className="text-[10px] font-mono text-amber-600">Simplified educational example with illustrative numbers — not a standards-compliant inspection report.</p>
+                <div><span className="font-bold text-text-primary">Given:</span> {calc.given.join('; ')}</div>
+                <div><span className="font-bold text-text-primary">Formula ({calc.formulaLabel}):</span> <code className="font-mono">{calc.formula}</code></div>
+                <ol className="list-decimal ml-5 space-y-1">
+                  {calc.steps.map((s, i) => <li key={i}>{s}</li>)}
+                </ol>
+                <div className={`rounded-lg px-3 py-2 font-mono text-xs font-bold ${calc.pass ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+                  Measured {calc.measured.toFixed(4)} {calc.unit} vs Allowed {calc.allowed.toFixed(4)} {calc.unit} — {calc.pass ? 'PASS' : 'FAIL'}
+                </div>
+                <p>{calc.explanation}</p>
+              </div>
+            )}
+            <p className="text-[10px] font-mono text-text-secondary/70 pt-1">{card.deepDive.asmeStandard}</p>
+          </div>
         </div>
       </div>
-      {/* Controls */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-8">
-        <div className="col-span-2 sm:col-span-1">
-          <label className="block text-[10px] font-mono text-text-secondary mb-1.5">GD&T SYMBOL</label>
-          <select value={sym} onChange={(e) => setSym(e.target.value)} className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent">
-            {FCF_SYMS.map((c) => <option key={c.sym} value={c.sym}>{c.sym} {c.name}</option>)}
-          </select>
+
+      {/* ── RIGHT: INTERACTIVE 3D MODEL ── */}
+      <div className="lg:sticky lg:top-6 space-y-2">
+        <div className="flex items-center justify-between">
+          <div className="text-xs font-bold text-text-primary flex items-center gap-2">
+            <GdtSymbolSvg name={card.svgName} size={16} color={catMeta.color} /> {card.name} — Live 3D Model
+          </div>
+          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full" style={{ color: catMeta.color, borderColor: `${catMeta.color}55`, borderWidth: 1 }}>{card.categoryLabel}</span>
         </div>
-        <div>
-          <label className="block text-[10px] font-mono text-text-secondary mb-1.5">TOLERANCE</label>
-          <input value={tol} onChange={(e) => setTol(e.target.value)} className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text-primary font-mono focus:outline-none focus:ring-2 focus:ring-accent" />
-        </div>
-        <div>
-          <label className="block text-[10px] font-mono text-text-secondary mb-1.5">DATUM A</label>
-          <input value={datA} onChange={(e) => setDatA(e.target.value.toUpperCase())} maxLength={1} className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text-primary font-mono focus:outline-none focus:ring-2 focus:ring-accent" />
-        </div>
-        <div>
-          <label className="block text-[10px] font-mono text-text-secondary mb-1.5">DATUM B</label>
-          <input value={datB} onChange={(e) => setDatB(e.target.value.toUpperCase())} maxLength={1} className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text-primary font-mono focus:outline-none focus:ring-2 focus:ring-accent" />
-        </div>
-        <div>
-          <label className="block text-[10px] font-mono text-text-secondary mb-1.5">DATUM C</label>
-          <input value={datC} onChange={(e) => setDatC(e.target.value.toUpperCase())} maxLength={1} className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text-primary font-mono focus:outline-none focus:ring-2 focus:ring-accent" />
+        <div className="h-[420px] rounded-2xl overflow-hidden border border-border bg-[#040810]">
+          <Viewer3D key={selectedId} id={selectedId} />
         </div>
       </div>
     </div>
@@ -1377,11 +1812,11 @@ export default function GdtFundamentals() {
 
       {/* ══ TAB: FCF BUILDER ══ */}
       {activeTab === 'fcf' && (
-        <div className="max-w-4xl mx-auto px-4 py-12 space-y-8">
+        <div className="max-w-7xl mx-auto px-4 py-12 space-y-8">
           <div>
-            <h2 className="text-2xl font-black text-text-primary">FEATURE CONTROL FRAME BUILDER</h2>
+            <h2 className="text-2xl font-black text-text-primary">GD&amp;T SYMBOL EXPLORER + FEATURE CONTROL FRAME BUILDER</h2>
             <p className="text-sm text-text-secondary mt-2">
-              A Feature Control Frame (FCF) is the universal language of GD&T. Every GD&T callout on an engineering drawing is written in this format. Build one interactively below.
+              Select any of the 14 GD&amp;T characteristics to load its dedicated 3D model, build a standards-correct Feature Control Frame, and walk through a worked calculation example.
             </p>
           </div>
           <div className="bg-surface border border-border rounded-2xl p-6">
