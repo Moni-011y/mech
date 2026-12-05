@@ -1,0 +1,455 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Environment, Lightformer, Html, Line } from '@react-three/drei';
+import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
+import * as THREE from 'three';
+import gsap from 'gsap';
+import BearingCircuitBackdrop from './BearingCircuitBackdrop';
+import { useGdtSceneTimeline, type GdtSceneState } from './useGdtSceneTimeline';
+
+export interface GdtTopic {
+  id: string;
+  number: number;
+  label: string;
+}
+
+const BALL_COUNT = 10;
+const BALL_ORBIT_RADIUS = 0.78;
+
+function useWebGLAvailable(): boolean {
+  const [available, setAvailable] = useState(true);
+  useEffect(() => {
+    try {
+      const canvas = document.createElement('canvas');
+      const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+      setAvailable(!!gl);
+    } catch {
+      setAvailable(false);
+    }
+  }, []);
+  return available;
+}
+
+// ── Camera: isometric/three-quarter, eases toward the timeline's target each frame ──
+const DESIGN_ASPECT = 1.7;
+const DESIGN_VERTICAL_FOV_DEG = 34;
+
+const CameraRig: React.FC<{ timeline: React.MutableRefObject<GdtSceneState> }> = ({ timeline }) => {
+  const { camera, size } = useThree();
+
+  // Keep the HORIZONTAL field of view constant across aspect ratios so the
+  // six platforms (laid out radially, not vertically) never fall outside the
+  // frustum on narrow/portrait viewports — only the vertical fov grows.
+  useEffect(() => {
+    const persp = camera as THREE.PerspectiveCamera;
+    if (!persp.isPerspectiveCamera) return;
+    const aspect = size.width / size.height;
+    const designVfovRad = (DESIGN_VERTICAL_FOV_DEG * Math.PI) / 180;
+    const designHfovRad = 2 * Math.atan(Math.tan(designVfovRad / 2) * DESIGN_ASPECT);
+    const newVfovRad = 2 * Math.atan(Math.tan(designHfovRad / 2) / aspect);
+    persp.fov = THREE.MathUtils.radToDeg(Math.min(newVfovRad, (75 * Math.PI) / 180));
+    persp.updateProjectionMatrix();
+  }, [camera, size.width, size.height]);
+
+  useFrame(({ clock }, delta) => {
+    const t = timeline.current;
+    const lerp = 1 - Math.pow(0.0015, delta);
+    const breathe = Math.sin(clock.elapsedTime * 0.1) * 0.25;
+    camera.position.z += (t.camZ + breathe - camera.position.z) * lerp;
+    camera.position.y += (t.camY - camera.position.y) * lerp;
+    camera.position.x += (Math.sin(clock.elapsedTime * 0.07) * 0.5 - camera.position.x) * lerp * 0.5;
+    camera.lookAt(0, 0.1, 0);
+  });
+  return null;
+};
+
+// ── Central bearing hub: assembles, rotates, settles into a partial exploded state ──
+const BearingHub: React.FC<{ timeline: React.MutableRefObject<GdtSceneState> }> = ({ timeline }) => {
+  const rootRef = useRef<THREE.Group>(null);
+  const outerRef = useRef<THREE.Group>(null);
+  const innerRef = useRef<THREE.Group>(null);
+  const cageRef = useRef<THREE.Group>(null);
+  const ballRefs = useRef<THREE.Group[]>([]);
+  const glowRef = useRef<THREE.PointLight>(null);
+
+  const ballAngles = useMemo(
+    () => Array.from({ length: BALL_COUNT }, (_, i) => (i / BALL_COUNT) * Math.PI * 2),
+    []
+  );
+
+  useFrame((_, delta) => {
+    const t = timeline.current;
+    if (rootRef.current) {
+      rootRef.current.rotation.y += delta * 0.32;
+      const s = (0.72 + t.introScale * 0.28) * (1 - t.focus * 0.22);
+      rootRef.current.scale.setScalar(s);
+      rootRef.current.position.y = t.focus * 0.35;
+    }
+    if (outerRef.current) outerRef.current.position.y = t.explode * 0.85;
+    if (innerRef.current) innerRef.current.position.y = -t.explode * 0.85;
+    if (cageRef.current) cageRef.current.position.y = t.explode * 0.25;
+
+    ballRefs.current.forEach((g, i) => {
+      if (!g) return;
+      const a = ballAngles[i];
+      const r = BALL_ORBIT_RADIUS + t.explode * 0.42;
+      g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+    });
+
+    if (glowRef.current) glowRef.current.intensity = 0.5 + t.glow * 3.4;
+  });
+
+  return (
+    <group ref={rootRef}>
+      <pointLight ref={glowRef} position={[0, 0, 0]} color="#22d3ee" intensity={0.5} distance={4} />
+
+      <group ref={outerRef}>
+        <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <torusGeometry args={[1.0, 0.2, 24, 72]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={1} roughness={0.22} envMapIntensity={1.3} />
+        </mesh>
+      </group>
+
+      <group ref={innerRef}>
+        <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <torusGeometry args={[0.52, 0.15, 20, 64]} />
+          <meshStandardMaterial color="#e2e8f0" metalness={1} roughness={0.2} envMapIntensity={1.3} />
+        </mesh>
+      </group>
+
+      <group ref={cageRef}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[BALL_ORBIT_RADIUS, 0.04, 12, 64]} />
+          <meshStandardMaterial color="#1e293b" metalness={0.55} roughness={0.55} envMapIntensity={0.8} />
+        </mesh>
+      </group>
+
+      {ballAngles.map((a, i) => (
+        <group
+          key={i}
+          ref={(el) => {
+            if (el) ballRefs.current[i] = el;
+          }}
+          position={[Math.cos(a) * BALL_ORBIT_RADIUS, 0, Math.sin(a) * BALL_ORBIT_RADIUS]}
+        >
+          <mesh castShadow>
+            <sphereGeometry args={[0.145, 32, 32]} />
+            <meshStandardMaterial color="#f8fafc" metalness={1} roughness={0.06} envMapIntensity={1.8} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+};
+
+interface PlatformProps {
+  topic: GdtTopic;
+  basePosition: [number, number, number];
+  tilt: [number, number, number];
+  isActive: boolean;
+  isHovered: boolean;
+  onHover: (id: string | null) => void;
+  onSelect: (id: string) => void;
+  timeline: React.MutableRefObject<GdtSceneState>;
+  index: number;
+}
+
+// ── Hexagonal metallic platform with the topic name lying on its front face ──
+const TopicPlatform: React.FC<PlatformProps> = ({
+  topic,
+  basePosition,
+  tilt,
+  isActive,
+  isHovered,
+  onHover,
+  onSelect,
+  timeline,
+  index,
+}) => {
+  const groupRef = useRef<THREE.Group>(null);
+  const edgeRef = useRef<THREE.Mesh>(null);
+  const labelRef = useRef<HTMLDivElement>(null);
+  const focus = useRef({ forward: 0, glow: 0, bobPhase: index * 1.3 });
+
+  useEffect(() => {
+    gsap.to(focus.current, {
+      forward: isActive ? 1 : 0,
+      glow: isActive ? 1 : isHovered ? 0.5 : 0,
+      duration: 0.55,
+      ease: 'back.out(1.5)',
+    });
+  }, [isActive, isHovered]);
+
+  useFrame(({ clock }) => {
+    const t = timeline.current;
+    if (!groupRef.current) return;
+    const reveal = t.platformsReveal;
+    const dir = new THREE.Vector3(basePosition[0], 0, basePosition[2]).normalize();
+    const bob = Math.sin(clock.elapsedTime * 0.5 + focus.current.bobPhase) * 0.05 * reveal;
+    const forwardOffset = focus.current.forward * 0.55;
+
+    groupRef.current.position.set(
+      basePosition[0] * reveal + dir.x * forwardOffset,
+      basePosition[1] * reveal + bob + forwardOffset * 0.3,
+      basePosition[2] * reveal + dir.z * forwardOffset
+    );
+    groupRef.current.scale.setScalar(0.35 + reveal * 0.65 + focus.current.forward * 0.12);
+    const targetOpacity = reveal;
+    groupRef.current.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if ((mesh as any).isMesh) {
+        const mat = mesh.material as THREE.MeshStandardMaterial;
+        if (mat && 'opacity' in mat) {
+          mat.transparent = true;
+          mat.opacity = targetOpacity;
+        }
+      }
+    });
+
+    if (edgeRef.current) {
+      const mat = edgeRef.current.material as THREE.MeshBasicMaterial;
+      mat.opacity = (0.3 + focus.current.glow * 0.7) * reveal;
+    }
+    if (labelRef.current) labelRef.current.style.opacity = String(reveal);
+  });
+
+  return (
+    <group
+      ref={groupRef}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelect(topic.id);
+      }}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        onHover(topic.id);
+        document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        onHover(null);
+        document.body.style.cursor = 'auto';
+      }}
+    >
+      {/* generous invisible hit-area (unrotated, so it stays easy to hit from any azimuth) */}
+      <mesh visible={false}>
+        <boxGeometry args={[1.6, 1.0, 1.6]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+
+      {/* physical plate — tilted/fanned to match its radial position, as in the reference */}
+      <group rotation={tilt}>
+        <mesh castShadow receiveShadow>
+          <cylinderGeometry args={[0.72, 0.72, 0.1, 6]} />
+          <meshStandardMaterial
+            color={isActive ? '#bae6fd' : '#94a3b8'}
+            metalness={0.85}
+            roughness={0.3}
+            envMapIntensity={1.1}
+          />
+        </mesh>
+        {/* glowing edge ring */}
+        <mesh ref={edgeRef} position={[0, 0.052, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[0.6, 0.68, 6]} />
+          <meshBasicMaterial color="#22d3ee" transparent opacity={0.3} />
+        </mesh>
+      </group>
+
+      {/* label — kept world-upright (not fanned) so every topic stays equally readable */}
+      <Html
+        transform
+        occlude={false}
+        position={[0, 0.3, 0]}
+        rotation={[-Math.PI / 2.4, 0, 0]}
+        distanceFactor={3.2}
+        style={{ pointerEvents: 'none' }}
+      >
+        <div ref={labelRef} className="flex flex-col items-center justify-center text-center" style={{ width: 150, opacity: 0 }}>
+          <span
+            className={`font-mono text-[13px] font-bold leading-tight ${
+              isActive ? 'text-cyan-200' : 'text-cyan-300/90'
+            }`}
+            style={{ textShadow: isActive ? '0 0 10px rgba(34,211,238,0.8)' : '0 0 4px rgba(34,211,238,0.3)' }}
+          >
+            {topic.number}. {topic.label}
+          </span>
+        </div>
+      </Html>
+    </group>
+  );
+};
+
+interface SceneProps {
+  topics: GdtTopic[];
+  activeId: string | null;
+  onSelect: (id: string) => void;
+  timeline: React.MutableRefObject<GdtSceneState>;
+}
+
+const ConstellationScene: React.FC<SceneProps> = ({ topics, activeId, onSelect, timeline }) => {
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const radius = 2.5;
+
+  // Flat-top hexagon vertex layout — pairs at top, sides and bottom, matching reference composition.
+  const angles = [-120, -60, 0, 60, 120, 180].map((d) => (d * Math.PI) / 180);
+  const positions = useMemo(
+    () =>
+      angles.map((a) => [Math.cos(a) * radius, 0, Math.sin(a) * radius] as [number, number, number]),
+    []
+  );
+  const tilts = useMemo<[number, number, number][]>(
+    () => angles.map((a) => [-0.42, -a + Math.PI / 2, 0]),
+    []
+  );
+
+  return (
+    <>
+      <CameraRig timeline={timeline} />
+
+      <ambientLight intensity={0.16} />
+      <directionalLight position={[4, 6, 3]} intensity={1.0} color="#e0f2fe" />
+      <pointLight position={[-3, 2, -3]} intensity={0.5} color="#2563eb" />
+      <pointLight position={[0, 3, 2]} intensity={0.6} color="#38bdf8" />
+
+      <Environment resolution={256} frames={1}>
+        <Lightformer intensity={2} rotation-x={Math.PI / 2} position={[0, 5, 0]} scale={[8, 8, 1]} color="#60a5fa" />
+        <Lightformer intensity={1.2} rotation-y={Math.PI / 2} position={[-5, 1, 0]} scale={[4, 4, 1]} color="#22d3ee" />
+        <Lightformer intensity={1.2} rotation-y={-Math.PI / 2} position={[5, 1, 0]} scale={[4, 4, 1]} color="#38bdf8" />
+      </Environment>
+
+      <BearingHub timeline={timeline} />
+
+      {/* connector lines from hub to each platform, revealed with the platforms */}
+      {positions.map((p, i) => (
+        <ConnectorLine key={topics[i].id} to={p} timeline={timeline} active={activeId === topics[i].id} />
+      ))}
+
+      {topics.map((topic, i) => (
+        <TopicPlatform
+          key={topic.id}
+          topic={topic}
+          basePosition={positions[i]}
+          tilt={tilts[i]}
+          isActive={activeId === topic.id}
+          isHovered={hoveredId === topic.id}
+          onHover={setHoveredId}
+          onSelect={onSelect}
+          timeline={timeline}
+          index={i}
+        />
+      ))}
+
+      <EffectComposer multisampling={0}>
+        <Bloom luminanceThreshold={0.25} luminanceSmoothing={0.85} intensity={0.55} mipmapBlur />
+        <Vignette eskil={false} offset={0.25} darkness={0.85} />
+      </EffectComposer>
+    </>
+  );
+};
+
+const ConnectorLine: React.FC<{
+  to: [number, number, number];
+  timeline: React.MutableRefObject<GdtSceneState>;
+  active: boolean;
+}> = ({ to, timeline, active }) => {
+  const lineRef = useRef<any>(null);
+  useFrame(() => {
+    const op = timeline.current.platformsReveal * (active ? 0.9 : 0.4);
+    if (lineRef.current?.material) lineRef.current.material.opacity = op;
+  });
+  return (
+    <Line
+      ref={lineRef}
+      points={[
+        [0, 0, 0],
+        to,
+      ]}
+      color={active ? '#67e8f9' : '#0891b2'}
+      lineWidth={active ? 2 : 1}
+      transparent
+      opacity={0}
+    />
+  );
+};
+
+interface GdtBearingTopicSceneProps {
+  topics: GdtTopic[];
+  activeId: string | null;
+  onSelect: (id: string) => void;
+}
+
+export const GdtBearingTopicScene: React.FC<GdtBearingTopicSceneProps> = ({ topics, activeId, onSelect }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const canvasWrapRef = useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = useState(false);
+  const webglAvailable = useWebGLAvailable();
+  const { state: timeline, setFocus } = useGdtSceneTimeline(isVisible && webglAvailable);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => setIsVisible(entry.isIntersecting), { threshold: 0.1 });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    setFocus(!!activeId);
+  }, [activeId, setFocus]);
+
+  useEffect(() => {
+    if (!isVisible || !webglAvailable) return;
+    let raf: number;
+    const tick = () => {
+      if (canvasWrapRef.current) canvasWrapRef.current.style.opacity = String(timeline.current.introOpacity);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [isVisible, webglAvailable, timeline]);
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative w-full overflow-hidden rounded-2xl border border-cyan-500/20 shadow-[0_18px_60px_-15px_rgba(8,47,73,0.55)]"
+      style={{ height: 'clamp(420px, 58vw, 680px)' }}
+    >
+      <BearingCircuitBackdrop density={12} />
+
+      {isVisible && webglAvailable ? (
+        <div ref={canvasWrapRef} className="absolute inset-0" style={{ opacity: 0 }}>
+          <Canvas
+            dpr={[1, 1.5]}
+            gl={{ alpha: true, antialias: true }}
+            camera={{ position: [6.0, 3.6, 7.6], fov: 34 }}
+            style={{ background: 'transparent' }}
+          >
+            <ConstellationScene topics={topics} activeId={activeId} onSelect={onSelect} timeline={timeline} />
+          </Canvas>
+        </div>
+      ) : (
+        <div className="absolute inset-0 flex flex-wrap items-center justify-center gap-3 p-6">
+          {topics.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => onSelect(t.id)}
+              className={`px-3 py-2 rounded-lg text-xs font-mono font-bold border ${
+                activeId === t.id
+                  ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                  : 'bg-slate-900/60 border-cyan-500/30 text-cyan-300'
+              }`}
+            >
+              {t.number}. {t.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="absolute top-4 left-4 font-mono text-[10px] text-cyan-300/80 tracking-widest pointer-events-none">
+        GD&amp;T LEARNING SYSTEM // SELECT A TOPIC
+      </div>
+    </div>
+  );
+};
+
+export default GdtBearingTopicScene;
