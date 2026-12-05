@@ -1,8 +1,22 @@
 import { useState, useRef, Suspense, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, Text, Line } from '@react-three/drei';
+import { OrbitControls, Text, Line, Environment, ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
+
+// Realistic machined-metal material: higher clearcoat + env reflections instead of a flat matte standard material.
+function RealisticMetal({ color, roughness = 0.28, metalness = 0.92 }: { color: string; roughness?: number; metalness?: number }) {
+  return (
+    <meshPhysicalMaterial
+      color={color}
+      metalness={metalness}
+      roughness={roughness}
+      clearcoat={0.35}
+      clearcoatRoughness={0.25}
+      envMapIntensity={1.3}
+    />
+  );
+}
 import Navbar from '../components/Navigation/Navbar';
 import Footer from '../components/Navigation/Footer';
 import { FadeIn, TextReveal, SectionTransition, JITTER_EASE } from '../components/Motion/MotionPrimitives';
@@ -147,9 +161,9 @@ function FlatnessModel() {
   });
   return (
     <group>
-      <mesh ref={meshRef} castShadow>
+      <mesh ref={meshRef} castShadow receiveShadow>
         <boxGeometry args={[3.5, 0.18, 2.2]} />
-        <meshStandardMaterial color="#64748b" metalness={0.85} roughness={0.2} />
+        <RealisticMetal color="#64748b" />
       </mesh>
       {/* Upper tolerance plane */}
       <mesh position={[0, 0.28, 0]}>
@@ -178,9 +192,9 @@ function CircularityModel() {
   return (
     <group>
       <group ref={shaftRef}>
-        <mesh castShadow>
+        <mesh castShadow receiveShadow>
           <cylinderGeometry args={[0.6, 0.6, 3, 32]} />
-          <meshStandardMaterial color="#64748b" metalness={0.9} roughness={0.2} />
+          <RealisticMetal color="#64748b" />
         </mesh>
       </group>
       {/* Cross-section rings at mid-point */}
@@ -210,9 +224,9 @@ function CylindricityModel() {
   useFrame(({ clock }) => { if (ref.current) ref.current.rotation.y = clock.elapsedTime * 0.6; });
   return (
     <group>
-      <mesh ref={ref} castShadow>
+      <mesh ref={ref} castShadow receiveShadow>
         <cylinderGeometry args={[0.55, 0.55, 3.2, 40]} />
-        <meshStandardMaterial color="#64748b" metalness={0.9} roughness={0.2} />
+        <RealisticMetal color="#64748b" />
       </mesh>
       {/* Outer tolerance cylinder */}
       <mesh>
@@ -315,8 +329,8 @@ function ProfileSurfaceModel() {
   return (
     <group ref={ref}>
       {/* Actual surface */}
-      <mesh geometry={geometry} castShadow>
-        <meshStandardMaterial color="#64748b" metalness={0.6} roughness={0.4} side={THREE.DoubleSide} />
+      <mesh geometry={geometry} castShadow receiveShadow>
+        <meshPhysicalMaterial color="#64748b" metalness={0.6} roughness={0.35} clearcoat={0.25} envMapIntensity={1.2} side={THREE.DoubleSide} />
       </mesh>
       {/* Offset upper tolerance surface */}
       <mesh>
@@ -343,16 +357,16 @@ function PerpendicularityModel() {
   return (
     <group>
       {/* Datum A — horizontal base */}
-      <mesh position={[0, -1.2, 0]}>
+      <mesh position={[0, -1.2, 0]} castShadow receiveShadow>
         <boxGeometry args={[4, 0.22, 1.8]} />
-        <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.4} />
+        <RealisticMetal color="#334155" roughness={0.4} metalness={0.7} />
       </mesh>
       <Text position={[-2.2, -1.2, 0]} fontSize={0.18} color="#f59e0b" font={undefined}>DATUM A</Text>
       {/* Axis / shaft */}
       <group ref={axisRef} position={[0, -0.1, 0]}>
-        <mesh>
+        <mesh castShadow receiveShadow>
           <cylinderGeometry args={[0.18, 0.18, 2.4, 24]} />
-          <meshStandardMaterial color="#14b8a6" metalness={0.8} roughness={0.2} />
+          <RealisticMetal color="#14b8a6" roughness={0.2} metalness={0.8} />
         </mesh>
         {/* Tolerance zone */}
         <mesh>
@@ -378,15 +392,15 @@ function ParallelismModel() {
   return (
     <group>
       {/* Datum surface — bottom */}
-      <mesh position={[0, -1.0, 0]}>
+      <mesh position={[0, -1.0, 0]} castShadow receiveShadow>
         <boxGeometry args={[3.6, 0.22, 1.8]} />
-        <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.4} />
+        <RealisticMetal color="#334155" roughness={0.4} metalness={0.7} />
       </mesh>
       <Text position={[-2.0, -1.0, 0]} fontSize={0.18} color="#f59e0b" font={undefined}>DATUM A</Text>
       {/* Measured surface — top with tilt */}
-      <mesh ref={topRef} position={[0, 0.8, 0]}>
+      <mesh ref={topRef} position={[0, 0.8, 0]} castShadow receiveShadow>
         <boxGeometry args={[3.6, 0.22, 1.8]} />
-        <meshStandardMaterial color="#14b8a6" metalness={0.7} roughness={0.3} />
+        <RealisticMetal color="#14b8a6" roughness={0.3} metalness={0.7} />
       </mesh>
       {/* Tolerance zone planes */}
       <mesh position={[0, 1.14, 0]}>
@@ -415,15 +429,15 @@ function AngularityModel() {
   return (
     <group>
       {/* Datum A — base */}
-      <mesh position={[0, -1.2, 0]}>
+      <mesh position={[0, -1.2, 0]} castShadow receiveShadow>
         <boxGeometry args={[4, 0.22, 1.8]} />
-        <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.4} />
+        <RealisticMetal color="#334155" roughness={0.4} metalness={0.7} />
       </mesh>
       <Text position={[-2.1, -1.2, 0]} fontSize={0.18} color="#f59e0b" font={undefined}>DATUM A</Text>
       {/* Angled surface */}
-      <mesh ref={surfRef} position={[-0.5, -0.2, 0]}>
+      <mesh ref={surfRef} position={[-0.5, -0.2, 0]} castShadow receiveShadow>
         <boxGeometry args={[2.4, 0.18, 1.6]} />
-        <meshStandardMaterial color="#14b8a6" metalness={0.7} roughness={0.3} />
+        <RealisticMetal color="#14b8a6" roughness={0.3} metalness={0.7} />
       </mesh>
       {/* Angle arc indicator */}
       <mesh position={[0, -1.1, 0]} rotation={[Math.PI / 2, 0, 0]}>
@@ -449,9 +463,9 @@ function PositionModel() {
   return (
     <group>
       {/* Base plate */}
-      <mesh position={[0, 0, -0.18]}>
+      <mesh position={[0, 0, -0.18]} castShadow receiveShadow>
         <boxGeometry args={[4, 3, 0.25]} />
-        <meshStandardMaterial color="#1e293b" metalness={0.5} roughness={0.5} />
+        <RealisticMetal color="#1e293b" roughness={0.5} metalness={0.5} />
       </mesh>
       {/* True position marker */}
       <mesh position={[0, 0, 0]}>
@@ -501,9 +515,9 @@ function ConcentricityModel() {
       <Line points={[[0, -1.8, 0], [0, 1.8, 0]]} color="#f59e0b" lineWidth={2} />
       <Text position={[1.3, 1.5, 0]} fontSize={0.16} color="#f59e0b" font={undefined}>DATUM AXIS A</Text>
       {/* Inner bore — slightly off-center */}
-      <mesh ref={innerRef}>
+      <mesh ref={innerRef} castShadow receiveShadow>
         <cylinderGeometry args={[0.48, 0.48, 3.2, 32]} />
-        <meshStandardMaterial color="#ec4899" metalness={0.8} roughness={0.2} />
+        <RealisticMetal color="#ec4899" roughness={0.2} metalness={0.8} />
       </mesh>
       {/* Tolerance zone */}
       <mesh>
@@ -526,9 +540,9 @@ function SymmetryModel() {
   return (
     <group>
       {/* Main block */}
-      <mesh>
+      <mesh castShadow receiveShadow>
         <boxGeometry args={[3.5, 2.0, 1.2]} />
-        <meshStandardMaterial color="#334155" metalness={0.6} roughness={0.5} />
+        <RealisticMetal color="#334155" roughness={0.5} metalness={0.6} />
       </mesh>
       {/* Datum median plane */}
       <mesh>
@@ -537,9 +551,9 @@ function SymmetryModel() {
       </mesh>
       <Text position={[2.2, 1.2, 0]} fontSize={0.16} color="#f59e0b" font={undefined}>DATUM B</Text>
       {/* Slot (moving) */}
-      <mesh ref={slotRef} position={[0, 0, 0.61]}>
+      <mesh ref={slotRef} position={[0, 0, 0.61]} castShadow receiveShadow>
         <boxGeometry args={[0.7, 1.8, 0.25]} />
-        <meshStandardMaterial color="#ec4899" metalness={0.7} roughness={0.3} />
+        <RealisticMetal color="#ec4899" roughness={0.3} metalness={0.7} />
       </mesh>
       {/* Tolerance zone planes */}
       <mesh position={[0.12, 0, 0.61]}>
@@ -579,9 +593,9 @@ function CircularRunoutModel() {
       <Text position={[-2.8, 0.2, 0]} fontSize={0.15} color="#f59e0b" font={undefined}>DATUM A</Text>
       {/* Rotating shaft */}
       <group ref={shaftRef}>
-        <mesh rotation={[0, 0, Math.PI / 2]}>
+        <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
           <cylinderGeometry args={[0.42, 0.42, 4.0, 32]} />
-          <meshStandardMaterial color="#64748b" metalness={0.9} roughness={0.2} />
+          <RealisticMetal color="#64748b" />
         </mesh>
       </group>
       {/* Measurement indicator at single cross-section */}
@@ -632,9 +646,9 @@ function TotalRunoutModel() {
       <Text position={[-2.8, 0.2, 0]} fontSize={0.15} color="#f59e0b" font={undefined}>DATUM A</Text>
       {/* Rotating shaft */}
       <group ref={shaftRef}>
-        <mesh rotation={[0, 0, Math.PI / 2]}>
+        <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
           <cylinderGeometry args={[0.42, 0.42, 4.2, 32]} />
-          <meshStandardMaterial color="#64748b" metalness={0.9} roughness={0.2} />
+          <RealisticMetal color="#64748b" />
         </mesh>
       </group>
       {/* Traversing dial indicator group */}
@@ -1003,13 +1017,24 @@ function Viewer3D({ id }: { id: string }) {
         </button>
       )}
       <Canvas camera={{ position: [3.5, 2.5, 4.5], fov: 45 }} shadows gl={{ antialias: true }}>
-        <ambientLight intensity={0.35} />
-        <directionalLight position={[6, 10, 6]} intensity={1.4} castShadow />
-        <pointLight position={[-5, 5, -5]} intensity={0.6} color="#2563EB" />
-        <pointLight position={[5, -3, 5]} intensity={0.3} color="#4F46E5" />
+        <ambientLight intensity={0.3} />
+        <directionalLight
+          position={[6, 10, 6]}
+          intensity={1.6}
+          castShadow
+          shadow-mapSize={[2048, 2048]}
+          shadow-camera-left={-5}
+          shadow-camera-right={5}
+          shadow-camera-top={5}
+          shadow-camera-bottom={-5}
+        />
+        <pointLight position={[-5, 5, -5]} intensity={0.5} color="#2563EB" />
+        <pointLight position={[5, -3, 5]} intensity={0.25} color="#4F46E5" />
         <Suspense fallback={null}>
+          <Environment preset="warehouse" />
           <GdtModel id={id} />
         </Suspense>
+        <ContactShadows position={[0, -1.95, 0]} opacity={0.5} scale={12} blur={2.2} far={3} color="#000000" />
         <OrbitControls makeDefault enablePan enableZoom enableRotate autoRotate={false} />
         <gridHelper args={[10, 20, '#1e293b', '#0f172a']} />
       </Canvas>
