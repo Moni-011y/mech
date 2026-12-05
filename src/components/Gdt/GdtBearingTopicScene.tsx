@@ -145,7 +145,6 @@ const BearingHub: React.FC<{ timeline: React.MutableRefObject<GdtSceneState> }> 
 interface PlatformProps {
   topic: GdtTopic;
   basePosition: [number, number, number];
-  tilt: [number, number, number];
   isActive: boolean;
   isHovered: boolean;
   onHover: (id: string | null) => void;
@@ -154,11 +153,10 @@ interface PlatformProps {
   index: number;
 }
 
-// ── Hexagonal metallic platform with the topic name lying on its front face ──
+// ── Metallic bearing-ball marker, topped with the topic label ──
 const TopicPlatform: React.FC<PlatformProps> = ({
   topic,
   basePosition,
-  tilt,
   isActive,
   isHovered,
   onHover,
@@ -236,29 +234,27 @@ const TopicPlatform: React.FC<PlatformProps> = ({
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
 
-      {/* physical plate — tilted/fanned to match its radial position, as in the reference */}
-      <group rotation={tilt}>
-        <mesh castShadow receiveShadow>
-          <cylinderGeometry args={[0.72, 0.72, 0.1, 6]} />
-          <meshStandardMaterial
-            color={isActive ? '#bae6fd' : '#94a3b8'}
-            metalness={0.85}
-            roughness={0.3}
-            envMapIntensity={1.1}
-          />
-        </mesh>
-        {/* glowing edge ring */}
-        <mesh ref={edgeRef} position={[0, 0.052, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[0.6, 0.68, 6]} />
-          <meshBasicMaterial color="#22d3ee" transparent opacity={0.3} />
-        </mesh>
-      </group>
+      {/* metallic bearing ball — matches the balls that came out of the hub */}
+      <mesh castShadow receiveShadow>
+        <sphereGeometry args={[0.42, 32, 32]} />
+        <meshStandardMaterial
+          color={isActive ? '#bae6fd' : '#e2e8f0'}
+          metalness={1}
+          roughness={isActive ? 0.08 : 0.15}
+          envMapIntensity={1.4}
+        />
+      </mesh>
+      {/* glowing halo ring on the ground beneath the ball */}
+      <mesh ref={edgeRef} position={[0, -0.4, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.46, 0.56, 32]} />
+        <meshBasicMaterial color="#22d3ee" transparent opacity={0.3} />
+      </mesh>
 
       {/* label — kept world-upright (not fanned) so every topic stays equally readable */}
       <Html
         transform
         occlude={false}
-        position={[0, 0.3, 0]}
+        position={[0, 0.62, 0]}
         rotation={[-Math.PI / 2.05, 0, 0]}
         distanceFactor={3.2}
         style={{ pointerEvents: 'none' }}
@@ -296,10 +292,6 @@ const ConstellationScene: React.FC<SceneProps> = ({ topics, activeId, onSelect, 
       angles.map((a) => [Math.cos(a) * radius, 0, Math.sin(a) * radius] as [number, number, number]),
     []
   );
-  const tilts = useMemo<[number, number, number][]>(
-    () => angles.map((a) => [-0.12, -a + Math.PI / 2, 0]),
-    []
-  );
 
   return (
     <>
@@ -328,7 +320,6 @@ const ConstellationScene: React.FC<SceneProps> = ({ topics, activeId, onSelect, 
           key={topic.id}
           topic={topic}
           basePosition={positions[i]}
-          tilt={tilts[i]}
           isActive={activeId === topic.id}
           isHovered={hoveredId === topic.id}
           onHover={setHoveredId}
