@@ -394,6 +394,7 @@ export const GdtBearingTopicScene: React.FC<GdtBearingTopicSceneProps> = ({ topi
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
+    audio.volume = 0.7;
     if (isVisible && !audioMuted) {
       audio.currentTime = 0;
       audio.play().catch(() => {});

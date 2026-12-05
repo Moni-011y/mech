@@ -26,6 +26,7 @@ import SymmetryVideoPlayer from '../components/Gdt/SymmetryVideoPlayer';
 import TotalRunoutVideoPlayer from '../components/Gdt/TotalRunoutVideoPlayer';
 import { GDT_SYMBOLS_DATA } from '../components/Gdt/gdtData';
 import SymbolCardNotesPanel from '../components/Gdt/SymbolCardNotesPanel';
+import { GdtPracticeQuiz } from '../components/Gdt/GdtPracticeQuiz';
 
 // ═══════════════════════════════════════════════════
 // GD&T SYMBOL METADATA
@@ -1167,19 +1168,6 @@ function FcfBuilder() {
 }
 
 // ═══════════════════════════════════════════════════
-// VIDEO CARDS
-// ═══════════════════════════════════════════════════
-const GDT_VIDEOS = [
-  { id: 1, title: 'What is GD&T?', desc: 'Introduction — why GD&T exists and what problems it solves vs ± tolerances.', dur: '8 min', tags: ['GD&T definition', 'ISO 1101', 'ASME Y14.5'] },
-  { id: 2, title: 'Understanding Datums', desc: 'Datum reference frames, primary/secondary/tertiary datums, the 3-2-1 rule.', dur: '10 min', tags: ['Datum definition', '3-2-1 rule', 'DRF'] },
-  { id: 3, title: 'Feature Control Frames', desc: 'How to read and write feature control frames — the language of GD&T.', dur: '9 min', tags: ['FCF structure', 'Modifiers', 'Reading'] },
-  { id: 4, title: 'Form Controls', desc: 'Flatness, straightness, circularity, and cylindricity visualized.', dur: '11 min', tags: ['Flatness', 'Circularity', 'Cylindricity'] },
-  { id: 5, title: 'Orientation Controls', desc: 'Perpendicularity, parallelism, and angularity explained.', dur: '9 min', tags: ['Perpendicularity', 'Parallelism', 'Angularity'] },
-  { id: 6, title: 'Position Tolerance', desc: 'True position, basic dimensions, cylindrical zones, MMC/LMC.', dur: '13 min', tags: ['True position', 'Basic dims', 'MMC/LMC'] },
-  { id: 7, title: 'Runout Controls', desc: 'Circular runout vs total runout — rotating parts and datum axes.', dur: '8 min', tags: ['Circular runout', 'Total runout', 'Datum axis'] },
-  { id: 8, title: 'Reading a GD&T Drawing', desc: 'Full worked example: reading a complete engineering drawing with multiple callouts.', dur: '15 min', tags: ['Drawing read', 'Stacked callouts', 'Datum precedence'] },
-];
-
 // ═══════════════════════════════════════════════════
 // MAIN PAGE
 // ═══════════════════════════════════════════════════
@@ -1187,7 +1175,6 @@ const TABS = [
   { id: 'theory', label: 'GD&T Fundamentals Guide' },
   { id: 'lab', label: 'Mechanical Part 3D Lab' },
   { id: 'fcf', label: 'FCF Builder' },
-  { id: 'videos', label: 'Video Learning' },
   { id: 'practice', label: 'Practice Quiz' },
 ];
 
@@ -1411,45 +1398,14 @@ export default function GdtFundamentals() {
         </div>
       )}
 
-      {/* ══ TAB: VIDEO LEARNING ══ */}
-      {activeTab === 'videos' && (
-        <div className="max-w-7xl mx-auto px-4 py-10 space-y-6">
-          <div>
-            <h2 className="text-2xl font-black text-text-primary">VIDEO LEARNING</h2>
-            <p className="text-sm text-text-secondary mt-1">8 comprehensive lessons covering GD&T fundamentals (ISO 1101 / ASME Y14.5).</p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {GDT_VIDEOS.map((v) => (
-              <div key={v.id} className="bg-white border border-slate-200 rounded-2xl overflow-hidden hover:border-blue-300 hover:shadow-md transition group shadow-sm">
-                <div className="bg-slate-100 h-32 flex flex-col items-center justify-center gap-2 border-b border-slate-200 relative">
-                  <div className="w-12 h-12 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 text-lg group-hover:bg-blue-100 transition">▶</div>
-                  <span className="text-[9px] font-mono text-slate-500">Video source will be added.</span>
-                  <span className="absolute top-2 right-2 text-[9px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700 shadow-xs">{v.dur}</span>
-                  <span className="absolute top-2 left-2 text-[9px] font-mono font-semibold text-blue-700">VIDEO {String(v.id).padStart(2, '0')}</span>
-                </div>
-                <div className="p-4 space-y-2">
-                  <h4 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition leading-tight">{v.title}</h4>
-                  <p className="text-xs text-slate-600 leading-relaxed">{v.desc}</p>
-                  <div className="flex flex-wrap gap-1 pt-1">
-                    {v.tags.map((t) => (
-                      <span key={t} className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">{t}</span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* ══ TAB: PRACTICE ══ */}
       {activeTab === 'practice' && (
         <div className="max-w-4xl mx-auto px-4 py-12 space-y-6">
           <div>
             <h2 className="text-2xl font-black text-slate-900 font-tech">Practice Quiz</h2>
-            <p className="text-sm text-slate-600 mt-1">8 questions covering all GD&amp;T categories — Form, Profile, Orientation, Location, and Runout.</p>
+            <p className="text-sm text-slate-600 mt-1">20 questions covering GD&amp;T fundamentals, form, orientation, location, runout, standards, and measurement.</p>
           </div>
-          <PracticeQuiz />
+          <GdtPracticeQuiz />
         </div>
       )}
 
