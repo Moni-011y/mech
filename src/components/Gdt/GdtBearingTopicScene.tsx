@@ -390,8 +390,7 @@ export const GdtBearingTopicScene: React.FC<GdtBearingTopicSceneProps> = ({ topi
   }, []);
 
   // Play the ambient cinematic audio once the scene scrolls into view; pause
-  // when it leaves. Browsers may block the initial autoplay attempt until
-  // the user interacts — the mute/unmute button below doubles as that gesture.
+  // when it leaves.
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -401,6 +400,24 @@ export const GdtBearingTopicScene: React.FC<GdtBearingTopicSceneProps> = ({ topi
     } else {
       audio.pause();
     }
+  }, [isVisible, audioMuted]);
+
+  // Browsers block unmuted autoplay until the page has seen ANY user
+  // gesture (not necessarily on this component) — so retry playback on the
+  // very first interaction anywhere on the page, instead of requiring the
+  // visitor to find and use the mute button themselves.
+  useEffect(() => {
+    const tryResumeOnGesture = () => {
+      const audio = audioRef.current;
+      if (audio && isVisible && !audioMuted && audio.paused) {
+        audio.play().catch(() => {});
+      }
+    };
+    const events: (keyof DocumentEventMap)[] = ['pointerdown', 'keydown', 'touchstart', 'wheel'];
+    events.forEach((evt) => document.addEventListener(evt, tryResumeOnGesture, { passive: true }));
+    return () => {
+      events.forEach((evt) => document.removeEventListener(evt, tryResumeOnGesture));
+    };
   }, [isVisible, audioMuted]);
 
   useEffect(() => {
