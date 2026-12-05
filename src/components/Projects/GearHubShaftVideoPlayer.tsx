@@ -126,7 +126,7 @@ export default function GearHubShaftVideoPlayer({
       ref={containerRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={() => isPlaying && setShowControls(false)}
-      className={`relative group bg-[#0D1117] rounded-xl overflow-hidden border border-border shadow-2xl flex items-center justify-center select-none ${className}`}
+      className={`relative group bg-slate-950 rounded-xl overflow-hidden border border-slate-200 shadow-md flex items-center justify-center select-none ${className}`}
     >
       {/* Video Element */}
       <video
@@ -141,7 +141,7 @@ export default function GearHubShaftVideoPlayer({
       />
 
       {/* Subtle Vignette & Scanlines */}
-      <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-background/90 via-transparent to-background/60" />
+      <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-slate-950/85 via-transparent to-slate-950/60" />
       <div className="absolute inset-0 pointer-events-none bg-[linear-gradient(to_bottom,transparent_50%,rgba(0,0,0,0.25)_51%)] bg-[size:100%_4px] opacity-15" />
 
       {/* Top HUD Overlay */}
@@ -150,16 +150,16 @@ export default function GearHubShaftVideoPlayer({
           showControls ? 'opacity-100' : 'opacity-0'
         }`}
       >
-        <div className="flex items-center gap-2.5 bg-surface/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-cyan-500/40 shadow-lg">
-          <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_8px_#22d3ee]" />
+        <div className="flex items-center gap-2.5 bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-blue-500/40 shadow-lg">
+          <span className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse shadow-[0_0_8px_#3b82f6]" />
           <div className="flex flex-col">
             <div className="flex items-center gap-1.5">
-              <span className="text-cyan-400 font-bold text-xs">⚙️</span>
-              <span className="text-xs font-bold tracking-wider text-text-primary uppercase">
+              <span className="text-blue-400 font-bold text-xs">⚙️</span>
+              <span className="text-xs font-bold tracking-wider text-white uppercase">
                 Gear Hub Shaft Demonstration
               </span>
             </div>
-            <span className="text-[10px] font-mono text-cyan-300/80">
+            <span className="text-[10px] font-mono text-blue-300/90">
               AISI 1045 Steel • Reverse Engineering Physical Sample
             </span>
           </div>
@@ -169,7 +169,7 @@ export default function GearHubShaftVideoPlayer({
           {show3dToggle && onSwitchTo3d && (
             <button
               onClick={onSwitchTo3d}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface/90 hover:bg-surface-elevated text-text-secondary hover:text-text-primary border border-border text-xs font-semibold backdrop-blur-md transition shadow-md"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 text-xs font-semibold backdrop-blur-md transition shadow-md"
               title="Switch to 3D CAD Model View"
             >
               <span>🧊</span>
@@ -179,7 +179,7 @@ export default function GearHubShaftVideoPlayer({
 
           <button
             onClick={toggleFullscreen}
-            className="p-1.5 rounded-xl bg-surface/90 hover:bg-surface-elevated text-text-secondary hover:text-text-primary border border-border text-xs backdrop-blur-md transition shadow-md"
+            className="p-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 text-xs backdrop-blur-md transition shadow-md"
             title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
           >
             {isFullscreen ? (
@@ -199,7 +199,7 @@ export default function GearHubShaftVideoPlayer({
       {!isPlaying && (
         <button
           onClick={togglePlay}
-          className="absolute z-10 w-16 h-16 rounded-full bg-cyan-500/90 hover:bg-cyan-400 text-background flex items-center justify-center shadow-[0_0_25px_rgba(6,182,212,0.6)] transition-transform hover:scale-110"
+          className="absolute z-10 w-16 h-16 rounded-full bg-blue-600/95 hover:bg-blue-500 text-white flex items-center justify-center shadow-[0_0_25px_rgba(37,99,235,0.6)] transition-transform hover:scale-110"
           aria-label="Play video"
         >
           <svg className="w-8 h-8 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
@@ -210,7 +210,7 @@ export default function GearHubShaftVideoPlayer({
 
       {/* Bottom Controls Bar */}
       <div
-        className={`absolute bottom-0 inset-x-0 p-3 sm:p-4 bg-gradient-to-t from-background via-background/85 to-transparent flex flex-col gap-2 transition-opacity duration-300 pointer-events-auto ${
+        className={`absolute bottom-0 inset-x-0 p-3 sm:p-4 bg-gradient-to-t from-slate-950 via-slate-950/85 to-transparent flex flex-col gap-2 transition-opacity duration-300 pointer-events-auto ${
           showControls || !isPlaying ? 'opacity-100' : 'opacity-0'
         }`}
       >
@@ -223,9 +223,9 @@ export default function GearHubShaftVideoPlayer({
             step="0.01"
             value={currentTime}
             onChange={handleSeek}
-            className="w-full h-1.5 bg-border rounded-lg appearance-none cursor-pointer accent-cyan-400 focus:outline-none transition"
+            className="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-500 focus:outline-none transition"
             style={{
-              background: `linear-gradient(to right, #06b6d4 ${progressPercent}%, rgba(48, 54, 61, 0.8) ${progressPercent}%)`,
+              background: `linear-gradient(to right, #2563eb ${progressPercent}%, rgba(51, 65, 85, 0.8) ${progressPercent}%)`,
             }}
           />
         </div>
@@ -235,7 +235,7 @@ export default function GearHubShaftVideoPlayer({
           <div className="flex items-center gap-3">
             <button
               onClick={togglePlay}
-              className="p-1.5 rounded-lg bg-surface/90 hover:bg-surface-elevated text-cyan-300 hover:text-white border border-border transition"
+              className="p-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-blue-300 hover:text-white border border-slate-700 transition"
               title={isPlaying ? 'Pause' : 'Play'}
             >
               {isPlaying ? (
@@ -251,7 +251,7 @@ export default function GearHubShaftVideoPlayer({
 
             <button
               onClick={restartVideo}
-              className="p-1.5 rounded-lg bg-surface/90 hover:bg-surface-elevated text-text-secondary hover:text-white border border-border transition"
+              className="p-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition"
               title="Restart Video"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -261,7 +261,7 @@ export default function GearHubShaftVideoPlayer({
 
             <button
               onClick={toggleMute}
-              className="p-1.5 rounded-lg bg-surface/90 hover:bg-surface-elevated text-text-secondary hover:text-white border border-border transition"
+              className="p-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition"
               title={isMuted ? 'Unmute Audio' : 'Mute Audio'}
             >
               {isMuted ? (
@@ -278,19 +278,19 @@ export default function GearHubShaftVideoPlayer({
 
             <button
               onClick={cycleSpeed}
-              className="px-2 py-1 rounded-lg bg-surface/90 hover:bg-surface-elevated text-cyan-400 font-mono text-[10px] font-bold border border-border transition"
+              className="px-2 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-blue-400 font-mono text-[10px] font-bold border border-slate-700 transition"
               title="Change Playback Speed"
             >
               {playbackSpeed}x
             </button>
 
-            <span className="font-mono text-[11px] text-text-secondary">
-              <span className="text-cyan-400 font-bold">{formatTime(currentTime)}</span> / {formatTime(duration)}
+            <span className="font-mono text-[11px] text-slate-300">
+              <span className="text-blue-400 font-bold">{formatTime(currentTime)}</span> / {formatTime(duration)}
             </span>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="hidden sm:inline-block px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+            <span className="hidden sm:inline-block px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-blue-500/20 text-blue-300 border border-blue-500/40">
               REVERSE ENGINEERING VIDEO
             </span>
           </div>

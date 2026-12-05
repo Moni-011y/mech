@@ -117,9 +117,9 @@ export default function CadFeatureSimulator() {
       {/* 2. Main Simulation Layout: 3D Viewport + Information Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Interactive 3D CAD Viewport */}
-        <div className="lg:col-span-8 bg-[#090D16] rounded-2xl overflow-hidden border border-border shadow-2xl flex flex-col relative">
+        <div className="lg:col-span-8 bg-slate-950 rounded-2xl overflow-hidden border border-slate-200 shadow-md flex flex-col relative">
           {/* Top HUD: Feature Banner & Viewport Quick Toggles */}
-          <div className="p-3 sm:p-4 bg-surface/90 border-b border-border/80 backdrop-blur-md flex flex-wrap items-center justify-between gap-3 z-10">
+          <div className="p-3 sm:p-4 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 z-10">
             <div className="flex items-center gap-2.5">
               <span className="text-xl">{currentFeatureData.icon}</span>
               <div>
@@ -411,7 +411,7 @@ export default function CadFeatureSimulator() {
                         key={deg}
                         onClick={() => setRevolveAngle(deg)}
                         className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                          revolveAngle === deg ? 'bg-accent text-background' : 'text-text-secondary hover:text-white'
+                          revolveAngle === deg ? 'bg-accent text-white' : 'text-text-secondary hover:text-text-primary'
                         }`}
                       >
                         {deg}°
@@ -462,7 +462,7 @@ export default function CadFeatureSimulator() {
                         key={cnt}
                         onClick={() => setPatternCount(cnt)}
                         className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                          patternCount === cnt ? 'bg-accent text-background' : 'text-text-secondary hover:text-white'
+                          patternCount === cnt ? 'bg-accent text-white' : 'text-text-secondary hover:text-text-primary'
                         }`}
                       >
                         {cnt}

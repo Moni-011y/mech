@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import Navbar from '../components/Navigation/Navbar';
+import Footer from '../components/Navigation/Footer';
 
 interface PartItem {
   id: string;
@@ -86,55 +87,68 @@ export default function BomLab() {
       <Navbar />
 
       {/* Main Container */}
-      <main className="max-w-7xl mx-auto w-full p-4 sm:p-6 space-y-6 flex-1">
+      <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 flex-1">
+        {/* Page Header */}
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold uppercase tracking-wider">
+            Manufacturing Costing &amp; Mass Estimation
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-tech">
+            Bill of Materials (BOM) Calculator
+          </h1>
+          <p className="text-sm text-slate-600 max-w-2xl">
+            Add mechanical components, assign engineering materials and manufacturing processes, and compute live assembly mass and estimated production costs.
+          </p>
+        </div>
+
         {/* Top Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="p-4 bg-surface rounded-xl border border-border">
-            <span className="text-xs font-semibold text-text-secondary uppercase">Total Components</span>
-            <div className="text-2xl font-bold text-text-primary mt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-sm">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Components</span>
+            <div className="text-2xl font-black text-slate-900 mt-1 font-tech">
               {parts.reduce((acc, p) => acc + p.quantity, 0)} pcs
             </div>
           </div>
-          <div className="p-4 bg-surface rounded-xl border border-border">
-            <span className="text-xs font-semibold text-text-secondary uppercase">Total Assembly Weight</span>
-            <div className="text-2xl font-bold text-accent mt-1">
+          <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-sm">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Assembly Weight</span>
+            <div className="text-2xl font-black text-blue-600 mt-1 font-tech">
               {summary.totalMassKg.toFixed(2)} kg
             </div>
           </div>
-          <div className="p-4 bg-surface rounded-xl border border-border">
-            <span className="text-xs font-semibold text-text-secondary uppercase">Raw Material Cost</span>
-            <div className="text-2xl font-bold text-text-primary mt-1">
+          <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-sm">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Raw Material Cost</span>
+            <div className="text-2xl font-black text-slate-900 mt-1 font-tech">
               ${summary.totalMaterialCost.toFixed(2)}
             </div>
           </div>
-          <div className="p-4 bg-surface-elevated rounded-xl border border-accent/40 shadow-lg shadow-accent/10">
-            <span className="text-xs font-bold text-accent uppercase tracking-wider">Est. Production Cost</span>
-            <div className="text-3xl font-extrabold text-accent-bright mt-1">
+          <div className="p-5 bg-blue-50 rounded-2xl border border-blue-200 shadow-sm">
+            <span className="text-xs font-bold text-blue-700 uppercase tracking-wider">Est. Production Cost</span>
+            <div className="text-2xl sm:text-3xl font-black text-blue-700 mt-1 font-tech">
               ${summary.totalEstCost.toFixed(2)}
             </div>
           </div>
         </div>
 
         {/* Add Component Form */}
-        <div className="bg-surface p-4 rounded-xl border border-border space-y-4">
-          <h2 className="text-sm font-bold text-text-primary uppercase tracking-wider">Add Part to Bill of Materials</h2>
+        <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Add Part to Bill of Materials</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
             <div>
-              <label className="block text-xs font-semibold text-text-secondary mb-1">Part Name</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Part Name</label>
               <input
                 type="text"
                 placeholder="e.g. Pinion Shaft"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
-                className="w-full bg-surface-elevated border border-border rounded px-3 py-1.5 text-sm text-text-primary focus:border-accent outline-none"
+                className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-text-secondary mb-1">Material</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Material</label>
               <select
                 value={newMat}
                 onChange={(e) => setNewMat(e.target.value)}
-                className="w-full bg-surface-elevated border border-border rounded px-3 py-1.5 text-sm text-text-primary focus:border-accent outline-none"
+                className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 outline-none"
               >
                 {Object.keys(MATERIALS).map((m) => (
                   <option key={m} value={m}>{m}</option>
@@ -142,20 +156,20 @@ export default function BomLab() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-text-secondary mb-1">Volume (cm³)</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Volume (cm³)</label>
               <input
                 type="number"
                 value={newVol}
                 onChange={(e) => setNewVol(Number(e.target.value))}
-                className="w-full bg-surface-elevated border border-border rounded px-3 py-1.5 text-sm text-text-primary focus:border-accent outline-none"
+                className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-text-secondary mb-1">Manufacturing Process</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Manufacturing Process</label>
               <select
                 value={newProcess}
                 onChange={(e) => setNewProcess(e.target.value)}
-                className="w-full bg-surface-elevated border border-border rounded px-3 py-1.5 text-sm text-text-primary focus:border-accent outline-none"
+                className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 outline-none"
               >
                 {Object.keys(PROCESSES).map((proc) => (
                   <option key={proc} value={proc}>{proc}</option>
@@ -163,18 +177,18 @@ export default function BomLab() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-text-secondary mb-1">Quantity</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Quantity</label>
               <input
                 type="number"
                 min={1}
                 value={newQty}
                 onChange={(e) => setNewQty(Number(e.target.value))}
-                className="w-full bg-surface-elevated border border-border rounded px-3 py-1.5 text-sm text-text-primary focus:border-accent outline-none"
+                className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 outline-none"
               />
             </div>
             <button
               onClick={addPart}
-              className="w-full bg-accent hover:bg-accent-bright font-bold text-background py-2 rounded text-sm transition shadow"
+              className="w-full bg-blue-600 hover:bg-blue-700 font-bold text-white py-2 px-4 rounded-lg text-sm transition shadow-sm"
             >
               + Add Part
             </button>
@@ -182,52 +196,56 @@ export default function BomLab() {
         </div>
 
         {/* Part List Table */}
-        <div className="bg-surface rounded-xl border border-border overflow-hidden shadow">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-surface-elevated text-xs font-bold text-text-secondary uppercase border-b border-border">
-              <tr>
-                <th className="py-3 px-4">Item Name</th>
-                <th className="py-3 px-4">Material</th>
-                <th className="py-3 px-4">Qty</th>
-                <th className="py-3 px-4">Unit Vol.</th>
-                <th className="py-3 px-4">Unit Weight</th>
-                <th className="py-3 px-4">Mfg Process</th>
-                <th className="py-3 px-4">Est. Unit Cost</th>
-                <th className="py-3 px-4 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/60">
-              {parts.map((p) => {
-                const mat = MATERIALS[p.material] || MATERIALS['Steel AISI 1045'];
-                const weight = (p.volumeCm3 * mat.density) / 1000;
-                const matCost = weight * mat.costPerKg;
-                const mfgRate = PROCESSES[p.process] || 40;
-                const unitCost = matCost + (weight * 2.5 + mfgRate * 0.2);
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm min-w-[700px]">
+              <thead className="bg-slate-50 text-xs font-bold text-slate-600 uppercase border-b border-slate-200">
+                <tr>
+                  <th className="py-3.5 px-4">Item Name</th>
+                  <th className="py-3.5 px-4">Material</th>
+                  <th className="py-3.5 px-4">Qty</th>
+                  <th className="py-3.5 px-4">Unit Vol.</th>
+                  <th className="py-3.5 px-4">Unit Weight</th>
+                  <th className="py-3.5 px-4">Mfg Process</th>
+                  <th className="py-3.5 px-4">Est. Unit Cost</th>
+                  <th className="py-3.5 px-4 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {parts.map((p) => {
+                  const mat = MATERIALS[p.material] || MATERIALS['Steel AISI 1045'];
+                  const weight = (p.volumeCm3 * mat.density) / 1000;
+                  const matCost = weight * mat.costPerKg;
+                  const mfgRate = PROCESSES[p.process] || 40;
+                  const unitCost = matCost + (weight * 2.5 + mfgRate * 0.2);
 
-                return (
-                  <tr key={p.id} className="hover:bg-surface-elevated/30 transition">
-                    <td className="py-3 px-4 font-semibold text-text-primary">{p.name}</td>
-                    <td className="py-3 px-4 text-text-secondary">{p.material}</td>
-                    <td className="py-3 px-4 font-mono">{p.quantity}</td>
-                    <td className="py-3 px-4 font-mono">{p.volumeCm3} cm³</td>
-                    <td className="py-3 px-4 font-mono text-accent">{weight.toFixed(3)} kg</td>
-                    <td className="py-3 px-4 text-text-secondary">{p.process}</td>
-                    <td className="py-3 px-4 font-mono font-bold text-accent">${unitCost.toFixed(2)}</td>
-                    <td className="py-3 px-4 text-right">
-                      <button
-                        onClick={() => removePart(p.id)}
-                        className="text-xs text-red-400 hover:text-red-300 font-semibold"
-                      >
-                        Remove
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                  return (
+                    <tr key={p.id} className="hover:bg-slate-50 transition">
+                      <td className="py-3 px-4 font-semibold text-slate-900">{p.name}</td>
+                      <td className="py-3 px-4 text-slate-600">{p.material}</td>
+                      <td className="py-3 px-4 font-mono text-slate-700">{p.quantity}</td>
+                      <td className="py-3 px-4 font-mono text-slate-700">{p.volumeCm3} cm³</td>
+                      <td className="py-3 px-4 font-mono font-semibold text-blue-600">{weight.toFixed(3)} kg</td>
+                      <td className="py-3 px-4 text-slate-600">{p.process}</td>
+                      <td className="py-3 px-4 font-mono font-bold text-blue-700">${unitCost.toFixed(2)}</td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          onClick={() => removePart(p.id)}
+                          className="text-xs text-red-600 hover:text-red-700 hover:underline font-semibold"
+                        >
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       </main>
+
+      <Footer />
     </div>
   );
 }

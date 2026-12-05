@@ -82,33 +82,30 @@ export default function StandardsDropdown({ isOpen, onClose, onToggle }: Standar
         onClick={onToggle}
         aria-haspopup="true"
         aria-expanded={isOpen}
-        className={`px-3 py-1.5 rounded-lg text-xs font-bold tracking-wider transition flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-accent ${
+        className={`px-3 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
           isOpen || isActiveRoute
-            ? 'bg-accent text-background shadow-md shadow-accent/20'
-            : 'text-text-secondary hover:text-text-primary hover:bg-surface'
+            ? 'text-blue-600 bg-blue-50'
+            : 'text-slate-600 hover:text-blue-600 hover:bg-slate-50'
         }`}
       >
-        STANDARDS
-        <span className={`text-[10px] transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}>▼</span>
+        Standards
+        <span className={`text-[10px] transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}>▾</span>
       </button>
 
       {isOpen && (
         <div
           role="menu"
           onMouseLeave={onClose}
-          className="absolute left-1/2 top-full mt-2 w-[480px] bg-[#0D1117] border border-border/80 rounded-2xl shadow-2xl z-50 overflow-hidden"
-          style={{
-            transform: 'translateX(-50%)',
-            backgroundImage: 'radial-gradient(circle at 20% 20%, rgba(22,184,166,0.06) 0%, transparent 50%)',
-          }}
+          className="absolute left-1/2 top-full mt-2 w-[460px] bg-white border border-slate-200 rounded-xl shadow-xl ring-1 ring-black/5 z-50 overflow-hidden animate-fadeIn"
+          style={{ transform: 'translateX(-50%)' }}
         >
-          {/* Blueprint sweep header */}
-          <div className="relative px-4 py-3 border-b border-border/60 overflow-hidden">
+          {/* Blueprint header */}
+          <div className="relative px-4 py-3 bg-slate-50 border-b border-slate-200 overflow-hidden">
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
                 backgroundImage:
-                  'linear-gradient(to right, rgba(22,184,166,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(22,184,166,0.08) 1px, transparent 1px)',
+                  'linear-gradient(to right, rgba(37,99,235,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(37,99,235,0.06) 1px, transparent 1px)',
                 backgroundSize: '20px 20px',
                 transform: lineAnim ? 'scaleX(1)' : 'scaleX(0)',
                 transformOrigin: 'left',
@@ -117,12 +114,12 @@ export default function StandardsDropdown({ isOpen, onClose, onToggle }: Standar
             />
             <div className="relative flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
-                <span className="text-[10px] font-mono font-bold text-accent uppercase tracking-widest">
-                  INDUSTRIAL STANDARDS
+                <span className="w-2 h-2 rounded-full bg-blue-600" />
+                <span className="text-[11px] font-bold text-blue-700 uppercase tracking-wider">
+                  Industrial Standards
                 </span>
               </div>
-              <span className="text-[9px] font-mono text-text-secondary">ISO · ASME · DIN</span>
+              <span className="text-[10px] font-mono text-slate-500">ISO · ASME · DIN</span>
             </div>
           </div>
 
@@ -136,18 +133,18 @@ export default function StandardsDropdown({ isOpen, onClose, onToggle }: Standar
                   to={item.link}
                   onClick={onClose}
                   role="menuitem"
-                  className={`flex items-start gap-4 p-3.5 rounded-xl border transition-all duration-150 group focus:outline-none focus:ring-2 focus:ring-accent ${
+                  className={`flex items-start gap-4 p-3.5 rounded-xl border transition-all duration-150 group focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                     isActive
-                      ? 'bg-accent/10 border-accent/60 shadow-md'
-                      : 'bg-surface/30 border-transparent hover:bg-surface hover:border-accent/40'
+                      ? 'bg-blue-50 border-blue-200 shadow-sm'
+                      : 'bg-white border-transparent hover:bg-slate-50 hover:border-blue-200'
                   }`}
                 >
                   {/* Technical Line Icon */}
                   <div
                     className={`shrink-0 p-2 rounded-lg border transition ${
                       isActive
-                        ? 'bg-accent/20 border-accent/60 text-accent'
-                        : 'bg-surface-elevated border-border text-text-secondary group-hover:border-accent/40 group-hover:text-accent'
+                        ? 'bg-blue-100 border-blue-200 text-blue-700'
+                        : 'bg-slate-50 border-slate-200 text-slate-600 group-hover:border-blue-200 group-hover:text-blue-600'
                     }`}
                   >
                     <item.Icon />
@@ -157,8 +154,8 @@ export default function StandardsDropdown({ isOpen, onClose, onToggle }: Standar
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <h4
-                        className={`text-sm font-black tracking-wider transition ${
-                          isActive ? 'text-accent' : 'text-text-primary group-hover:text-accent'
+                        className={`text-sm font-bold tracking-tight transition ${
+                          isActive ? 'text-blue-700' : 'text-slate-900 group-hover:text-blue-600'
                         }`}
                       >
                         {item.title}
@@ -166,15 +163,15 @@ export default function StandardsDropdown({ isOpen, onClose, onToggle }: Standar
                       <span
                         className={`text-xs font-mono transition-transform duration-150 shrink-0 ${
                           isActive
-                            ? 'translate-x-1 text-accent'
-                            : 'text-text-secondary group-hover:translate-x-1 group-hover:text-accent'
+                            ? 'translate-x-1 text-blue-600'
+                            : 'text-slate-400 group-hover:translate-x-1 group-hover:text-blue-600'
                         }`}
                       >
                         →
                       </span>
                     </div>
-                    <p className="text-[11px] text-text-secondary mt-0.5 leading-relaxed">{item.desc}</p>
-                    <span className="inline-block mt-1.5 text-[10px] font-mono px-2 py-0.5 rounded bg-accent/10 text-accent border border-accent/20">
+                    <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">{item.desc}</p>
+                    <span className="inline-block mt-1.5 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-100">
                       {item.detail}
                     </span>
                   </div>
@@ -184,8 +181,8 @@ export default function StandardsDropdown({ isOpen, onClose, onToggle }: Standar
           </div>
 
           {/* Footer disclaimer */}
-          <div className="px-4 py-2 border-t border-border/40 text-[9px] font-mono text-text-secondary/50 text-center">
-            Educational visualization — verify production requirements against the applicable engineering drawing & standard.
+          <div className="px-4 py-2 bg-slate-50 border-t border-slate-100 text-[10px] font-mono text-slate-500 text-center">
+            Educational visualization — verify production specs against applicable engineering drawings.
           </div>
         </div>
       )}

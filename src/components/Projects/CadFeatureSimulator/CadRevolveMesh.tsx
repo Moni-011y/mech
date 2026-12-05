@@ -144,7 +144,7 @@ export default function CadRevolveMesh({
             <meshBasicMaterial color="#f59e0b" transparent opacity={0.6} side={THREE.DoubleSide} />
           </mesh>
           <Html position={[Math.cos(currentAngle / 2) * 2.8, 0, Math.sin(currentAngle / 2) * 2.8]} center>
-            <div className="bg-surface-elevated/90 border border-sky-400 text-sky-400 text-[10px] font-mono px-1.5 py-0.5 rounded shadow whitespace-nowrap">
+            <div className="bg-slate-900/95 border border-sky-400 text-sky-300 text-[10px] font-mono px-1.5 py-0.5 rounded shadow whitespace-nowrap">
               ↻ θ = {angleDeg}°
             </div>
           </Html>
@@ -170,17 +170,17 @@ export default function CadRevolveMesh({
       {/* Dimension & Feature HUD Indicators */}
       {isSketchPhase && (
         <Html position={[3.2, 0, 0]} center>
-          <div className="bg-surface/90 border border-accent text-accent px-2 py-1 rounded text-[11px] font-mono shadow-xl flex flex-col gap-0.5 whitespace-nowrap">
+          <div className="bg-slate-900/95 border border-blue-400 text-blue-300 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex flex-col gap-0.5 whitespace-nowrap">
             <span className="font-bold">2D Half-Profile:</span>
             <span className="text-white text-[10px]">Max OD: Ø48 mm | Length: 70 mm</span>
-            <span className="text-text-secondary text-[10px]">Bearing Journals: Ø20 &amp; Ø32 mm</span>
+            <span className="text-slate-300 text-[10px]">Bearing Journals: Ø20 &amp; Ø32 mm</span>
           </div>
         </Html>
       )}
 
       {isCompletedPhase && (
         <Html position={[0, -4.2, 0]} center>
-          <div className="bg-surface-elevated/95 border border-emerald-400 text-emerald-400 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-2 whitespace-nowrap">
+          <div className="bg-slate-900/95 border border-emerald-400 text-emerald-300 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-2 whitespace-nowrap">
             <span className="font-bold">360° Revolved Solid Complete:</span>
             <span className="text-white font-mono">Turned CNC Stepped Shaft</span>
           </div>

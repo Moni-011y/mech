@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Navbar from '../components/Navigation/Navbar';
+import Footer from '../components/Navigation/Footer';
 
 const THREADS = [
   { size: 'M3 x 0.5', pitch: 0.5, tapDrill: 2.5, clearanceFine: 3.2, clearanceMedium: 3.4 },
@@ -34,15 +35,15 @@ export default function StandardsLab() {
     <div className="flex flex-col min-h-screen bg-background text-text-primary">
       <Navbar />
 
-      <main className="max-w-7xl mx-auto w-full p-4 sm:p-6 space-y-8 flex-1">
+      <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 flex-1">
         {/* ISO Fits Calculator */}
-        <section className="bg-surface p-6 rounded-xl border border-border space-y-4 shadow">
-          <div className="flex items-center justify-between border-b border-border/60 pb-3">
-            <h2 className="text-lg font-bold text-text-primary flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-accent"></span>
-              ISO 286 Fits & Limits Calculator
+        <section className="bg-white p-6 rounded-2xl border border-slate-200 space-y-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2 font-tech">
+              <span className="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+              ISO 286 Fits &amp; Limits Calculator
             </h2>
-            <span className="text-xs font-semibold px-3 py-1 rounded bg-accent/10 text-accent border border-accent/20">
+            <span className="text-xs font-semibold px-3 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200">
               {selectedFit.category}
             </span>
           </div>
@@ -50,23 +51,23 @@ export default function StandardsLab() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-text-secondary mb-1">Nominal Diameter (mm)</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Nominal Diameter (mm)</label>
                 <input
                   type="number"
                   min={1}
                   max={500}
                   value={nominalDia}
                   onChange={(e) => setNominalDia(Number(e.target.value))}
-                  className="w-full bg-surface-elevated border border-border rounded px-3 py-2 text-sm text-text-primary focus:border-accent outline-none font-mono"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 outline-none font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-text-secondary mb-1">Fit Designation</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Fit Designation</label>
                 <select
                   value={fitType}
                   onChange={(e) => setFitType(e.target.value)}
-                  className="w-full bg-surface-elevated border border-border rounded px-3 py-2 text-sm text-text-primary focus:border-accent outline-none"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 outline-none"
                 >
                   {Object.keys(fits).map((f) => (
                     <option key={f} value={f}>{f}</option>
@@ -76,24 +77,24 @@ export default function StandardsLab() {
             </div>
 
             {/* Results Display */}
-            <div className="bg-surface-elevated/60 p-4 rounded-xl border border-border space-y-3 font-mono text-sm">
-              <div className="flex justify-between py-1 border-b border-border/50">
-                <span className="text-text-secondary">Hole Tolerance Limits</span>
-                <span className="text-accent font-bold">⌀{holeMinDim.toFixed(3)} / ⌀{holeMaxDim.toFixed(3)} mm</span>
+            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 font-mono text-sm">
+              <div className="flex justify-between py-1 border-b border-slate-200">
+                <span className="text-slate-600">Hole Tolerance Limits</span>
+                <span className="text-blue-600 font-bold">⌀{holeMinDim.toFixed(3)} / ⌀{holeMaxDim.toFixed(3)} mm</span>
               </div>
-              <div className="flex justify-between py-1 border-b border-border/50">
-                <span className="text-text-secondary">Shaft Tolerance Limits</span>
-                <span className="text-accent-bright font-bold">⌀{shaftMinDim.toFixed(3)} / ⌀{shaftMaxDim.toFixed(3)} mm</span>
+              <div className="flex justify-between py-1 border-b border-slate-200">
+                <span className="text-slate-600">Shaft Tolerance Limits</span>
+                <span className="text-indigo-600 font-bold">⌀{shaftMinDim.toFixed(3)} / ⌀{shaftMaxDim.toFixed(3)} mm</span>
               </div>
-              <div className="flex justify-between py-1 border-b border-border/50">
-                <span className="text-text-secondary">Max Clearance / Interference</span>
-                <span className="text-text-primary font-bold">
+              <div className="flex justify-between py-1 border-b border-slate-200">
+                <span className="text-slate-600">Max Clearance / Interference</span>
+                <span className="text-slate-900 font-bold">
                   {((holeMaxDim - shaftMinDim) * 1000).toFixed(1)} µm
                 </span>
               </div>
               <div className="flex justify-between py-1">
-                <span className="text-text-secondary">Min Clearance / Interference</span>
-                <span className="text-text-primary font-bold">
+                <span className="text-slate-600">Min Clearance / Interference</span>
+                <span className="text-slate-900 font-bold">
                   {((holeMinDim - shaftMaxDim) * 1000).toFixed(1)} µm
                 </span>
               </div>
@@ -102,15 +103,15 @@ export default function StandardsLab() {
         </section>
 
         {/* Metric Fastener Reference Table */}
-        <section className="bg-surface p-6 rounded-xl border border-border space-y-4 shadow">
-          <h2 className="text-lg font-bold text-text-primary flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-accent-bright"></span>
+        <section className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4 shadow-sm">
+          <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2 font-tech">
+            <span className="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
             ISO Metric Thread Fastener Reference
           </h2>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-surface-elevated text-xs font-bold text-text-secondary uppercase border-b border-border">
+            <table className="w-full text-left text-sm min-w-[600px]">
+              <thead className="bg-slate-50 text-xs font-bold text-slate-600 uppercase border-b border-slate-200">
                 <tr>
                   <th className="py-3 px-4">Thread Designation</th>
                   <th className="py-3 px-4">Pitch (mm)</th>
@@ -119,14 +120,14 @@ export default function StandardsLab() {
                   <th className="py-3 px-4">Clearance Hole (Medium)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/60 font-mono">
+              <tbody className="divide-y divide-slate-100 font-mono">
                 {THREADS.map((t, idx) => (
-                  <tr key={idx} className="hover:bg-surface-elevated/30 transition">
-                    <td className="py-2.5 px-4 font-bold text-text-primary">{t.size}</td>
-                    <td className="py-2.5 px-4 text-text-secondary">{t.pitch} mm</td>
-                    <td className="py-2.5 px-4 text-accent font-bold">⌀{t.tapDrill.toFixed(2)} mm</td>
-                    <td className="py-2.5 px-4 text-text-primary">⌀{t.clearanceFine.toFixed(1)} mm</td>
-                    <td className="py-2.5 px-4 text-text-primary">⌀{t.clearanceMedium.toFixed(1)} mm</td>
+                  <tr key={idx} className="hover:bg-slate-50 transition">
+                    <td className="py-2.5 px-4 font-bold text-slate-900">{t.size}</td>
+                    <td className="py-2.5 px-4 text-slate-600">{t.pitch} mm</td>
+                    <td className="py-2.5 px-4 text-blue-600 font-bold">⌀{t.tapDrill.toFixed(2)} mm</td>
+                    <td className="py-2.5 px-4 text-slate-800">⌀{t.clearanceFine.toFixed(1)} mm</td>
+                    <td className="py-2.5 px-4 text-slate-800">⌀{t.clearanceMedium.toFixed(1)} mm</td>
                   </tr>
                 ))}
               </tbody>
@@ -134,6 +135,8 @@ export default function StandardsLab() {
           </div>
         </section>
       </main>
+
+      <Footer />
     </div>
   );
 }

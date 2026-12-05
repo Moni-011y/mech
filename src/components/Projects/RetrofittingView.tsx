@@ -508,9 +508,9 @@ export default function RetrofittingView() {
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {[
-            { icon: '📉', title: 'Reduced Labor', desc: 'Single operator supervises multiple automated cells instead of manual loading one-by-one.', color: 'text-emerald-400', bg: 'bg-emerald-400/10 border-emerald-400/30' },
-            { icon: '📈', title: 'Increased Productivity', desc: 'Cycle time drops from 45 sec (manual) to 8 sec (automated) — 460% output increase.', color: 'text-sky-400', bg: 'bg-sky-400/10 border-sky-400/30' },
-            { icon: '🛡️', title: 'Improved Safety', desc: 'Hands-in-die risk eliminated. Safety light curtains and proximity sensors protect operator zone.', color: 'text-violet-400', bg: 'bg-violet-400/10 border-violet-400/30' },
+            { icon: '📉', title: 'Reduced Labor', desc: 'Single operator supervises multiple automated cells instead of manual loading one-by-one.', color: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200' },
+            { icon: '📈', title: 'Increased Productivity', desc: 'Cycle time drops from 45 sec (manual) to 8 sec (automated) — 460% output increase.', color: 'text-blue-700', bg: 'bg-blue-50 border-blue-200' },
+            { icon: '🛡️', title: 'Improved Safety', desc: 'Hands-in-die risk eliminated. Safety light curtains and proximity sensors protect operator zone.', color: 'text-indigo-700', bg: 'bg-indigo-50 border-indigo-200' },
           ].map((b) => (
             <div key={b.title} className={`p-4 rounded-xl border ${b.bg} space-y-1`}>
               <div className={`flex items-center gap-2 font-bold text-sm ${b.color}`}>
@@ -580,7 +580,7 @@ export default function RetrofittingView() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-8 rounded-xl overflow-hidden border border-border shadow-2xl">
+          <div className="lg:col-span-8 rounded-xl overflow-hidden border border-slate-200 shadow-sm">
             {displayMode === 'video' ? (
               <PneumaticRetrofitVideoPlayer onSwitchTo3d={() => setDisplayMode('3d')} />
             ) : (

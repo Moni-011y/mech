@@ -3,6 +3,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import Navbar from '../components/Navigation/Navbar';
+import Footer from '../components/Navigation/Footer';
 import {
   Chapter9CoreSection,
   DimensionalToleranceTypesSection,
@@ -161,18 +162,18 @@ function ToleranceDiagram({
           <div className="absolute left-0 w-8 h-0.5 bg-accent" style={{ top: 170 }} />
           {/* Actual marker */}
           <div
-            className={`absolute left-0 w-8 h-1 rounded transition-all ${inTol ? 'bg-emerald-400' : 'bg-red-400'}`}
+            className={`absolute left-0 w-8 h-1 rounded transition-all ${inTol ? 'bg-emerald-600' : 'bg-red-600'}`}
             style={{ top: 10 + (1 - pct / 100) * 160 - 2 }}
           />
         </div>
 
         {/* Labels */}
         <div className="relative flex-1" style={{ height: 200 }}>
-          <div className="absolute text-xs font-mono text-accent font-bold" style={{ top: 2 }}>{upper.toFixed(3)} mm — UPPER LIMIT</div>
-          <div className="absolute text-xs font-mono text-text-secondary" style={{ top: 10 + (1 - pctNominal / 100) * 160 - 8 }}>{nominal.toFixed(3)} mm — NOMINAL</div>
-          <div className="absolute text-xs font-mono text-accent font-bold" style={{ top: 162 }}>{lower.toFixed(3)} mm — LOWER LIMIT</div>
+          <div className="absolute text-xs font-mono text-blue-600 font-bold" style={{ top: 2 }}>{upper.toFixed(3)} mm — UPPER LIMIT</div>
+          <div className="absolute text-xs font-mono text-slate-500" style={{ top: 10 + (1 - pctNominal / 100) * 160 - 8 }}>{nominal.toFixed(3)} mm — NOMINAL</div>
+          <div className="absolute text-xs font-mono text-blue-600 font-bold" style={{ top: 162 }}>{lower.toFixed(3)} mm — LOWER LIMIT</div>
           <div
-            className={`absolute text-xs font-mono font-bold transition-all ${inTol ? 'text-emerald-400' : 'text-red-400'}`}
+            className={`absolute text-xs font-mono font-bold transition-all ${inTol ? 'text-emerald-700' : 'text-red-700'}`}
             style={{ top: Math.max(8, Math.min(150, 10 + (1 - pct / 100) * 160 - 8)) }}
           >
             ◄ {actual.toFixed(3)} mm — ACTUAL {inTol ? '✓ IN TOLERANCE' : '✗ OUT OF TOLERANCE'}
@@ -180,9 +181,9 @@ function ToleranceDiagram({
         </div>
       </div>
 
-      <div className={`text-center text-sm font-bold py-2 rounded-lg ${inTol ? 'bg-emerald-600/10 border border-emerald-600/30 text-emerald-400' : 'bg-red-600/10 border border-red-600/30 text-red-400'}`}>
+      <div className={`text-center text-sm font-bold py-2 rounded-lg border ${inTol ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-red-50 border-red-200 text-red-700'}`}>
         {inTol ? '✓ WITHIN TOLERANCE' : '✗ OUT OF TOLERANCE'}
-        <span className="text-xs font-mono text-text-secondary ml-2">
+        <span className="text-xs font-mono text-slate-600 ml-2">
           Tolerance = {(upper - lower).toFixed(3)} mm
         </span>
       </div>
@@ -204,19 +205,19 @@ const TOL_VIDEOS = [
 
 function VideoCard({ v }: { v: typeof TOL_VIDEOS[0] }) {
   return (
-    <div className="bg-surface border border-border rounded-xl overflow-hidden hover:border-accent/40 transition group">
-      <div className="bg-[#050a0f] h-32 flex flex-col items-center justify-center gap-2 border-b border-border relative">
-        <div className="w-11 h-11 rounded-full bg-accent/10 border border-accent/30 flex items-center justify-center text-accent text-lg">▶</div>
-        <span className="text-[10px] font-mono text-text-secondary">Video source will be added.</span>
-        <span className="absolute top-2 right-2 text-[10px] font-mono px-2 py-0.5 rounded bg-surface border border-border text-text-secondary">{v.duration}</span>
+    <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden hover:border-blue-300 hover:shadow-md transition group shadow-sm">
+      <div className="bg-slate-950 h-32 flex flex-col items-center justify-center gap-2 border-b border-slate-200 relative">
+        <div className="w-11 h-11 rounded-full bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-400 text-lg">▶</div>
+        <span className="text-[10px] font-mono text-slate-400">Video source will be added.</span>
+        <span className="absolute top-2 right-2 text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-200">{v.duration}</span>
       </div>
-      <div className="p-3">
-        <div className="text-[10px] font-mono text-accent mb-1">VIDEO {String(v.id).padStart(2, '0')}</div>
-        <h4 className="text-sm font-bold text-text-primary group-hover:text-accent transition">{v.title}</h4>
-        <p className="text-[11px] text-text-secondary mt-1 leading-relaxed">{v.desc}</p>
+      <div className="p-4">
+        <div className="text-[10px] font-mono font-bold text-blue-600 mb-1">VIDEO {String(v.id).padStart(2, '0')}</div>
+        <h4 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition">{v.title}</h4>
+        <p className="text-xs text-slate-600 mt-1 leading-relaxed">{v.desc}</p>
         <div className="flex flex-wrap gap-1 mt-2">
           {v.concepts.map((c) => (
-            <span key={c} className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-accent/10 text-accent border border-accent/20">{c}</span>
+            <span key={c} className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">{c}</span>
           ))}
         </div>
       </div>
@@ -306,20 +307,20 @@ function PracticeSection() {
 
           {answered === null ? (
             <div className="flex gap-3">
-              <button onClick={() => answer(true)} className="flex-1 py-3 rounded-lg bg-emerald-600/20 border border-emerald-600/40 text-emerald-400 font-bold text-sm hover:bg-emerald-600/30 transition">✓ YES — ACCEPTABLE</button>
-              <button onClick={() => answer(false)} className="flex-1 py-3 rounded-lg bg-red-600/20 border border-red-600/40 text-red-400 font-bold text-sm hover:bg-red-600/30 transition">✗ NO — REJECT</button>
+              <button onClick={() => answer(true)} className="flex-1 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-sm hover:bg-emerald-100 transition">✓ YES — ACCEPTABLE</button>
+              <button onClick={() => answer(false)} className="flex-1 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-bold text-sm hover:bg-red-100 transition">✗ NO — REJECT</button>
             </div>
           ) : (
             <div className="space-y-3">
-              <div className={`p-4 rounded-lg border ${answered === correct ? 'bg-emerald-600/10 border-emerald-600/40' : 'bg-red-600/10 border-red-600/40'}`}>
-                <div className={`text-sm font-bold mb-2 ${answered === correct ? 'text-emerald-400' : 'text-red-400'}`}>
+              <div className={`p-4 rounded-xl border ${answered === correct ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'}`}>
+                <div className={`text-sm font-bold mb-2 ${answered === correct ? 'text-emerald-700' : 'text-red-700'}`}>
                   {answered === correct ? '✓ CORRECT' : '✗ INCORRECT'}
                 </div>
-                <div className="text-xs font-mono text-text-secondary space-y-1">
-                  <div>Actual: <span className="text-text-primary">{q.actual.toFixed(3)} mm</span></div>
-                  <div>Range: <span className="text-text-primary">{q.lower.toFixed(3)} — {q.upper.toFixed(3)} mm</span></div>
-                  <div>Tolerance: <span className="text-text-primary">{(q.upper - q.lower).toFixed(3)} mm</span></div>
-                  <div className={`font-bold mt-2 ${correct ? 'text-emerald-400' : 'text-red-400'}`}>
+                <div className="text-xs font-mono text-slate-600 space-y-1">
+                  <div>Actual: <span className="text-slate-900 font-semibold">{q.actual.toFixed(3)} mm</span></div>
+                  <div>Range: <span className="text-slate-900 font-semibold">{q.lower.toFixed(3)} — {q.upper.toFixed(3)} mm</span></div>
+                  <div>Tolerance: <span className="text-slate-900 font-semibold">{(q.upper - q.lower).toFixed(3)} mm</span></div>
+                  <div className={`font-bold mt-2 ${correct ? 'text-emerald-700' : 'text-red-700'}`}>
                     {correct
                       ? `${q.actual.toFixed(3)} ≥ ${q.lower.toFixed(3)} AND ${q.actual.toFixed(3)} ≤ ${q.upper.toFixed(3)} → WITHIN TOLERANCE`
                       : `${q.actual.toFixed(3)} is outside [${q.lower.toFixed(3)}, ${q.upper.toFixed(3)}] → OUT OF TOLERANCE`
@@ -327,7 +328,7 @@ function PracticeSection() {
                   </div>
                 </div>
               </div>
-              <button onClick={next} className="w-full py-2.5 rounded-lg bg-accent text-background font-bold text-sm hover:bg-accent/90 transition">
+              <button onClick={next} className="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 transition">
                 {qi + 1 >= questions.length ? 'SEE RESULTS' : 'NEXT QUESTION →'}
               </button>
             </div>
@@ -343,18 +344,18 @@ function PracticeSection() {
 // ─────────────────────────────────────────────
 function Viewer3D({ children, height = 360 }: { children: React.ReactNode; height?: number }) {
   return (
-    <div style={{ height }} className="w-full rounded-xl overflow-hidden border border-border bg-[#050a0f] relative">
+    <div style={{ height }} className="w-full rounded-2xl overflow-hidden border border-slate-200 bg-slate-950 relative shadow-sm">
       <Canvas camera={{ position: [3.5, 2, 4], fov: 45 }} shadows gl={{ antialias: true }}>
         <ambientLight intensity={0.4} />
         <directionalLight position={[5, 8, 5]} intensity={1.2} castShadow />
-        <pointLight position={[-4, 4, -4]} intensity={0.4} color="#14b8a6" />
+        <pointLight position={[-4, 4, -4]} intensity={0.4} color="#2563EB" />
         <Suspense fallback={null}>
           {children}
         </Suspense>
         <OrbitControls makeDefault enablePan enableZoom enableRotate />
         <gridHelper args={[8, 16, '#1e293b', '#0f172a']} />
       </Canvas>
-      <div className="absolute top-2 left-2 text-[9px] font-mono text-accent/60 bg-black/40 px-2 py-0.5 rounded">
+      <div className="absolute top-2.5 left-2.5 text-[10px] font-mono text-blue-300 bg-slate-900/85 border border-slate-700 px-2.5 py-1 rounded-md">
         INTERACTIVE 3D · DRAG TO ORBIT
       </div>
     </div>
@@ -401,34 +402,31 @@ export default function ToleranceModule() {
   const fitColor = fitType === 'CLEARANCE FIT' ? '#14b8a6' : fitType === 'INTERFERENCE FIT' ? '#ef4444' : '#f59e0b';
 
   return (
-    <div className="min-h-screen bg-background text-text-primary">
+    <div className="min-h-screen flex flex-col bg-background text-text-primary">
       <Navbar />
 
       {/* Hero Banner */}
-      <div className="relative overflow-hidden border-b border-border bg-[#050a0f]">
-        <div className="absolute inset-0 pointer-events-none" style={{
-          backgroundImage: 'linear-gradient(rgba(22,184,166,0.06) 1px,transparent 1px),linear-gradient(90deg,rgba(22,184,166,0.06) 1px,transparent 1px)',
-          backgroundSize: '32px 32px',
-        }} />
-        <div className="relative max-w-7xl mx-auto px-6 py-8">
+      <div className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-b from-white via-white to-blue-50/50">
+        <div className="absolute inset-0 lasak-dot-grid opacity-20 pointer-events-none" />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-start justify-between flex-wrap gap-4">
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest font-bold">Chapter 09</span>
-                <span className="text-text-secondary/40">›</span>
-                <span className="text-[10px] font-mono text-accent uppercase tracking-widest">Tolerance Engineering</span>
+                <span className="text-xs font-bold text-blue-600 uppercase tracking-wider">Chapter 09</span>
+                <span className="text-slate-300">›</span>
+                <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Tolerance Engineering</span>
               </div>
-              <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-text-primary">
-                TOLERANCE <span className="text-cyan-400">ENGINEERING</span>
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-900 font-tech">
+                Tolerance <span className="text-blue-600">Engineering</span>
               </h1>
-              <p className="text-sm text-text-secondary mt-1 max-w-2xl">
-                Permissible dimensional variation, limits and fits, general tolerances, and the critical link between dimensional limits and GD&T geometric controls.
+              <p className="text-sm text-slate-600 mt-1 max-w-2xl">
+                Permissible dimensional variation, limits and fits, general tolerances, and the critical link between dimensional limits and GD&amp;T geometric controls.
               </p>
-              <p className="text-[10px] font-mono text-text-secondary/60 mt-2 italic">
+              <p className="text-[11px] font-mono text-slate-500 mt-2">
                 Mechanical Industrial Book Reference: Chapter 9 • Tolerance = Maximum Limit − Minimum Limit • Final Gate: “Tolerances Checked”
               </p>
             </div>
-            <div className="flex gap-2 flex-wrap max-w-md justify-end">
+            <div className="flex gap-2 flex-wrap max-w-md justify-start sm:justify-end">
               {[
                 'Ch 9 Core',
                 '50 ± 0.05 mm Example',
@@ -437,7 +435,7 @@ export default function ToleranceModule() {
                 'Title Block ±0.1~0.3',
                 'Tolerances Checked Gate',
               ].map((tag) => (
-                <span key={tag} className="text-[10px] font-mono px-2.5 py-1 rounded-full border border-cyan-500/30 text-cyan-300 bg-cyan-500/5">
+                <span key={tag} className="text-[11px] font-mono font-semibold px-2.5 py-1 rounded-full border border-blue-200 text-blue-700 bg-blue-50">
                   {tag}
                 </span>
               ))}
@@ -447,13 +445,13 @@ export default function ToleranceModule() {
       </div>
 
       {/* Main layout */}
-      <div className="max-w-7xl mx-auto px-4 py-8 flex gap-6">
+      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row gap-6 flex-1">
         {/* Sidebar */}
-        <aside className="hidden lg:block w-56 shrink-0">
-          <div className="sticky top-20 space-y-1.5">
-            <div className="text-[10px] font-mono text-text-secondary uppercase tracking-widest mb-3 px-2 flex items-center justify-between">
-              <span>CHAPTER 9 MODULES</span>
-              <span className="text-cyan-400 font-bold">{LESSONS.length}</span>
+        <aside className="hidden lg:block w-60 shrink-0">
+          <div className="sticky top-28 space-y-1.5 bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2 px-2 flex items-center justify-between">
+              <span>Chapter 9 Modules</span>
+              <span className="text-blue-600 font-mono font-bold">{LESSONS.length}</span>
             </div>
             {LESSONS.map((l) => (
               <button
@@ -461,8 +459,8 @@ export default function ToleranceModule() {
                 onClick={() => setActiveLesson(l.id)}
                 className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-between group ${
                   activeLesson === l.id
-                    ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 shadow-sm'
-                    : 'text-text-secondary hover:text-text-primary hover:bg-surface border border-transparent'
+                    ? 'bg-blue-50 text-blue-700 border border-blue-200 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent'
                 }`}
               >
                 <div className="flex items-center gap-2 truncate">
@@ -470,8 +468,8 @@ export default function ToleranceModule() {
                   <span className="truncate">{l.label}</span>
                 </div>
                 {l.badge && (
-                  <span className={`text-[8px] font-mono px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0 ${
-                    activeLesson === l.id ? 'bg-cyan-400 text-slate-950 font-bold' : 'bg-surface-elevated text-text-secondary border border-border'
+                  <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0 ${
+                    activeLesson === l.id ? 'bg-blue-600 text-white font-bold' : 'bg-slate-100 text-slate-500 border border-slate-200'
                   }`}>
                     {l.badge}
                   </span>
@@ -482,13 +480,13 @@ export default function ToleranceModule() {
         </aside>
 
         {/* Mobile tabs */}
-        <div className="lg:hidden mb-4 flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 w-full">
+        <div className="lg:hidden flex gap-2 overflow-x-auto pb-2 w-full">
           {LESSONS.map((l) => (
             <button
               key={l.id}
               onClick={() => setActiveLesson(l.id)}
-              className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
-                activeLesson === l.id ? 'bg-cyan-400 text-slate-950 shadow' : 'bg-surface border border-border text-text-secondary'
+              className={`shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border ${
+                activeLesson === l.id ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-white border-slate-200 text-slate-600'
               }`}
             >
               <span>{l.icon}</span>
@@ -701,17 +699,17 @@ export default function ToleranceModule() {
                 <h2 className="text-xl font-black text-text-primary tracking-wide">SHAFT & HOLE FIT ANIMATION</h2>
                 <p className="text-sm text-text-secondary mt-1">Animate shaft entering a hole for each fit condition. Select a fit type:</p>
               </div>
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 {(['clearance', 'transition', 'interference'] as const).map((m) => (
                   <button
                     key={m}
                     onClick={() => setFitMode(m)}
                     className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider border transition ${
                       fitMode === m
-                        ? m === 'clearance' ? 'bg-teal-500/20 border-teal-500 text-teal-400'
-                          : m === 'transition' ? 'bg-amber-500/20 border-amber-500 text-amber-400'
-                          : 'bg-red-500/20 border-red-500 text-red-400'
-                        : 'bg-surface border-border text-text-secondary hover:border-accent/40'
+                        ? m === 'clearance' ? 'bg-blue-50 border-blue-500 text-blue-700'
+                          : m === 'transition' ? 'bg-amber-50 border-amber-500 text-amber-700'
+                          : 'bg-red-50 border-red-500 text-red-700'
+                        : 'bg-white border-slate-200 text-slate-600 hover:border-blue-300'
                     }`}
                   >
                     {m.replace('-', ' ')} FIT
@@ -720,17 +718,17 @@ export default function ToleranceModule() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono">
-                <div className="bg-teal-500/10 border border-teal-500/30 rounded-lg p-3">
-                  <div className="text-teal-400 font-bold mb-1">CLEARANCE FIT</div>
-                  <div className="text-text-secondary">Shaft is always smaller than hole. Free sliding movement. Minimum clearance &gt; 0.</div>
+                <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
+                  <div className="text-blue-700 font-bold mb-1">CLEARANCE FIT</div>
+                  <div className="text-slate-600">Shaft is always smaller than hole. Free sliding movement. Minimum clearance &gt; 0.</div>
                 </div>
-                <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
-                  <div className="text-amber-400 font-bold mb-1">TRANSITION FIT</div>
-                  <div className="text-text-secondary">May result in clearance or interference depending on actual sizes. Locating fits.</div>
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+                  <div className="text-amber-700 font-bold mb-1">TRANSITION FIT</div>
+                  <div className="text-slate-600">May result in clearance or interference depending on actual sizes. Locating fits.</div>
                 </div>
-                <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-3">
-                  <div className="text-red-400 font-bold mb-1">INTERFERENCE FIT</div>
-                  <div className="text-text-secondary">Shaft is always larger than hole. Requires force or heat to assemble. Maximum clearance &lt; 0.</div>
+                <div className="bg-red-50 border border-red-200 rounded-xl p-4">
+                  <div className="text-red-700 font-bold mb-1">INTERFERENCE FIT</div>
+                  <div className="text-slate-600">Shaft is always larger than hole. Requires force or heat to assemble. Maximum clearance &lt; 0.</div>
                 </div>
               </div>
 
@@ -744,8 +742,8 @@ export default function ToleranceModule() {
           {activeLesson === 'videos' && (
             <section className="space-y-6">
               <div>
-                <h2 className="text-xl font-black text-text-primary tracking-wide">VIDEO LEARNING</h2>
-                <p className="text-sm text-text-secondary mt-1">Six comprehensive lessons covering dimensional tolerance theory and application.</p>
+                <h2 className="text-xl font-black text-slate-900 tracking-wide font-tech">VIDEO LEARNING</h2>
+                <p className="text-sm text-slate-600 mt-1">Six comprehensive lessons covering dimensional tolerance theory and application.</p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {TOL_VIDEOS.map((v) => <VideoCard key={v.id} v={v} />)}
@@ -757,8 +755,8 @@ export default function ToleranceModule() {
           {activeLesson === 'practice' && (
             <section className="space-y-6">
               <div>
-                <h2 className="text-xl font-black text-text-primary tracking-wide">PRACTICE EXERCISES</h2>
-                <p className="text-sm text-text-secondary mt-1">Is the measured dimension within tolerance? Work through each engineering scenario.</p>
+                <h2 className="text-xl font-black text-slate-900 tracking-wide font-tech">PRACTICE EXERCISES</h2>
+                <p className="text-sm text-slate-600 mt-1">Is the measured dimension within tolerance? Work through each engineering scenario.</p>
               </div>
               <PracticeSection />
             </section>
@@ -766,6 +764,8 @@ export default function ToleranceModule() {
 
         </main>
       </div>
+
+      <Footer />
     </div>
   );
 }

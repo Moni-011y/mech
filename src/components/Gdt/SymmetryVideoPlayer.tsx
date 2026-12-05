@@ -22,7 +22,7 @@ export default function SymmetryVideoPlayer({
   const [showControls, setShowControls] = useState<boolean>(true);
   const controlsTimeoutRef = useRef<number | null>(null);
 
-  const videoSrc = '/gemini_generated_video_8eff80d8.mp4';
+  const videoSrc = '/symmetry.mp4';
 
   useEffect(() => {
     const video = videoRef.current;

@@ -755,7 +755,7 @@ export default function ReverseEngineeringView() {
                 <button
                   onClick={() => setIsDrawingMode(!isDrawingMode)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold font-mono transition ${
-                    isDrawingMode ? 'bg-cyan-400 text-background' : 'bg-surface-elevated border border-border text-text-primary'
+                    isDrawingMode ? 'bg-blue-600 text-white' : 'bg-surface-elevated border border-border text-text-primary'
                   }`}
                 >
                   {isDrawingMode ? '3D SHADED VIEW' : '2D DRAWING WIREFRAME'}

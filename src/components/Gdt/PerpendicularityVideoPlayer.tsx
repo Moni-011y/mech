@@ -22,7 +22,7 @@ export default function PerpendicularityVideoPlayer({
   const [showControls, setShowControls] = useState<boolean>(true);
   const controlsTimeoutRef = useRef<number | null>(null);
 
-  const videoSrc = '/gemini_generated_video_4705ca8c.mp4';
+  const videoSrc = '/perpendicularity.mp4';
 
   useEffect(() => {
     const video = videoRef.current;

@@ -201,7 +201,7 @@ export default function CadSweepMesh({
 
       {isSketchPhase && (
         <Html position={[curve.points[0].x - 0.5, curve.points[0].y + 0.6, curve.points[0].z]} center>
-          <div className="bg-surface-elevated/90 border border-sky-400 text-sky-400 text-[10px] font-mono px-2 py-0.5 rounded shadow whitespace-nowrap">
+          <div className="bg-slate-900/95 border border-sky-400 text-sky-300 text-[10px] font-mono px-2 py-0.5 rounded shadow whitespace-nowrap">
             ⨁ START PROFILE (Ø28 mm)
           </div>
         </Html>
@@ -259,7 +259,7 @@ export default function CadSweepMesh({
 
       {isSweepingPhase && (
         <Html position={[currentPos.x + 0.6, currentPos.y + 0.6, currentPos.z]} center>
-          <div className="bg-surface-elevated/95 border border-accent text-accent px-2 py-0.5 rounded text-[10px] font-mono shadow-lg whitespace-nowrap">
+          <div className="bg-slate-900/95 border border-blue-400 text-blue-300 px-2 py-0.5 rounded text-[10px] font-mono shadow-lg whitespace-nowrap">
             ▶ Sweep Traversal: {Math.round(t * 100)}%
           </div>
         </Html>
@@ -267,10 +267,10 @@ export default function CadSweepMesh({
 
       {isCompletedPhase && (
         <Html position={[0, -2.6, 0]} center>
-          <div className="bg-surface-elevated/95 border border-emerald-400 text-emerald-400 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
+          <div className="bg-slate-900/95 border border-emerald-400 text-emerald-300 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
             <span className="font-bold">Swept Conduit Solid:</span>
             <span className="text-white">Seamless 3D Routed Pipe</span>
-            <span className="text-text-secondary">(Ø28 mm OD)</span>
+            <span className="text-slate-300">(Ø28 mm OD)</span>
           </div>
         </Html>
       )}

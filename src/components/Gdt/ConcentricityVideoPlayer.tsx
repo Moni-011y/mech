@@ -22,7 +22,7 @@ export default function ConcentricityVideoPlayer({
   const [showControls, setShowControls] = useState<boolean>(true);
   const controlsTimeoutRef = useRef<number | null>(null);
 
-  const videoSrc = '/gemini_generated_video_5308e06d.mp4';
+  const videoSrc = '/concentricity.mp4';
 
   useEffect(() => {
     const video = videoRef.current;

@@ -1,8 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import SearchModal from '../Search/SearchModal';
 import TopicsMegaMenu from './TopicsMegaMenu';
 import StandardsDropdown from './StandardsDropdown';
+import { JITTER_EASE } from '../Motion/MotionPrimitives';
 
 export default function Navbar() {
   const location = useLocation();
@@ -86,6 +88,17 @@ export default function Navbar() {
   ];
 
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   const isActive = (path: string) => {
     if (path === '/' && location.pathname === '/') return true;
     if (path !== '/' && location.pathname.startsWith(path)) return true;
@@ -94,197 +107,288 @@ export default function Navbar() {
 
   return (
     <>
-      <nav className="border-b border-border bg-surface-elevated/90 backdrop-blur-md px-4 sm:px-6 py-3 sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          {/* Logo & Brand */}
-          <Link to="/" className="flex items-center space-x-3 group">
-            <div className="w-9 h-9 rounded-lg bg-accent flex items-center justify-center font-black text-background text-xl shadow-lg shadow-accent/20 group-hover:scale-105 transition">
-              M
-            </div>
-            <div>
-              <span className="text-lg sm:text-xl font-black tracking-wider text-text-primary block leading-none">
-                MECH INDUSTRIAL
+      <motion.header
+        initial={{ y: -12, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.4, ease: JITTER_EASE }}
+        className="sticky top-0 w-full z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm"
+      >
+        {/* Lasak EDU Top Utility Bar */}
+        <div className="hidden lg:block bg-slate-50 border-b border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between text-xs font-medium text-slate-600">
+            <div className="flex items-center gap-6">
+              <span className="flex items-center gap-1.5 font-semibold text-slate-700">
+                <span className="w-2 h-2 rounded-full bg-blue-600" />
+                Mech Industrial Engineering Platform
               </span>
-              <span className="text-[10px] text-text-secondary font-mono tracking-widest uppercase block mt-0.5">
-                CAD & Mechanical Platform
+              <span className="text-slate-300">|</span>
+              <span className="font-mono text-[11px] text-slate-500">
+                ASME Y14.5 · ISO 1101 · ISO 286 · AGMA 2001
               </span>
             </div>
-          </Link>
-
-          {/* Desktop Navigation Links */}
-          <div className="hidden lg:flex items-center space-x-1" ref={dropdownRef}>
-            <Link
-              to="/"
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold tracking-wider transition ${
-                isActive('/') ? 'bg-accent text-background shadow-md shadow-accent/20' : 'text-text-secondary hover:text-text-primary hover:bg-surface'
-              }`}
-            >
-              HOME
-            </Link>
-
-            {/* WORKFLOW Dropdown */}
-            <div className="relative" onMouseEnter={() => setActiveDropdown('workflow')}>
-              <button
-                onClick={() => setActiveDropdown(activeDropdown === 'workflow' ? null : 'workflow')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold tracking-wider transition flex items-center gap-1 ${
-                  isActive('/workflow') ? 'bg-accent text-background shadow-md shadow-accent/20' : 'text-text-secondary hover:text-text-primary hover:bg-surface'
-                }`}
+            <div className="flex items-center gap-3">
+              <span className="text-slate-500 hidden xl:inline">Interactive CAD, GD&amp;T &amp; FEA Learning Suite</span>
+              <Link
+                to="/workflow?tab=design-engineer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors font-bold text-[11px]"
               >
-                WORKFLOW
-                <span className="text-[10px]">▼</span>
-              </button>
-
-              {activeDropdown === 'workflow' && (
-                <div
-                  onMouseLeave={() => setActiveDropdown(null)}
-                  className="absolute left-0 top-full mt-1.5 w-80 sm:w-96 bg-surface-elevated border border-border rounded-xl shadow-2xl p-2 z-50 animate-in fade-in duration-150"
-                >
-                  <div className="px-3 py-1.5 border-b border-border/50 text-[10px] font-mono uppercase text-text-secondary">
-                    Industrial Engineering Workflows (Book Ch. 1 & 7)
-                  </div>
-                  <div className="space-y-1 mt-1">
-                    {workflowOptions.map((opt) => (
-                      <Link
-                        key={opt.title}
-                        to={opt.link}
-                        onClick={() => setActiveDropdown(null)}
-                        className="p-2.5 rounded-lg bg-surface/50 hover:bg-surface hover:border-accent/40 border border-transparent transition flex items-start gap-3 group"
-                      >
-                        <span className="text-lg bg-surface-elevated p-1.5 rounded-lg border border-border shrink-0">
-                          {opt.icon}
-                        </span>
-                        <div>
-                          <div className="flex items-center justify-between">
-                            <h4 className="text-xs font-bold text-text-primary group-hover:text-accent transition">
-                              {opt.title}
-                            </h4>
-                            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-accent/10 text-accent">
-                              {opt.stages}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-text-secondary mt-0.5 leading-snug">{opt.subtitle}</p>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
+                11-Stage Pipeline →
+              </Link>
             </div>
-
-            {/* PROJECTS Dropdown */}
-            <div className="relative" onMouseEnter={() => setActiveDropdown('projects')}>
-              <button
-                onClick={() => setActiveDropdown(activeDropdown === 'projects' ? null : 'projects')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold tracking-wider transition flex items-center gap-1 ${
-                  isActive('/projects') ? 'bg-accent text-background shadow-md shadow-accent/20' : 'text-text-secondary hover:text-text-primary hover:bg-surface'
-                }`}
-              >
-                PROJECTS
-                <span className="text-[10px]">▼</span>
-              </button>
-
-              {activeDropdown === 'projects' && (
-                <div
-                  onMouseLeave={() => setActiveDropdown(null)}
-                  className="absolute left-0 top-full mt-1.5 w-80 sm:w-96 bg-surface-elevated border border-border rounded-xl shadow-2xl p-2 z-50 animate-in fade-in duration-150"
-                >
-                  <div className="px-3 py-1.5 border-b border-border/50 text-[10px] font-mono uppercase text-text-secondary">
-                    Industrial Projects & Case Studies (Textbook)
-                  </div>
-                  <div className="space-y-1 mt-1">
-                    {projectOptions.map((opt) => (
-                      <Link
-                        key={opt.num}
-                        to={opt.link}
-                        onClick={() => setActiveDropdown(null)}
-                        className="p-2.5 rounded-lg bg-surface/50 hover:bg-surface hover:border-accent/40 border border-transparent transition flex items-start gap-3 group"
-                      >
-                        <span className="text-xs font-mono font-bold px-2 py-1 rounded bg-accent/10 text-accent border border-accent/20 shrink-0">
-                          {opt.num}
-                        </span>
-                        <div>
-                          <h4 className="text-xs font-bold text-text-primary group-hover:text-accent transition">
-                            {opt.title}
-                          </h4>
-                          <p className="text-[11px] text-text-secondary mt-0.5 leading-snug">{opt.subtitle}</p>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* TOPICS Dropdown (Mega Menu) */}
-            <TopicsMegaMenu
-              isOpen={activeDropdown === 'topics'}
-              onClose={() => setActiveDropdown(null)}
-              onToggle={() => setActiveDropdown(activeDropdown === 'topics' ? null : 'topics')}
-            />
-
-            {/* INDUSTRIAL STANDARDS Dropdown */}
-            <StandardsDropdown
-              isOpen={activeDropdown === 'standards'}
-              onClose={() => setActiveDropdown(null)}
-              onToggle={() => setActiveDropdown(activeDropdown === 'standards' ? null : 'standards')}
-            />
-
-            <Link
-              to="/gear-lab"
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold tracking-wider transition ${
-                isActive('/gear-lab') ? 'bg-accent text-background shadow-md shadow-accent/20' : 'text-text-secondary hover:text-text-primary hover:bg-surface'
-              }`}
-            >
-              3D LAB
-            </Link>
-          </div>
-
-          {/* Right Actions */}
-          <div className="flex items-center space-x-3">
-            <button
-              onClick={() => setIsSearchOpen(true)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface border border-border text-text-secondary hover:text-text-primary hover:border-accent/50 text-xs font-medium transition"
-            >
-              <svg className="w-3.5 h-3.5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-              <span className="hidden sm:inline">Search CAD & Topics...</span>
-              <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[9px] font-mono bg-surface-elevated rounded border border-border">
-                ⌘K
-              </kbd>
-            </button>
-
-            {/* Mobile Menu Toggle */}
-            <button
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="lg:hidden p-2 rounded-lg bg-surface border border-border text-text-secondary hover:text-text-primary"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                {isMobileMenuOpen ? (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                ) : (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                )}
-              </svg>
-            </button>
           </div>
         </div>
 
-        {/* Mobile Navigation Drawer */}
-        {isMobileMenuOpen && (
-          <div className="lg:hidden mt-3 pt-3 border-t border-border space-y-2">
-            <div className="grid grid-cols-2 gap-2 text-xs font-bold">
-              <Link to="/" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded bg-surface border border-border text-text-primary">HOME</Link>
-              <Link to="/workflow" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded bg-surface border border-border text-text-primary">WORKFLOW</Link>
-              <Link to="/projects" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded bg-surface border border-border text-text-primary">PROJECTS</Link>
-              <Link to="/topics" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded bg-surface border border-border text-text-primary">TOPICS</Link>
-              <Link to="/standards/gdt" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded bg-surface border border-border text-text-primary">GD&amp;T</Link>
-              <Link to="/standards/tolerance" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded bg-surface border border-border text-text-primary">TOLERANCE</Link>
-              <Link to="/gear-lab" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded bg-accent text-background">3D LAB</Link>
+        {/* Main Navbar */}
+        <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className="flex items-center justify-between gap-4">
+            {/* Logo & Brand */}
+            <Link to="/" className="flex items-center space-x-3 group shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center font-black text-white text-xl shadow-sm group-hover:scale-105 transition-transform">
+                M
+              </div>
+              <div>
+                <span className="text-base sm:text-lg font-black tracking-tight text-slate-900 block leading-none font-tech">
+                  MECH INDUSTRIAL
+                </span>
+                <span className="text-[11px] text-slate-500 font-semibold tracking-wide block mt-0.5">
+                  CAD &amp; Mechanical Platform
+                </span>
+              </div>
+            </Link>
+
+            {/* Desktop Navigation Links */}
+            <div className="hidden lg:flex items-center space-x-1" ref={dropdownRef}>
+              <Link
+                to="/"
+                className={`relative px-3 py-2 rounded-lg text-sm font-bold transition-colors ${
+                  isActive('/')
+                    ? 'text-blue-600'
+                    : 'text-slate-600 hover:text-blue-600 hover:bg-slate-50'
+                }`}
+              >
+                {isActive('/') && (
+                  <motion.span
+                    layoutId="navActivePill"
+                    transition={{ duration: 0.25, ease: JITTER_EASE }}
+                    className="absolute inset-0 rounded-lg bg-blue-50 -z-10"
+                  />
+                )}
+                Home
+              </Link>
+
+              {/* WORKFLOW Dropdown */}
+              <div className="relative" onMouseEnter={() => setActiveDropdown('workflow')}>
+                <button
+                  onClick={() => setActiveDropdown(activeDropdown === 'workflow' ? null : 'workflow')}
+                  className={`relative px-3 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-1 ${
+                    isActive('/workflow')
+                      ? 'text-blue-600'
+                      : 'text-slate-600 hover:text-blue-600 hover:bg-slate-50'
+                  }`}
+                >
+                  {isActive('/workflow') && (
+                    <motion.span
+                      layoutId="navActivePill"
+                      transition={{ duration: 0.25, ease: JITTER_EASE }}
+                      className="absolute inset-0 rounded-lg bg-blue-50 -z-10"
+                    />
+                  )}
+                  Workflow
+                  <span className={`text-[10px] transition-transform duration-200 ${activeDropdown === 'workflow' ? 'rotate-180' : ''}`}>▾</span>
+                </button>
+
+                <AnimatePresence>
+                  {activeDropdown === 'workflow' && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                      transition={{ duration: 0.18, ease: JITTER_EASE }}
+                      onMouseLeave={() => setActiveDropdown(null)}
+                      className="absolute left-0 top-full mt-2 w-80 sm:w-96 bg-white border border-slate-200 rounded-xl shadow-xl ring-1 ring-black/5 p-2 z-50"
+                    >
+                      <div className="px-3 py-2 border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        Industrial Engineering Workflows (Ch. 1 &amp; 7)
+                      </div>
+                      <div className="space-y-1 mt-1.5">
+                        {workflowOptions.map((opt) => (
+                          <Link
+                            key={opt.title}
+                            to={opt.link}
+                            onClick={() => setActiveDropdown(null)}
+                            className="p-2.5 rounded-lg hover:bg-slate-50 border border-transparent hover:border-blue-200 transition flex items-start gap-3 group"
+                          >
+                            <span className="text-lg bg-blue-50 text-blue-600 p-2 rounded-lg border border-blue-100 shrink-0 transition-transform duration-200 group-hover:scale-105">
+                              {opt.icon}
+                            </span>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-2">
+                                <h4 className="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition">
+                                  {opt.title}
+                                </h4>
+                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 shrink-0">
+                                  {opt.stages}
+                                </span>
+                              </div>
+                              <p className="text-xs text-slate-500 mt-0.5 leading-snug">{opt.subtitle}</p>
+                            </div>
+                          </Link>
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* PROJECTS Dropdown */}
+              <div className="relative" onMouseEnter={() => setActiveDropdown('projects')}>
+                <button
+                  onClick={() => setActiveDropdown(activeDropdown === 'projects' ? null : 'projects')}
+                  className={`relative px-3 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-1 ${
+                    isActive('/projects')
+                      ? 'text-blue-600'
+                      : 'text-slate-600 hover:text-blue-600 hover:bg-slate-50'
+                  }`}
+                >
+                  {isActive('/projects') && (
+                    <motion.span
+                      layoutId="navActivePill"
+                      transition={{ duration: 0.25, ease: JITTER_EASE }}
+                      className="absolute inset-0 rounded-lg bg-blue-50 -z-10"
+                    />
+                  )}
+                  Projects
+                  <span className={`text-[10px] transition-transform duration-200 ${activeDropdown === 'projects' ? 'rotate-180' : ''}`}>▾</span>
+                </button>
+
+                <AnimatePresence>
+                  {activeDropdown === 'projects' && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                      transition={{ duration: 0.18, ease: JITTER_EASE }}
+                      onMouseLeave={() => setActiveDropdown(null)}
+                      className="absolute left-0 top-full mt-2 w-80 sm:w-96 bg-white border border-slate-200 rounded-xl shadow-xl ring-1 ring-black/5 p-2 z-50"
+                    >
+                      <div className="px-3 py-2 border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        Industrial Projects &amp; Case Studies
+                      </div>
+                      <div className="space-y-1 mt-1.5">
+                        {projectOptions.map((opt) => (
+                          <Link
+                            key={opt.num}
+                            to={opt.link}
+                            onClick={() => setActiveDropdown(null)}
+                            className="p-2.5 rounded-lg hover:bg-slate-50 border border-transparent hover:border-blue-200 transition flex items-start gap-3 group"
+                          >
+                            <span className="text-xs font-mono font-bold px-2 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-100 shrink-0 transition-transform duration-200 group-hover:scale-105">
+                              {opt.num}
+                            </span>
+                            <div>
+                              <h4 className="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition">
+                                {opt.title}
+                              </h4>
+                              <p className="text-xs text-slate-500 mt-0.5 leading-snug">{opt.subtitle}</p>
+                            </div>
+                          </Link>
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* TOPICS Dropdown (Mega Menu) */}
+              <TopicsMegaMenu
+                isOpen={activeDropdown === 'topics'}
+                onClose={() => setActiveDropdown(null)}
+                onToggle={() => setActiveDropdown(activeDropdown === 'topics' ? null : 'topics')}
+              />
+
+              {/* INDUSTRIAL STANDARDS Dropdown */}
+              <StandardsDropdown
+                isOpen={activeDropdown === 'standards'}
+                onClose={() => setActiveDropdown(null)}
+                onToggle={() => setActiveDropdown(activeDropdown === 'standards' ? null : 'standards')}
+              />
+
+              <Link
+                to="/bom-calculator"
+                className={`relative px-3 py-2 rounded-lg text-sm font-bold transition-colors ${
+                  isActive('/bom-calculator')
+                    ? 'text-blue-600'
+                    : 'text-slate-600 hover:text-blue-600 hover:bg-slate-50'
+                }`}
+              >
+                {isActive('/bom-calculator') && (
+                  <motion.span
+                    layoutId="navActivePill"
+                    transition={{ duration: 0.25, ease: JITTER_EASE }}
+                    className="absolute inset-0 rounded-lg bg-blue-50 -z-10"
+                  />
+                )}
+                BOM Lab
+              </Link>
+            </div>
+
+            {/* Right Actions */}
+            <div className="flex items-center gap-2.5">
+              <button
+                onClick={() => setIsSearchOpen(true)}
+                className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 hover:text-slate-900 hover:border-blue-300 text-xs font-medium transition"
+              >
+                <svg className="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <span className="hidden sm:inline">Search CAD &amp; Topics...</span>
+                <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-white text-slate-500 rounded border border-slate-200">
+                  ⌘K
+                </kbd>
+              </button>
+
+              <Link
+                to="/gear-lab"
+                className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-sm whitespace-nowrap"
+              >
+                3D Gear Lab
+              </Link>
+
+              {/* Mobile Menu Toggle */}
+              <button
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                aria-label="Toggle mobile menu"
+                aria-expanded={isMobileMenuOpen}
+                className="lg:hidden p-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 hover:text-blue-600 hover:bg-slate-100 transition"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  {isMobileMenuOpen ? (
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  ) : (
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                  )}
+                </svg>
+              </button>
             </div>
           </div>
-        )}
-      </nav>
+
+          {/* Mobile Navigation Drawer */}
+          {isMobileMenuOpen && (
+            <div className="lg:hidden mt-3 pt-3 border-t border-slate-200 space-y-2 animate-fadeIn">
+              <div className="grid grid-cols-2 gap-2 text-xs font-bold">
+                <Link to="/" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 hover:text-blue-600">Home</Link>
+                <Link to="/workflow" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 hover:text-blue-600">Workflow</Link>
+                <Link to="/projects" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 hover:text-blue-600">Projects</Link>
+                <Link to="/topics" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 hover:text-blue-600">Topics</Link>
+                <Link to="/standards/gdt" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 hover:text-blue-600">GD&amp;T</Link>
+                <Link to="/standards/tolerance" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 hover:text-blue-600">Tolerance</Link>
+                <Link to="/bom-calculator" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 hover:text-blue-600">BOM Lab</Link>
+                <Link to="/gear-lab" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-lg bg-blue-600 text-white text-center">3D Gear Lab</Link>
+              </div>
+            </div>
+          )}
+        </nav>
+      </motion.header>
 
       <SearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
     </>

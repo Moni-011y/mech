@@ -88,15 +88,15 @@ export default function WorkflowOverview({ onSelectCategory }: WorkflowOverviewP
   return (
     <div className="space-y-8 animate-fadeIn" id="workflow-categories-overview">
       {/* Intro Banner */}
-      <div className="bg-surface p-6 sm:p-8 rounded-2xl border border-border shadow-xl space-y-4">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/30 text-accent text-xs font-bold tracking-wide">
-          <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
-          TEXTBOOK CHAPTERS 1 & 7 • INDUSTRIAL WORKFLOW METHODOLOGY
+      <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold tracking-wide">
+          <span className="w-2 h-2 rounded-full bg-blue-600" />
+          TEXTBOOK CHAPTERS 1 &amp; 7 • INDUSTRIAL WORKFLOW METHODOLOGY
         </div>
-        <h2 className="text-2xl sm:text-3xl font-black text-text-primary">
+        <h2 className="text-2xl sm:text-3xl font-black text-slate-900 font-tech tracking-tight">
           Industrial Mechanical Engineering Workflows
         </h2>
-        <p className="text-sm sm:text-base text-text-secondary max-w-3xl leading-relaxed">
+        <p className="text-sm sm:text-base text-slate-600 max-w-3xl leading-relaxed">
           Select a workflow domain below to explore its structured engineering pipeline, sequence of deliverables, interactive 3D viewports, and industry-standard practices.
         </p>
       </div>
@@ -112,10 +112,10 @@ export default function WorkflowOverview({ onSelectCategory }: WorkflowOverviewP
           <motion.div
             key={cat.id}
             variants={cardVariants}
-            className={`p-6 sm:p-7 rounded-2xl border flex flex-col justify-between space-y-6 transition-all duration-300 relative group ${
+            className={`p-6 sm:p-7 rounded-2xl border flex flex-col justify-between space-y-6 transition-all duration-200 relative group bg-white ${
               cat.isPrimary
-                ? 'bg-surface border-accent/50 shadow-xl shadow-accent/10 ring-1 ring-accent/30 hover:border-accent hover:shadow-accent/20'
-                : 'bg-surface border-border hover:border-accent/40 shadow-lg'
+                ? 'border-blue-300 shadow-md ring-1 ring-blue-100 hover:border-blue-400 hover:shadow-lg'
+                : 'border-slate-200 hover:border-blue-300 shadow-sm hover:shadow-md'
             }`}
           >
             {/* Top Badges & Icon */}
@@ -124,36 +124,36 @@ export default function WorkflowOverview({ onSelectCategory }: WorkflowOverviewP
                 <span
                   className={`text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border ${
                     cat.isPrimary
-                      ? 'bg-accent/20 border-accent/40 text-accent'
-                      : 'bg-surface-elevated border-border text-steel'
+                      ? 'bg-blue-50 border-blue-200 text-blue-700'
+                      : 'bg-slate-50 border-slate-200 text-slate-600'
                   }`}
                 >
                   {cat.badge}
                 </span>
-                <span className="text-3xl">{cat.icon}</span>
+                <span className="text-2xl p-2 rounded-xl bg-slate-50 border border-slate-200">{cat.icon}</span>
               </div>
 
               <div>
-                <h3 className="text-xl font-black text-text-primary group-hover:text-accent transition">
+                <h3 className="text-xl font-black text-slate-900 group-hover:text-blue-600 transition font-tech">
                   {cat.title}
                 </h3>
-                <span className="text-xs font-mono text-accent block mt-0.5">
-                  "{cat.subtitle}"
+                <span className="text-xs font-semibold text-blue-600 block mt-0.5">
+                  {cat.subtitle}
                 </span>
-                <p className="text-xs text-text-secondary mt-3 leading-relaxed">
+                <p className="text-xs text-slate-600 mt-3 leading-relaxed">
                   {cat.desc}
                 </p>
               </div>
 
               {/* Highlights */}
-              <div className="pt-3 border-t border-border/50 space-y-2">
-                <span className="text-[10px] font-mono font-bold text-steel uppercase tracking-wider block">
-                  Core Disciplines:
+              <div className="pt-3 border-t border-slate-100 space-y-2">
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                  Core Disciplines
                 </span>
-                <ul className="space-y-1.5 text-xs text-text-secondary">
+                <ul className="space-y-1.5 text-xs text-slate-600">
                   {cat.highlights.map((h, i) => (
                     <li key={i} className="flex items-start gap-2">
-                      <span className="text-accent font-bold">•</span>
+                      <span className="text-blue-600 font-bold">•</span>
                       <span>{h}</span>
                     </li>
                   ))}
@@ -162,18 +162,18 @@ export default function WorkflowOverview({ onSelectCategory }: WorkflowOverviewP
             </div>
 
             {/* Bottom Action Button */}
-            <div className="pt-4 border-t border-border/40 space-y-3">
-              <div className="flex items-center justify-between text-[11px] font-mono text-steel">
+            <div className="pt-4 border-t border-slate-100 space-y-3">
+              <div className="flex items-center justify-between text-[11px] font-mono text-slate-500">
                 <span>Standards:</span>
-                <span className="text-text-primary font-semibold">{cat.standards}</span>
+                <span className="text-slate-800 font-semibold">{cat.standards}</span>
               </div>
 
               <button
                 onClick={() => onSelectCategory(cat.id)}
-                className={`w-full py-3 px-4 rounded-xl font-extrabold text-xs flex items-center justify-center gap-2 transition shadow-md active:scale-98 ${
+                className={`w-full py-3 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition shadow-xs ${
                   cat.isPrimary
-                    ? 'bg-accent text-background hover:bg-accent-bright shadow-accent/20'
-                    : 'bg-surface-elevated text-text-primary hover:bg-border border border-border hover:border-accent'
+                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                    : 'bg-slate-100 text-slate-800 hover:bg-blue-50 hover:text-blue-700 border border-slate-200 hover:border-blue-300'
                 }`}
               >
                 <span>{cat.buttonText}</span>

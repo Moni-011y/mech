@@ -69,16 +69,16 @@ export default function GearLab() {
   );
 
   return (
-    <div className="flex flex-col h-screen bg-background text-text-primary overflow-hidden">
+    <div className="flex flex-col min-h-screen lg:h-screen bg-slate-50 text-slate-900 lg:overflow-hidden">
       <Navbar />
 
       {/* Main Content Layout */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-col lg:flex-row flex-1 lg:overflow-hidden">
         {/* Left Sidebar - Controls & Metrics */}
-        <aside className="w-80 sm:w-96 bg-surface border-r border-border p-4 overflow-y-auto flex flex-col gap-6 shrink-0">
+        <aside className="w-full lg:w-96 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 p-4 sm:p-5 lg:overflow-y-auto flex flex-col gap-6 shrink-0">
           <div>
-            <h2 className="text-sm font-bold text-text-primary uppercase tracking-wider mb-3 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-accent"></span>
+            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
               Geometric Parameters
             </h2>
             <div className="space-y-3">
@@ -91,45 +91,45 @@ export default function GearLab() {
           </div>
 
           <div>
-            <h2 className="text-sm font-bold text-text-primary uppercase tracking-wider mb-3 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-accent-bright"></span>
+            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
               Computed Metrics
             </h2>
-            <div className="bg-surface-elevated/40 rounded-lg p-3 border border-border space-y-2 text-xs font-mono">
-              <div className="flex justify-between py-1 border-b border-border/40">
-                <span className="text-text-secondary">Pitch Diameter (d)</span>
-                <span className="text-text-primary font-bold">{pitchDiameter.toFixed(2)} mm</span>
+            <div className="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2 text-xs font-mono">
+              <div className="flex justify-between py-1 border-b border-slate-200/70">
+                <span className="text-slate-600">Pitch Diameter (d)</span>
+                <span className="text-slate-900 font-bold">{pitchDiameter.toFixed(2)} mm</span>
               </div>
-              <div className="flex justify-between py-1 border-b border-border/40">
-                <span className="text-text-secondary">Outside Diameter (d_a)</span>
-                <span className="text-text-primary font-bold">{outsideDiameter.toFixed(2)} mm</span>
+              <div className="flex justify-between py-1 border-b border-slate-200/70">
+                <span className="text-slate-600">Outside Diameter (d_a)</span>
+                <span className="text-slate-900 font-bold">{outsideDiameter.toFixed(2)} mm</span>
               </div>
-              <div className="flex justify-between py-1 border-b border-border/40">
-                <span className="text-text-secondary">Root Diameter (d_f)</span>
-                <span className="text-text-primary font-bold">{rootDiameter.toFixed(2)} mm</span>
+              <div className="flex justify-between py-1 border-b border-slate-200/70">
+                <span className="text-slate-600">Root Diameter (d_f)</span>
+                <span className="text-slate-900 font-bold">{rootDiameter.toFixed(2)} mm</span>
               </div>
-              <div className="flex justify-between py-1 border-b border-border/40">
-                <span className="text-text-secondary">Circular Pitch (p)</span>
-                <span className="text-text-primary font-bold">{circularPitch.toFixed(3)} mm</span>
+              <div className="flex justify-between py-1 border-b border-slate-200/70">
+                <span className="text-slate-600">Circular Pitch (p)</span>
+                <span className="text-slate-900 font-bold">{circularPitch.toFixed(3)} mm</span>
               </div>
-              <div className="flex justify-between py-1 border-b border-border/40">
-                <span className="text-text-secondary">Tooth Thickness (s)</span>
-                <span className="text-text-primary font-bold">{toothThickness.toFixed(3)} mm</span>
+              <div className="flex justify-between py-1 border-b border-slate-200/70">
+                <span className="text-slate-600">Tooth Thickness (s)</span>
+                <span className="text-slate-900 font-bold">{toothThickness.toFixed(3)} mm</span>
               </div>
-              <div className="flex justify-between py-1 border-b border-border/40">
-                <span className="text-text-secondary">Gear Ratio (20T driver)</span>
-                <span className="text-accent font-bold">{gearRatio.toFixed(3)} : 1</span>
+              <div className="flex justify-between py-1 border-b border-slate-200/70">
+                <span className="text-slate-600">Gear Ratio (20T driver)</span>
+                <span className="text-blue-600 font-bold">{gearRatio.toFixed(3)} : 1</span>
               </div>
               <div className="flex justify-between py-1">
-                <span className="text-text-secondary">Driven Speed (1500 RPM)</span>
-                <span className="text-accent font-bold">{drivenRPM.toFixed(1)} RPM</span>
+                <span className="text-slate-600">Driven Speed (1500 RPM)</span>
+                <span className="text-blue-600 font-bold">{drivenRPM.toFixed(1)} RPM</span>
               </div>
             </div>
           </div>
         </aside>
 
         {/* Right 3D Viewport */}
-        <main className="flex-1 p-4 bg-background overflow-hidden relative">
+        <main className="flex-1 p-4 bg-slate-100 min-h-[480px] lg:min-h-0 overflow-hidden relative">
           <MechanicalViewer>
             <GearMesh />
           </MechanicalViewer>

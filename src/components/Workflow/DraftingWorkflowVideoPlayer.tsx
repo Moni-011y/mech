@@ -120,7 +120,7 @@ export default function DraftingWorkflowVideoPlayer({
       ref={containerRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={() => isPlaying && setShowControls(false)}
-      className={`relative group bg-slate-950 rounded-2xl overflow-hidden border border-teal-500/40 shadow-2xl flex items-center justify-center select-none ${className}`}
+      className={`relative group bg-slate-950 rounded-2xl overflow-hidden border border-slate-200 shadow-md flex items-center justify-center select-none ${className}`}
     >
       {/* Video Element */}
       <video
@@ -144,16 +144,16 @@ export default function DraftingWorkflowVideoPlayer({
           showControls ? 'opacity-100' : 'opacity-0'
         }`}
       >
-        <div className="flex items-center gap-2.5 bg-slate-900/85 backdrop-blur-md px-3 py-1.5 rounded-xl border border-teal-500/40 shadow-lg">
-          <span className="w-2.5 h-2.5 rounded-full bg-teal-400 animate-pulse shadow-[0_0_8px_#2dd4bf]" />
+        <div className="flex items-center gap-2.5 bg-slate-900/85 backdrop-blur-md px-3 py-1.5 rounded-xl border border-blue-500/40 shadow-lg">
+          <span className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse shadow-[0_0_8px_#3b82f6]" />
           <div className="flex flex-col">
             <div className="flex items-center gap-1.5">
-              <span className="text-teal-400 font-bold text-xs">📐</span>
+              <span className="text-blue-400 font-bold text-xs">📐</span>
               <span className="text-xs font-bold tracking-wider text-white uppercase">
                 {stageName ? `${stageName} — Drafting Workflow` : 'Drafting Workflow Process Simulation'}
               </span>
             </div>
-            <span className="text-[10px] font-mono text-teal-300/80">
+            <span className="text-[10px] font-mono text-blue-300/90">
               {stageNumber
                 ? `Stage ${stageNumber.toString().padStart(2, '0')} of 10 • Engineering Drawing Generation`
                 : 'Engineering Drafting Pipeline • Digital Simulation'}
@@ -165,7 +165,7 @@ export default function DraftingWorkflowVideoPlayer({
           {show3dToggle && onSwitchTo3d && (
             <button
               onClick={onSwitchTo3d}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 text-xs font-semibold backdrop-blur-md transition shadow-md"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 text-xs font-semibold backdrop-blur-md transition shadow-md"
               title="Switch to 3D CAD View"
             >
               <span>🧊</span>
@@ -175,7 +175,7 @@ export default function DraftingWorkflowVideoPlayer({
 
           <button
             onClick={toggleFullscreen}
-            className="p-1.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 text-xs backdrop-blur-md transition shadow-md"
+            className="p-1.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 text-xs backdrop-blur-md transition shadow-md"
             title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
           >
             {isFullscreen ? (
@@ -200,7 +200,7 @@ export default function DraftingWorkflowVideoPlayer({
       {!isPlaying && (
         <button
           onClick={togglePlay}
-          className="absolute z-10 w-16 h-16 rounded-full bg-teal-500/90 hover:bg-teal-400 text-slate-950 flex items-center justify-center shadow-[0_0_25px_rgba(45,212,191,0.6)] transition-transform hover:scale-110"
+          className="absolute z-10 w-16 h-16 rounded-full bg-blue-600/95 hover:bg-blue-500 text-white flex items-center justify-center shadow-[0_0_25px_rgba(37,99,235,0.6)] transition-transform hover:scale-110"
           aria-label="Play video"
         >
           <svg className="w-8 h-8 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
@@ -224,9 +224,9 @@ export default function DraftingWorkflowVideoPlayer({
             step="0.01"
             value={currentTime}
             onChange={handleSeek}
-            className="w-full h-1.5 bg-slate-700/80 rounded-lg appearance-none cursor-pointer accent-teal-400 focus:outline-none transition"
+            className="w-full h-1.5 bg-slate-700/80 rounded-lg appearance-none cursor-pointer accent-blue-500 focus:outline-none transition"
             style={{
-              background: `linear-gradient(to right, #14b8a6 ${progressPercent}%, rgba(51, 65, 85, 0.7) ${progressPercent}%)`,
+              background: `linear-gradient(to right, #2563eb ${progressPercent}%, rgba(51, 65, 85, 0.7) ${progressPercent}%)`,
             }}
           />
         </div>
@@ -236,7 +236,7 @@ export default function DraftingWorkflowVideoPlayer({
           <div className="flex items-center gap-3">
             <button
               onClick={togglePlay}
-              className="p-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-teal-300 hover:text-white border border-slate-700 transition"
+              className="p-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-blue-300 hover:text-white border border-slate-700 transition"
               title={isPlaying ? 'Pause' : 'Play'}
             >
               {isPlaying ? (
@@ -298,12 +298,12 @@ export default function DraftingWorkflowVideoPlayer({
             </button>
 
             <span className="font-mono text-[11px] text-slate-300">
-              <span className="text-teal-400 font-bold">{formatTime(currentTime)}</span> / {formatTime(duration)}
+              <span className="text-blue-400 font-bold">{formatTime(currentTime)}</span> / {formatTime(duration)}
             </span>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="hidden sm:inline-block px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-teal-500/20 text-teal-300 border border-teal-500/40">
+            <span className="hidden sm:inline-block px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-blue-500/20 text-blue-300 border border-blue-500/40">
               DRAFTING WORKFLOW VIDEO
             </span>
           </div>

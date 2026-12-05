@@ -7,15 +7,19 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: "#0D1117",
-        surface: "#161B22",
-        "surface-elevated": "#20262E",
-        steel: "#7D8790",
-        "text-primary": "#E6EDF3",
-        "text-secondary": "#9DA7B0",
-        accent: "#16B8A6",
-        "accent-bright": "#2DD4BF",
-        border: "#30363D",
+        background: "#F0F7FF",
+        surface: "#FFFFFF",
+        "surface-elevated": "#F1F5F9",
+        steel: "#64748B",
+        "text-primary": "#0F172A",
+        "text-secondary": "#475569",
+        accent: "#2563EB",
+        "accent-bright": "#1D4ED8",
+        border: "#E2E8F0",
+      },
+      fontFamily: {
+        sans: ["Inter", "system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
+        mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace"],
       },
     },
   },

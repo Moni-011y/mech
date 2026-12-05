@@ -1,10 +1,19 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import Navbar from '../components/Navigation/Navbar';
+import Footer from '../components/Navigation/Footer';
 import IndustrialPipeline from '../components/Workflow/IndustrialPipeline';
 import DraftingPipeline from '../components/Workflow/DraftingPipeline';
 import WorkflowOverview from '../components/Workflow/WorkflowOverview';
 import EngineeringAnalysisWorkflow from '../components/Workflow/EngineeringAnalysisWorkflow';
+import {
+  FadeIn,
+  StaggerContainer,
+  StaggerItem,
+  SectionTransition,
+  JITTER_EASE,
+} from '../components/Motion/MotionPrimitives';
 
 type WorkflowTab = 'overview' | 'design-engineer' | 'drafting' | 'analyse-project';
 
@@ -61,187 +70,187 @@ export default function Workflow() {
     <div className="flex flex-col min-h-screen bg-background text-text-primary">
       <Navbar />
 
-      <main className="max-w-7xl mx-auto w-full p-4 sm:p-6 space-y-8 flex-1">
+      <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 flex-1">
         {/* Top Header & Visual Sub-Tabs */}
-        <div className="space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-accent/10 border border-accent/30 text-accent text-xs font-bold tracking-wider uppercase">
-            TEXTBOOK CHAPTERS 1 & 7 • INDUSTRIAL WORKFLOWS
+        <FadeIn className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold tracking-wider uppercase">
+            Textbook Chapters 1 &amp; 7 • Industrial Workflows
           </div>
 
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+          <div className="flex flex-col lg:flex-row justify-between lg:items-center gap-4">
             <div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold text-text-primary">
-                {activeTab === 'overview' && 'WORKFLOW DISCIPLINES'}
-                {activeTab === 'design-engineer' && 'INDUSTRIAL DESIGN ENGINEERING PIPELINE'}
-                {activeTab === 'drafting' && 'DRAFTING'}
-                {activeTab === 'analyse-project' && 'ENGINEERING ANALYSIS PROJECT WORKFLOW'}
+              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-tech">
+                {activeTab === 'overview' && 'Workflow Disciplines'}
+                {activeTab === 'design-engineer' && 'Industrial Design Engineering Pipeline'}
+                {activeTab === 'drafting' && 'Engineering Drafting Workflow'}
+                {activeTab === 'analyse-project' && 'Engineering Analysis Project Workflow'}
               </h1>
-              <p className="text-sm text-text-secondary mt-1 font-mono">
-                {activeTab === 'overview' && '"Structured Industrial Engineering Process Frameworks"'}
-                {activeTab === 'design-engineer' && '"From customer requirements to final production — a structured engineering design process."'}
-                {activeTab === 'drafting' && '"From 3D Model to Manufacturing-Ready Engineering Drawing"'}
-                {activeTab === 'analyse-project' && '"From CAD preparation to design optimization — a systematic process for evaluating engineering performance before manufacturing."'}
+              <p className="text-sm text-slate-600 mt-1">
+                {activeTab === 'overview' && 'Structured Industrial Engineering Process Frameworks'}
+                {activeTab === 'design-engineer' && 'From customer requirements to final production — a structured engineering design process.'}
+                {activeTab === 'drafting' && 'From 3D Model to Manufacturing-Ready Engineering Drawing'}
+                {activeTab === 'analyse-project' && 'From CAD preparation to design optimization — a systematic process for evaluating engineering performance before manufacturing.'}
               </p>
             </div>
 
             {/* Visual Workflow Map Top Selectors */}
-            <div className="inline-flex bg-surface p-1 rounded-xl border border-border shadow-md">
-              <button
-                onClick={() => changeTab('overview')}
-                className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-extrabold transition ${
-                  activeTab === 'overview'
-                    ? 'bg-accent text-background shadow-md shadow-accent/20'
-                    : 'text-text-secondary hover:text-text-primary'
-                }`}
-              >
-                📋 OVERVIEW
-              </button>
-              <button
-                onClick={() => changeTab('design-engineer')}
-                className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-extrabold transition ${
-                  activeTab === 'design-engineer'
-                    ? 'bg-accent text-background shadow-md shadow-accent/20'
-                    : 'text-text-secondary hover:text-text-primary'
-                }`}
-              >
-                ⚙️ DESIGN ENGINEER
-              </button>
-              <button
-                onClick={() => changeTab('drafting')}
-                className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-extrabold transition ${
-                  activeTab === 'drafting'
-                    ? 'bg-accent text-background shadow-md shadow-accent/20'
-                    : 'text-text-secondary hover:text-text-primary'
-                }`}
-              >
-                📐 DRAFTING
-              </button>
-              <button
-                onClick={() => changeTab('analyse-project')}
-                className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-extrabold transition ${
-                  activeTab === 'analyse-project'
-                    ? 'bg-accent text-background shadow-md shadow-accent/20'
-                    : 'text-text-secondary hover:text-text-primary'
-                }`}
-              >
-                📊 ANALYSE PROJECT
-              </button>
+            <div className="inline-flex flex-wrap bg-slate-100 p-1 rounded-xl border border-slate-200 gap-1 self-start lg:self-auto">
+              {[
+                { id: 'overview' as WorkflowTab, label: '📋 Overview' },
+                { id: 'design-engineer' as WorkflowTab, label: '⚙️ Design Engineer' },
+                { id: 'drafting' as WorkflowTab, label: '📐 Drafting' },
+                { id: 'analyse-project' as WorkflowTab, label: '📊 Analyse Project' },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => changeTab(t.id)}
+                  className={`relative px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-colors z-10 ${
+                    activeTab === t.id
+                      ? 'text-white'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {activeTab === t.id && (
+                    <motion.span
+                      layoutId="workflowTabPill"
+                      transition={{ duration: 0.25, ease: JITTER_EASE }}
+                      className="absolute inset-0 bg-blue-600 rounded-lg shadow-sm -z-10"
+                    />
+                  )}
+                  {t.label}
+                </button>
+              ))}
             </div>
           </div>
-        </div>
+        </FadeIn>
 
-        {/* ========================================================= */}
-        {/* TAB 0: OVERVIEW / WORKFLOW CATEGORIES HUB                 */}
-        {/* ========================================================= */}
-        {activeTab === 'overview' && (
-          <WorkflowOverview onSelectCategory={(cat) => changeTab(cat)} />
-        )}
+        <AnimatePresence mode="wait">
+          {/* ========================================================= */}
+          {/* TAB 0: OVERVIEW / WORKFLOW CATEGORIES HUB                 */}
+          {/* ========================================================= */}
+          {activeTab === 'overview' && (
+            <SectionTransition transitionKey="overview">
+              <WorkflowOverview onSelectCategory={(cat) => changeTab(cat)} />
+            </SectionTransition>
+          )}
 
-        {/* ========================================================= */}
-        {/* TAB 1: DESIGN ENGINEER WORKFLOW — Industrial Pipeline     */}
-        {/* ========================================================= */}
-        {activeTab === 'design-engineer' && (
-          <div className="space-y-8 animate-fadeIn">
-            {/* Secondary link to Engineering Analysis workflow */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 px-1">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent/10 border border-accent/30 text-accent text-xs font-mono font-bold tracking-wider uppercase">
-                  <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
-                  Chapter 1 • Design Engineering
-                </span>
-              </div>
-              <button
-                onClick={() => changeTab('analyse-project')}
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-surface hover:bg-surface-elevated text-text-secondary hover:text-accent text-xs font-mono font-bold border border-border hover:border-accent/50 transition shadow-sm"
-                title="Switch to 8-Stage Engineering Analysis Project Workflow"
-              >
-                <span>📊</span>
-                <span>View Engineering Analysis Workflow (8 Stages) →</span>
-              </button>
-            </div>
-
-            {/* 11-Stage Industrial Pipeline — Primary Design Engineer Content */}
-            <IndustrialPipeline onBack={() => changeTab('overview')} />
-
-            {/* Textbook Intro Box */}
-            <div className="bg-surface p-6 rounded-xl border border-border space-y-4 shadow">
-              <h2 className="text-lg font-bold text-accent uppercase tracking-wider">
-                Book Definition: What is Design Engineering?
-              </h2>
-              <p className="text-sm text-text-primary leading-relaxed">
-                As defined in <strong>Chapter 1 of Mechanical Industrial Book</strong>, Design Engineering is the process of creating <strong>Products, Machines, Tools, Equipment, and Systems</strong> that fulfill:
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-bold font-mono">
-                <div className="p-3 bg-surface-elevated rounded-lg border border-border text-center text-accent">
-                  1. Functional Requirements
+          {/* ========================================================= */}
+          {/* TAB 1: DESIGN ENGINEER WORKFLOW — Industrial Pipeline     */}
+          {/* ========================================================= */}
+          {activeTab === 'design-engineer' && (
+            <SectionTransition transitionKey="design-engineer" className="space-y-8">
+              {/* Secondary link to Engineering Analysis workflow */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 px-1">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold tracking-wide uppercase">
+                    <span className="w-2 h-2 rounded-full bg-blue-600" />
+                    Chapter 1 • Design Engineering
+                  </span>
                 </div>
-                <div className="p-3 bg-surface-elevated rounded-lg border border-border text-center text-accent">
-                  2. Manufacturing Requirements
-                </div>
-                <div className="p-3 bg-surface-elevated rounded-lg border border-border text-center text-accent">
-                  3. Safety Requirements
-                </div>
-                <div className="p-3 bg-surface-elevated rounded-lg border border-border text-center text-accent">
-                  4. Economic Requirements
-                </div>
-              </div>
-            </div>
-
-            {/* Design Engineer Responsibilities (Workstation) */}
-            <div className="bg-surface p-6 rounded-xl border border-border space-y-4 shadow">
-              <h3 className="text-sm font-bold text-text-primary uppercase tracking-wider">
-                Design Engineer Responsibilities (Click to inspect)
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
-                {Object.keys(deResponsibilities).map((key) => {
-                  const item = deResponsibilities[key];
-                  const isSelected = deResponsibility === key;
-                  return (
-                    <button
-                      key={key}
-                      onClick={() => setDeResponsibility(key)}
-                      className={`p-4 rounded-xl border text-left transition ${
-                        isSelected
-                          ? 'bg-accent/15 border-accent text-text-primary shadow-lg shadow-accent/10 ring-1 ring-accent'
-                          : 'bg-surface-elevated border-border text-text-secondary hover:text-text-primary'
-                      }`}
-                    >
-                      <div className="text-2xl mb-2">{item.icon}</div>
-                      <h4 className="text-xs font-bold leading-snug">{key}</h4>
-                    </button>
-                  );
-                })}
+                <button
+                  onClick={() => changeTab('analyse-project')}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-blue-600 text-xs font-bold border border-slate-200 hover:border-blue-300 transition shadow-xs group"
+                  title="Switch to 8-Stage Engineering Analysis Project Workflow"
+                >
+                  <span>📊</span>
+                  <span>View Engineering Analysis Workflow (8 Stages)</span>
+                  <span className="transition-transform group-hover:translate-x-0.5">→</span>
+                </button>
               </div>
 
-              <div className="p-4 bg-surface-elevated rounded-xl border border-border text-xs text-text-primary">
-                <span className="font-bold text-accent uppercase block mb-1">
-                  Selected Responsibility: {deResponsibility}
-                </span>
-                <p className="text-text-secondary">{deResponsibilities[deResponsibility].desc}</p>
-              </div>
-            </div>
-          </div>
-        )}
+              {/* 11-Stage Industrial Pipeline — Primary Design Engineer Content */}
+              <IndustrialPipeline onBack={() => changeTab('overview')} />
 
-        {/* ========================================================= */}
-        {/* TAB 2: DRAFTING WORKFLOW                                   */}
-        {/* ========================================================= */}
-        {activeTab === 'drafting' && (
-          <div className="space-y-8 animate-fadeIn">
-            {/* 10-Stage Interactive Engineering Drafting Pipeline (Book Page 33) */}
-            <DraftingPipeline onBack={() => changeTab('overview')} />
-          </div>
-        )}
+              {/* Textbook Intro Box */}
+              <FadeIn className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4 shadow-sm">
+                <h2 className="text-base font-bold text-blue-700 uppercase tracking-wider">
+                  Book Definition: What is Design Engineering?
+                </h2>
+                <p className="text-sm text-slate-700 leading-relaxed">
+                  As defined in <strong>Chapter 1 of Mechanical Industrial Book</strong>, Design Engineering is the process of creating <strong>Products, Machines, Tools, Equipment, and Systems</strong> that fulfill:
+                </p>
+                <StaggerContainer staggerDelay={0.05} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-bold">
+                  {[
+                    '1. Functional Requirements',
+                    '2. Manufacturing Requirements',
+                    '3. Safety Requirements',
+                    '4. Economic Requirements',
+                  ].map((req) => (
+                    <StaggerItem key={req}>
+                      <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-center text-blue-700 hover:border-blue-300 hover:bg-white transition-colors">
+                        {req}
+                      </div>
+                    </StaggerItem>
+                  ))}
+                </StaggerContainer>
+              </FadeIn>
 
-        {/* ========================================================= */}
-        {/* TAB 3: ANALYSE PROJECT WORKFLOW                           */}
-        {/* ========================================================= */}
-        {activeTab === 'analyse-project' && (
-          <div className="space-y-8 animate-fadeIn">
-            <EngineeringAnalysisWorkflow onBackToOverview={() => changeTab('overview')} useVideoPlayer={true} />
-          </div>
-        )}
+              {/* Design Engineer Responsibilities (Workstation) */}
+              <FadeIn className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4 shadow-sm">
+                <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
+                  Design Engineer Responsibilities (Click to inspect)
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                  {Object.keys(deResponsibilities).map((key) => {
+                    const item = deResponsibilities[key];
+                    const isSelected = deResponsibility === key;
+                    return (
+                      <motion.button
+                        key={key}
+                        whileHover={{ y: -2 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => setDeResponsibility(key)}
+                        className={`p-4 rounded-xl border text-left transition-colors ${
+                          isSelected
+                            ? 'bg-blue-50 border-blue-500 text-slate-900 shadow-sm ring-1 ring-blue-500'
+                            : 'bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900 hover:border-blue-300'
+                        }`}
+                      >
+                        <div className="text-2xl mb-2">{item.icon}</div>
+                        <h4 className="text-xs font-bold leading-snug">{key}</h4>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+
+                <motion.div
+                  key={deResponsibility}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25, ease: JITTER_EASE }}
+                  className="p-4 bg-slate-50 rounded-xl border border-slate-200 text-sm text-slate-800"
+                >
+                  <span className="font-bold text-blue-700 text-xs uppercase block mb-1">
+                    Selected Responsibility: {deResponsibility}
+                  </span>
+                  <p className="text-slate-600 text-sm">{deResponsibilities[deResponsibility].desc}</p>
+                </motion.div>
+              </FadeIn>
+            </SectionTransition>
+          )}
+
+          {/* ========================================================= */}
+          {/* TAB 2: DRAFTING WORKFLOW                                   */}
+          {/* ========================================================= */}
+          {activeTab === 'drafting' && (
+            <SectionTransition transitionKey="drafting" className="space-y-8">
+              {/* 10-Stage Interactive Engineering Drafting Pipeline (Book Page 33) */}
+              <DraftingPipeline onBack={() => changeTab('overview')} />
+            </SectionTransition>
+          )}
+
+          {/* ========================================================= */}
+          {/* TAB 3: ANALYSE PROJECT WORKFLOW                           */}
+          {/* ========================================================= */}
+          {activeTab === 'analyse-project' && (
+            <SectionTransition transitionKey="analyse-project" className="space-y-8">
+              <EngineeringAnalysisWorkflow onBackToOverview={() => changeTab('overview')} useVideoPlayer={true} />
+            </SectionTransition>
+          )}
+        </AnimatePresence>
       </main>
+
+      <Footer />
     </div>
   );
 }

@@ -1,153 +1,246 @@
-import React, { useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
-import type { Variants } from 'framer-motion';
-import MechanicalViewer from '../MechanicalViewer/MechanicalViewer';
+import React, { useRef, useState } from 'react';
+import {
+  motion,
+  useMotionValue,
+  useSpring,
+  useTransform,
+  useMotionTemplate,
+  useReducedMotion,
+} from 'framer-motion';
+import { DraftingStageAnimation } from './DraftingStageAnimations';
 import DraftingWorkflowVideoPlayer from './DraftingWorkflowVideoPlayer';
-import { ArrowLeftIcon, ArrowRightIcon, ArrowDownIcon, CheckIcon } from './WorkflowIcons';
+import DraftingStageModal from './DraftingStageModal';
+import { JITTER_EASE, TextReveal } from '../Motion/MotionPrimitives';
+import { ArrowLeftIcon } from './WorkflowIcons';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// 10 DRAFTING WORKFLOW STAGES (Mechanical Industrial Book, Page 33)
-// ─────────────────────────────────────────────────────────────────────────────
 export interface DraftingStageData {
   id: number;
   name: string;
   desc: string;
-  bookTopic: string;
-  deliverables: string[];
+  detailedSteps: string[];
+  learningObjectives: string[];
+  practicalExample: string;
+  commandsAndSymbols: string;
+  keyTakeaway: string;
+  toolsUsed: string;
   standardsRef: string;
+  videoTitle: string;
+  videoSrc?: string;
 }
 
 export const DRAFTING_STAGES: DraftingStageData[] = [
   {
     id: 1,
-    name: '3D Model',
-    desc: 'Start with the 3D CAD model of the component.',
-    bookTopic: 'Parametric CAD Solid Geometry',
-    deliverables: [
-      'Parametric 3D solid part / assembly model',
-      'Neutral exchange geometry (STEP AP242 / IGES)',
-      'Verified feature tree (Extrude, Revolve, Cutouts)',
-      'Accurate mass properties & material assignment'
+    name: 'Drawing Requirement & Input Analysis',
+    desc: 'Collect and review drafting requirements, reference drawings, engineering specifications, materials, and manufacturing constraints before starting CAD.',
+    detailedSteps: [
+      'Review reference sketches, legacy drawings, and 3D STEP/native CAD models.',
+      'Confirm material grade, heat-treatment, and surface coating specifications.',
+      'Identify critical functional dimensions, mating interfaces, and shop process limits.',
     ],
-    standardsRef: 'ISO 16792 / ASME Y14.41 (Digital Product Definition)'
+    learningObjectives: [
+      'Translate design intent into drafting requirements',
+      'Identify missing specifications before sheet creation',
+      'Align drawing scope with CNC, casting, or sheet metal processes',
+    ],
+    practicalExample: 'Reviewing a drive-shaft brief specifying AISI 4140 steel, Ø45 H7 bearing seat, and induction-hardened journals.',
+    commandsAndSymbols: 'STEP AP242 • Bill of Specs • Material & Process Checklist',
+    keyTakeaway: 'Thorough input analysis prevents costly drawing rework after release.',
+    toolsUsed: 'PLM Briefs, PDF Markup, CAD Model Tree',
+    standardsRef: 'ISO 16792 / ASME Y14.41 (Digital Product Definition)',
+    videoTitle: 'Drawing Requirements & Input Analysis',
   },
   {
     id: 2,
-    name: '2D Drawing Creation',
-    desc: 'Convert the CAD model into a manufacturing-ready engineering drawing.',
-    bookTopic: 'Sheet Setup & Projection System',
-    deliverables: [
-      'Standard sheet size selection (ISO A0–A4 or ASME A–E)',
-      'Drawing scale ratio (1:1 full size, 1:2, 2:1)',
-      'Projection method standard (1st Angle vs 3rd Angle)',
-      'Border margins, zoning grid & trim marks'
+    name: 'Drawing Sheet Setup',
+    desc: 'Select standard sheet sizes (A0–A4), configure borders, zoning grids, title blocks, units, scales, layers, and drafting line styles.',
+    detailedSteps: [
+      'Choose ISO (A0–A4) or ASME (A–E) sheet template based on part complexity.',
+      'Configure drawing units (mm / inch), projection angle (1st vs 3rd Angle), and sheet scale.',
+      'Set CAD layers and line weights for visible, hidden, center, and dimension lines.',
     ],
-    standardsRef: 'ISO 5457 (Drawing Sheets) • ISO 5456 (Projection Methods)'
+    learningObjectives: [
+      'Configure standard ISO/ASME drawing templates',
+      'Establish clean layer hierarchies and line-weight standards',
+      'Set proper drawing scale and sheet zoning coordinates',
+    ],
+    practicalExample: 'Setting up an ISO A3 landscape template at 1:1 scale with 0.5 mm object lines and 0.25 mm dimension lines.',
+    commandsAndSymbols: 'UNITS • LIMITS • LAYER • LTSCALE • ISO A0–A4',
+    keyTakeaway: 'Consistent templates and layer discipline ensure every shop drawing reads clearly.',
+    toolsUsed: 'AutoCAD, SolidWorks Drawing Templates, DraftSight',
+    standardsRef: 'ISO 5457 (Drawing Sheets) • ISO 128-20 (Line Conventions)',
+    videoTitle: 'Drawing Sheet Setup & CAD Configuration',
   },
   {
     id: 3,
-    name: 'Orthographic Views',
-    desc: 'Show front, top, right-side, left-side, bottom, and rear views.',
-    bookTopic: 'Multi-View Engineering Projection',
-    deliverables: [
-      'Front View (Principal / most characteristic view)',
-      'Top View (Plan view aligned vertically with front)',
-      'Right & Left Side Views (Profile views)',
-      'Auxiliary views for true-shape inclined surfaces'
+    name: 'Geometry Creation & 2D Drafting',
+    desc: 'Construct accurate 2D mechanical geometry progressively using core CAD drafting commands and geometric constraints.',
+    detailedSteps: [
+      'Establish datum centerlines and primary construction geometry.',
+      'Draft profiles using LINE, CIRCLE, ARC, POLYGON, and OFFSET commands.',
+      'Refine corners and intersections with TRIM, EXTEND, FILLET, and CHAMFER.',
     ],
-    standardsRef: 'ISO 128-30 / ASME Y14.3 (Multi-View Projections)'
+    learningObjectives: [
+      'Build fully constrained, accurate 2D CAD profiles',
+      'Apply tangency, concentricity, and symmetry constraints',
+      'Eliminate duplicate or overlapping sketch entities',
+    ],
+    practicalExample: 'Drafting a flanged bearing housing profile with R6 fillets, 2×45° chamfers, and concentric bolt circles.',
+    commandsAndSymbols: 'LINE • CIRCLE • ARC • OFFSET • TRIM • FILLET • CHAMFER',
+    keyTakeaway: 'Clean, closed, fully constrained 2D geometry is essential for downstream CAM and dimensioning.',
+    toolsUsed: 'AutoCAD 2D, SolidWorks Sketcher, Creo Parametric',
+    standardsRef: 'ISO 128-21 / ASME Y14.2 (Line Conventions & Lettering)',
+    videoTitle: '2D CAD Geometry Creation Demonstration',
   },
   {
     id: 4,
-    name: 'Section Views',
-    desc: 'Reveal internal features that cannot be seen from the outside.',
-    bookTopic: 'Internal Cavity Cutting Planes',
-    deliverables: [
-      'Full Section (Cutting plane across entire body)',
-      'Half Section (Quarter cutout for symmetrical components)',
-      'Offset Section (Stepped plane passing through multiple holes)',
-      '45° Cross-hatch patterns matching material grade'
+    name: 'Orthographic Projection & View Creation',
+    desc: 'Generate Front, Top, and Side orthographic views from the 3D model, apply 1st or 3rd angle projection, and add section or isometric views.',
+    detailedSteps: [
+      'Select the most characteristic orientation as the Front (Principal) view.',
+      'Project aligned Top, Side, and Auxiliary views connected by projection geometry.',
+      'Add Full, Half, or Offset Section views with 45° cross-hatching to expose internal bores.',
     ],
-    standardsRef: 'ISO 128-40 / 50 (Section Cuts & Cross-Hatching)'
+    learningObjectives: [
+      'Differentiate First-Angle (ISO) and Third-Angle (ASME) projection',
+      'Choose minimum required views without redundant projections',
+      'Construct clear section cuts for internal cavities and keyways',
+    ],
+    practicalExample: 'Creating a 3-view orthographic drawing of a stepped gearbox cover with Section A-A through mounting bosses.',
+    commandsAndSymbols: 'VIEWBASE • PROJVIEW • SECTION • 1st / 3rd Angle Symbol',
+    keyTakeaway: 'Proper view selection communicates 3D geometry unambiguously in 2D.',
+    toolsUsed: 'SolidWorks Drawing, Autodesk Inventor, AutoCAD Layout',
+    standardsRef: 'ISO 128-30 / ASME Y14.3 (Multi-View & Section Views)',
+    videoTitle: 'Orthographic Projection & View Creation Tutorial',
+    videoSrc: '/gemini_generated_video_724876fb.mp4',
   },
   {
     id: 5,
-    name: 'Dimensions & Tolerances',
-    desc: 'Define component dimensions and acceptable dimensional variation.',
-    bookTopic: 'Nominal Sizes & Permissible Limits',
-    deliverables: [
-      'Functional baseline & chain dimension callouts',
-      'Bilateral (±0.02 mm) & Unilateral (+0.05/-0.00) limits',
-      'Standard ISO hole/shaft fits (e.g. H7/g6, H7/p6)',
-      'Clear clearance for CNC turning, milling, and grinding'
+    name: 'Dimensioning & Annotations',
+    desc: 'Apply linear, angular, radius, diameter, centerline, and leader dimensions following clean placement rules for manufacturing.',
+    detailedSteps: [
+      'Place extension lines with clear gaps from part edges and consistent spacing.',
+      'Add linear, diameter (Ø), radius (R), and angular dimensions without crossing lines.',
+      'Insert centerlines, pitch circle markers, and leader callouts for chamfers and threads.',
     ],
-    standardsRef: 'ISO 286 (Limits & Fits) • ASME Y14.5 (Dimensioning)'
+    learningObjectives: [
+      'Apply baseline, ordinate, and chain dimensioning appropriately',
+      'Avoid over-dimensioning and ambiguous extension-line crossings',
+      'Use standard thread, chamfer, and hole-depth callout symbols',
+    ],
+    practicalExample: 'Dimensioning a 4-bolt flange with PCD Ø110, 4× Ø11 THRU, and baseline datum distances.',
+    commandsAndSymbols: 'DIMLINEAR • DIMDIA • DIMRAD • MLEADER • Ø • R • ⌴ • ↧',
+    keyTakeaway: 'Dimension from functional datums so machinists never have to calculate missing values.',
+    toolsUsed: 'SolidWorks Smart Dimension, AutoCAD Annotate',
+    standardsRef: 'ASME Y14.5 / ISO 129-1 (Dimensioning Principles)',
+    videoTitle: 'Engineering Dimensioning & Annotations Tutorial',
   },
   {
     id: 6,
-    name: 'GD&T',
-    desc: 'Specify geometric dimensioning and tolerancing requirements.',
-    bookTopic: 'Feature Control Frames & Datum Reference',
-    deliverables: [
-      'Datum Reference Framework (Primary A, Secondary B, Tertiary C)',
-      'True Position (⌖) with MMC material modifier',
-      'Perpendicularity (⟂), Flatness (⏥), Runout (↗)',
-      'Elimination of ambiguous dimensional tolerance stack-ups'
+    name: 'GD&T & Tolerance Application',
+    desc: 'Define dimensional limits and Geometric Dimensioning & Tolerancing (GD&T) datums and Feature Control Frames for functional assembly.',
+    detailedSteps: [
+      'Establish Datum Reference Frame (Primary A, Secondary B, Tertiary C).',
+      'Apply Feature Control Frames for Flatness, Perpendicularity, Position, and Concentricity.',
+      'Specify bilateral/unilateral limits and ISO 286 fits (e.g. H7/g6) on mating features.',
     ],
-    standardsRef: 'ASME Y14.5-2018 • ISO 1101 (Geometrical Tolerancing)'
+    learningObjectives: [
+      'Construct valid Feature Control Frames with modifiers (MMC/LMC)',
+      'Select datums based on 3-2-1 assembly and inspection logic',
+      'Visualize 3D tolerance zones controlled by geometric callouts',
+    ],
+    practicalExample: 'Applying True Position ⌖ Ø0.05 Ⓜ | A | B | C to precision dowel pin bores.',
+    commandsAndSymbols: '⌖ Position • ⏥ Flatness • ⊥ Perpendicularity • ◎ Concentricity • Ⓜ MMC',
+    keyTakeaway: 'GD&T maximizes allowable manufacturing tolerance while guaranteeing functional assembly.',
+    toolsUsed: 'GD&T Advisor, SolidWorks DimXpert, Tolerance Stack-up Sheets',
+    standardsRef: 'ASME Y14.5-2018 • ISO 1101 • ISO 286',
+    videoTitle: 'GD&T & Tolerance Application Demonstration',
+    videoSrc: '/gemini_generated_video_5aa5c5bd.mp4',
   },
   {
     id: 7,
-    name: 'Surface Finish',
-    desc: 'Specify the required quality of machined surfaces.',
-    bookTopic: 'Roughness & Machining Textures',
-    deliverables: [
-      'Roughness Average Ra values (e.g. Ra 1.6 µm, Ra 0.8 µm ground)',
-      'Machining lay directions (Perpendicular, Parallel, Circular)',
-      'Material removal allowance symbols (Mandatory, Prohibited)',
-      'Bearing journal and seal seat micro-finish callouts'
+    name: 'Title Block, BOM & Drawing Documentation',
+    desc: 'Populate title block metadata, part numbering, material specs, exploded assembly balloons, and structured Bill of Materials tables.',
+    detailedSteps: [
+      'Fill Drawing Number, Part Name, Material, Finish, Scale, and Drawn/Checked fields.',
+      'Place numbered item balloons connected cleanly to exploded assembly components.',
+      'Generate and verify the BOM parts list with Part No., Description, Material, and Qty.',
     ],
-    standardsRef: 'ISO 1302 / ASME Y14.36 (Surface Texture Symbols)'
+    learningObjectives: [
+      'Standardize drawing identification and metadata blocks',
+      'Link 3D assembly components to structured BOM tables',
+      'Write clear general manufacturing and edge-break notes',
+    ],
+    practicalExample: 'Completing an assembly sheet with 6 ballooned components, DIN hardware callouts, and an A3 title block.',
+    commandsAndSymbols: 'BOM TABLE • BALLOON • TITLEBLOCK • ISO 7200 Metadata',
+    keyTakeaway: 'Accurate title blocks and BOMs connect engineering drawings directly to procurement and ERP.',
+    toolsUsed: 'SolidWorks BOM, AutoCAD Attributes, PLM/ERP Sync',
+    standardsRef: 'ISO 7200 / ASME Y14.1 (Title Blocks) • ASME Y14.34 (Parts Lists)',
+    videoTitle: 'Title Block & BOM Preparation Tutorial',
   },
   {
     id: 8,
-    name: 'Material & Manufacturing Notes',
-    desc: 'Include material specifications and manufacturing-related requirements.',
-    bookTopic: 'Metallurgy & Process Specifications',
-    deliverables: [
-      'Raw material designation (e.g. EN8, AISI 4140, 6061-T6)',
-      'Heat treatment specs (Induction hardened 52–56 HRC)',
-      'Surface coating / Plating (Black oxide, zinc plating, anodizing)',
-      'General shop notes (Break all sharp edges 0.5 mm max)'
+    name: 'Drawing Standards & Quality Checking',
+    desc: 'Inspect the completed drawing for missing dimensions, line-weight consistency, symbol accuracy, projection symbols, and standard compliance.',
+    detailedSteps: [
+      'Audit every feature for complete size and location dimensions without duplicates.',
+      'Verify line weights, arrow styles, surface roughness symbols (Ra), and projection icon.',
+      'Cross-check BOM quantities, material specs, and general tolerances (ISO 2768).',
     ],
-    standardsRef: 'ASTM Material Standards • ISO 2768 (General Tolerances)'
+    learningObjectives: [
+      'Execute a structured peer-review drafting checklist',
+      'Catch tolerance stack-up conflicts and illegible annotations',
+      'Verify full compliance with ISO or ASME drafting standards',
+    ],
+    practicalExample: 'Running a pre-release QA check that catches a missing thread depth and corrects a 3rd-angle projection symbol.',
+    commandsAndSymbols: 'QA Checklist • ISO 2768-mK • Ra 1.6 µm • Standards Audit',
+    keyTakeaway: 'A 10-minute drawing check prevents scrapped parts and shop-floor delays.',
+    toolsUsed: 'Design Checker, PDF Redline Markup, QA Sign-off Matrix',
+    standardsRef: 'ISO 2768 (General Tolerances) • ISO 1302 (Surface Texture)',
+    videoTitle: 'Drawing Quality Checking & Inspection Tutorial',
   },
   {
     id: 9,
-    name: 'Title Block & Revision',
-    desc: 'Display drawing identification and revision information.',
-    bookTopic: 'Administrative Metadata & Revision Tracking',
-    deliverables: [
-      'Part Name, Drawing Number, Sheet Scale (1:1)',
-      'Design verification sign-offs (Drawn, Checked, Approved)',
-      'First/Third Angle Projection symbol block',
-      'Revision History table (Rev 0 Initial Release, Rev A, ECO #)'
+    name: 'Drawing Revision & Change Management',
+    desc: 'Manage engineering changes using revision clouds, revision triangles, ECO references, and updated revision history tables.',
+    detailedSteps: [
+      'Enclose modified drawing areas with standard revision clouds and delta triangles (Δ).',
+      'Log the Engineering Change Order (ECO), date, author, and change summary in the revision table.',
+      'Archive superseded revisions cleanly to prevent outdated prints on the shop floor.',
     ],
-    standardsRef: 'ISO 7200 / ASME Y14.1 (Title Blocks & Revision Tables)'
+    learningObjectives: [
+      'Track design iterations cleanly from Rev 0 to Rev A/B',
+      'Use revision clouds and delta markers for instant visual traceability',
+      'Maintain strict document control between engineering and manufacturing',
+    ],
+    practicalExample: 'Updating bore tolerance from ±0.05 to H7 under ECO-042 with a revision cloud and Rev A table entry.',
+    commandsAndSymbols: 'REVCLOUD • Δ Revision Triangle • ECO Log • Rev History Table',
+    keyTakeaway: 'Clear revision control ensures manufacturing always builds to the latest approved print.',
+    toolsUsed: 'PDM/PLM Vault, AutoCAD Revcloud, ECO Change Workflow',
+    standardsRef: 'ASME Y14.35 (Revision of Engineering Drawings) • ISO 11442',
+    videoTitle: 'Drawing Revision & Change Management Tutorial',
   },
   {
     id: 10,
-    name: 'Final Manufacturing Drawing',
-    desc: 'Present the completed drawing with the information required to manufacture and inspect the component.',
-    bookTopic: 'Production Release & Quality Sign-Off',
-    deliverables: [
-      'Fully validated 2D manufacturing blueprint package',
-      'First Article Inspection (FAI) balloon drawing mapping',
-      'CMM inspection routine reference coordinates',
-      'Official engineering release stamp to machine shop & procurement'
+    name: 'Final Drawing Release & Documentation',
+    desc: 'Approve, stamp, export (PDF, DWG, DXF), and distribute controlled manufacturing drawings for production and First Article Inspection.',
+    detailedSteps: [
+      'Obtain final engineering approval signatures and apply Released status stamp.',
+      'Export controlled neutral deliverables: vector PDF, DWG, and laser/CNC DXF profiles.',
+      'Distribute the drawing package to Production, Procurement, and Quality (FAI).',
     ],
-    standardsRef: 'ISO 9001 / AS9102 (First Article Inspection Standards)'
-  }
+    learningObjectives: [
+      'Prepare multi-format manufacturing release packages (PDF/DWG/DXF)',
+      'Support First Article Inspection (FAI) with ballooned check sheets',
+      'Execute formal document release and shop-floor distribution',
+    ],
+    practicalExample: 'Releasing Rev A CNC-ready PDF + DXF profile pack with FAI inspection balloons to the machine shop.',
+    commandsAndSymbols: 'EXPORT PDF/DWG/DXF • APPROVED STAMP • FAI Ballooning',
+    keyTakeaway: 'Final release turns engineering intent into controlled, auditable manufacturing documentation.',
+    toolsUsed: 'PDF/A Exporter, DXF Nesting, PLM Release Vault',
+    standardsRef: 'ISO 9001 • AS9102 (First Article Inspection)',
+    videoTitle: 'Final Drawing Release & Documentation Tutorial',
+  },
 ];
 
 interface DraftingPipelineProps {
@@ -155,955 +248,393 @@ interface DraftingPipelineProps {
   initialStageId?: number;
 }
 
-export default function DraftingPipeline({ onBack, initialStageId = 1 }: DraftingPipelineProps) {
-  const [selectedStageId, setSelectedStageId] = useState<number>(initialStageId);
-  const [hoveredStageId, setHoveredStageId] = useState<number | null>(null);
-  const [viewMode, setViewMode] = useState<'serpentine' | 'matrix'>('serpentine');
-  const [standard, setStandard] = useState<'ISO' | 'ASME'>('ISO');
-  const [viewType, setViewType] = useState<'FRONT' | 'TOP' | 'SIDE' | 'ISOMETRIC' | 'SECTION'>('FRONT');
-  const [sectionType, setSectionType] = useState<'FULL' | 'HALF' | 'OFFSET' | 'REVOLVED'>('FULL');
-  const [mediaMode, setMediaMode] = useState<'video' | '3d'>('video');
-
+/** React Bits Depth-Card inspired Drafting Stage Card */
+function DraftingStageCard({
+  stage,
+  index,
+  isSelected,
+  isExplored,
+  onSelect,
+}: {
+  stage: DraftingStageData;
+  index: number;
+  isSelected: boolean;
+  isExplored: boolean;
+  onSelect: () => void;
+}) {
+  const cardRef = useRef<HTMLDivElement>(null);
   const shouldReduceMotion = useReducedMotion();
+  const [isHovered, setIsHovered] = useState(false);
 
-  const selectedStage = DRAFTING_STAGES.find((s) => s.id === selectedStageId) || DRAFTING_STAGES[0];
-  const isFinalStage = selectedStageId === 10;
-  const progressPercent = Math.round((selectedStageId / DRAFTING_STAGES.length) * 100);
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+  const tiltX = useMotionValue(0);
+  const tiltY = useMotionValue(0);
 
-  const handlePrevStage = () => {
-    setSelectedStageId((prev) => (prev > 1 ? prev - 1 : DRAFTING_STAGES.length));
+  const rotateX = useSpring(useTransform(tiltY, [-0.5, 0.5], [4, -4]), { stiffness: 260, damping: 22 });
+  const rotateY = useSpring(useTransform(tiltX, [-0.5, 0.5], [-4, 4]), { stiffness: 260, damping: 22 });
+  const spotlight = useMotionTemplate`radial-gradient(260px circle at ${mouseX}px ${mouseY}px, rgba(54, 197, 240, 0.16), rgba(22, 119, 255, 0.05) 45%, transparent 75%)`;
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (shouldReduceMotion || e.pointerType === 'touch' || !cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    mouseX.set(px);
+    mouseY.set(py);
+    tiltX.set(px / rect.width - 0.5);
+    tiltY.set(py / rect.height - 0.5);
   };
 
-  const handleNextStage = () => {
-    setSelectedStageId((prev) => (prev < DRAFTING_STAGES.length ? prev + 1 : 1));
-  };
-
-  const handleRestart = () => {
-    setSelectedStageId(1);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent, id: number) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      setSelectedStageId(id);
-    } else if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      handleNextStage();
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      handlePrevStage();
-    }
-  };
-
-  // Serpentine Row 1: Stages 1, 2, 3, 4, 5 (Left to Right)
-  const row1 = DRAFTING_STAGES.slice(0, 5);
-  // Serpentine Row 2: Stages 10, 9, 8, 7, 6 (Right to Left: Column 5 has 6, Col 4 has 7, Col 3 has 8, Col 2 has 9, Col 1 has 10)
-  const row2Stage6 = DRAFTING_STAGES[5];
-  const row2Stage7 = DRAFTING_STAGES[6];
-  const row2Stage8 = DRAFTING_STAGES[7];
-  const row2Stage9 = DRAFTING_STAGES[8];
-  const row2Stage10 = DRAFTING_STAGES[9];
-
-  const containerVariants: Variants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: shouldReduceMotion ? 0 : 0.05,
-      },
-    },
-  };
-
-  const cardVariants: Variants = {
-    hidden: { opacity: 0, y: shouldReduceMotion ? 0 : 15 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: shouldReduceMotion ? 0.01 : 0.35, ease: 'easeOut' },
-    },
+  const handlePointerLeave = () => {
+    setIsHovered(false);
+    tiltX.set(0);
+    tiltY.set(0);
   };
 
   return (
-    <div className="space-y-8 animate-fadeIn" id="engineering-drafting-workflow">
-      {/* ─────────────────────────────────────────────────────────────
-          1. HEADER & CONTROLS BAR
-          ───────────────────────────────────────────────────────────── */}
-      <div className="bg-surface p-5 sm:p-7 rounded-2xl border border-border shadow-xl space-y-5 relative overflow-hidden">
-        {/* Subtle technical grid background */}
-        <div
-          className="absolute inset-0 opacity-[0.03] pointer-events-none"
-          style={{
-            backgroundImage: `radial-gradient(#2dd4bf 1px, transparent 1px)`,
-            backgroundSize: '20px 20px',
-          }}
-        />
-
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              {onBack && (
-                <button
-                  onClick={onBack}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-surface-elevated hover:bg-border text-text-primary text-xs font-semibold border border-border transition focus:outline-none focus:ring-2 focus:ring-accent"
-                  aria-label="Back to main workflow section"
-                >
-                  <ArrowLeftIcon className="w-3.5 h-3.5 text-accent" />
-                  <span>Workflow Categories</span>
-                </button>
-              )}
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent/15 border border-accent/30 text-accent text-xs font-bold font-mono tracking-wide">
-                <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
-                BOOK PAGE 33 • DRAFTING DISCIPLINE
-              </span>
-              <span className="text-xs font-mono text-text-secondary">
-                STAGE {selectedStageId.toString().padStart(2, '0')} OF 10
-              </span>
-            </div>
-
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight">
-              Engineering Drafting Workflow
-            </h1>
-            <p className="text-sm text-text-secondary leading-relaxed max-w-3xl">
-              From 3D CAD models to manufacturing-ready engineering drawings.
-            </p>
-          </div>
-
-          {/* Right actions: Standards selector & View switch */}
-          <div className="flex flex-wrap items-center gap-2 self-start md:self-center shrink-0">
-            {/* ISO vs ASME */}
-            <div className="inline-flex bg-surface-elevated p-1 rounded-xl border border-border text-xs font-bold">
-              <button
-                onClick={() => setStandard('ISO')}
-                className={`px-2.5 py-1.5 rounded-lg transition ${
-                  standard === 'ISO' ? 'bg-accent text-background shadow' : 'text-text-secondary hover:text-text-primary'
-                }`}
-              >
-                ISO Standard
-              </button>
-              <button
-                onClick={() => setStandard('ASME')}
-                className={`px-2.5 py-1.5 rounded-lg transition ${
-                  standard === 'ASME' ? 'bg-accent text-background shadow' : 'text-text-secondary hover:text-text-primary'
-                }`}
-              >
-                ASME Standard
-              </button>
-            </div>
-
-            {/* View Mode Toggle */}
-            <div className="inline-flex bg-surface-elevated p-1 rounded-xl border border-border">
-              <button
-                onClick={() => setViewMode('serpentine')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
-                  viewMode === 'serpentine'
-                    ? 'bg-accent text-background shadow-md shadow-accent/20'
-                    : 'text-text-secondary hover:text-text-primary'
-                }`}
-                title="View serpentine sequence diagram"
-                aria-pressed={viewMode === 'serpentine'}
-              >
-                <span>🗺️</span>
-                <span>Flow Map</span>
-              </button>
-              <button
-                onClick={() => setViewMode('matrix')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
-                  viewMode === 'matrix'
-                    ? 'bg-accent text-background shadow-md shadow-accent/20'
-                    : 'text-text-secondary hover:text-text-primary'
-                }`}
-                title="View all 10 stages matrix"
-                aria-pressed={viewMode === 'matrix'}
-              >
-                <span>📑</span>
-                <span>All 10 Stages</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Progress Stepper Bar */}
-        <div className="pt-2 border-t border-border/60 space-y-2 relative z-10">
-          <div className="flex justify-between items-center text-xs font-mono">
-            <span className="text-text-secondary flex items-center gap-2">
-              <span className="text-accent font-bold">Sequence Progression:</span>
-              <span className="text-text-primary font-semibold truncate max-w-[200px] sm:max-w-none">
-                {selectedStage.name}
-              </span>
-            </span>
-            <span className="text-accent font-bold">{progressPercent}% Completed</span>
-          </div>
-
-          <div className="w-full h-2 bg-surface-elevated rounded-full overflow-hidden border border-border p-0.5">
-            <div
-              className="h-full bg-gradient-to-r from-accent via-accent-bright to-accent rounded-full transition-all duration-500 ease-out shadow-sm shadow-accent/50"
-              style={{ width: `${progressPercent}%` }}
-              role="progressbar"
-              aria-valuenow={progressPercent}
-              aria-valuemin={0}
-              aria-valuemax={100}
-            />
-          </div>
-
-          {/* Quick Step Indicator Pills */}
-          <div className="flex items-center justify-between gap-1 overflow-x-auto py-1 scrollbar-none">
-            {DRAFTING_STAGES.map((st) => {
-              const isSelected = st.id === selectedStageId;
-              const isPast = st.id < selectedStageId;
-              return (
-                <button
-                  key={st.id}
-                  onClick={() => setSelectedStageId(st.id)}
-                  className={`px-2.5 py-1 rounded text-[11px] font-mono font-bold transition shrink-0 border ${
-                    isSelected
-                      ? 'bg-accent text-background border-accent shadow-md shadow-accent/20 scale-105'
-                      : isPast
-                      ? 'bg-accent/15 text-accent border-accent/30 hover:bg-accent/25'
-                      : 'bg-surface-elevated text-text-secondary border-border hover:text-text-primary hover:border-text-secondary/50'
-                  }`}
-                  title={`${st.id}. ${st.name}`}
-                  aria-label={`Jump to Stage ${st.id}: ${st.name}`}
-                >
-                  {st.id.toString().padStart(2, '0')}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* ─────────────────────────────────────────────────────────────
-          2. VIEW MODE: SERPENTINE WORKFLOW DIAGRAM (DESKTOP) & VERTICAL (MOBILE)
-          ───────────────────────────────────────────────────────────── */}
-      {viewMode === 'serpentine' ? (
-        <div className="space-y-6">
-          {/* DESKTOP SERPENTINE FLOW (5 stages Row 1, 5 stages Row 2: 1024px+) */}
-          <div className="hidden lg:block bg-surface p-8 rounded-2xl border border-border shadow-xl relative overflow-hidden">
-            {/* Technical grid blueprint lines */}
-            <div
-              className="absolute inset-0 opacity-[0.035] pointer-events-none"
-              style={{
-                backgroundImage: `linear-gradient(to right, #16B8A6 1px, transparent 1px), linear-gradient(to bottom, #16B8A6 1px, transparent 1px)`,
-                backgroundSize: '32px 32px',
-              }}
-            />
-
-            <motion.div
-              variants={containerVariants}
-              initial="hidden"
-              animate="visible"
-              className="space-y-10 relative z-10"
-            >
-              {/* ── ROW 1: Stages 01 → 02 → 03 → 04 → 05 (Left to Right) ── */}
-              <div className="relative">
-                <div className="grid grid-cols-5 gap-5 items-stretch">
-                  {row1.map((stage, idx) => (
-                    <div key={stage.id} className="relative flex items-center">
-                      <DraftingStageNode
-                        stage={stage}
-                        isSelected={stage.id === selectedStageId}
-                        isHovered={stage.id === hoveredStageId}
-                        onSelect={() => setSelectedStageId(stage.id)}
-                        onHover={(hov) => setHoveredStageId(hov ? stage.id : null)}
-                        onKeyDown={(e) => handleKeyDown(e, stage.id)}
-                      />
-                      {/* Horizontal right arrow between 1-2, 2-3, 3-4, 4-5 */}
-                      {idx < 4 && (
-                        <div className="absolute -right-4 top-1/2 -translate-y-1/2 z-20 pointer-events-none flex items-center justify-center">
-                          <DraftingConnector
-                            direction="right"
-                            isActive={stage.id < selectedStageId}
-                            isHighlighted={hoveredStageId === stage.id || hoveredStageId === stage.id + 1}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-
-                {/* Turn connector from Stage 5 (Row 1 End) down to Stage 6 (Row 2 Start) on Column 5 */}
-                <div className="absolute right-[9%] -bottom-10 w-8 h-10 z-20 pointer-events-none flex flex-col items-center justify-center">
-                  <div className="flex flex-col items-center">
-                    <div
-                      className={`w-0.5 h-6 transition-colors duration-300 ${
-                        selectedStageId >= 6 ? 'bg-accent' : 'bg-border'
-                      }`}
-                    />
-                    <ArrowDownIcon
-                      className={`w-4 h-4 transition-colors duration-300 ${
-                        selectedStageId >= 6 ? 'text-accent' : 'text-steel'
-                      }`}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* ── ROW 2: Stages 10 ← 09 ← 08 ← 07 ← 06 (Right to Left Serpentine) ── */}
-              <div className="relative pt-4">
-                <div className="grid grid-cols-5 gap-5 items-stretch">
-                  {/* Column 1: Stage 10 (Final Manufacturing Drawing) */}
-                  <div className="relative flex items-center">
-                    <DraftingStageNode
-                      stage={row2Stage10}
-                      isSelected={row2Stage10.id === selectedStageId}
-                      isHovered={row2Stage10.id === hoveredStageId}
-                      onSelect={() => setSelectedStageId(row2Stage10.id)}
-                      onHover={(hov) => setHoveredStageId(hov ? row2Stage10.id : null)}
-                      onKeyDown={(e) => handleKeyDown(e, row2Stage10.id)}
-                    />
-                  </div>
-
-                  {/* Column 2: Stage 9 (Title Block & Revision) */}
-                  <div className="relative flex items-center">
-                    <DraftingStageNode
-                      stage={row2Stage9}
-                      isSelected={row2Stage9.id === selectedStageId}
-                      isHovered={row2Stage9.id === hoveredStageId}
-                      onSelect={() => setSelectedStageId(row2Stage9.id)}
-                      onHover={(hov) => setHoveredStageId(hov ? row2Stage9.id : null)}
-                      onKeyDown={(e) => handleKeyDown(e, row2Stage9.id)}
-                    />
-                    {/* Left arrow to Column 1 (Stage 10) */}
-                    <div className="absolute -left-4 top-1/2 -translate-y-1/2 z-20 pointer-events-none flex items-center justify-center">
-                      <DraftingConnector
-                        direction="left"
-                        isActive={selectedStageId >= 10}
-                        isHighlighted={hoveredStageId === 9 || hoveredStageId === 10}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Column 3: Stage 8 (Material & Mfg Notes) */}
-                  <div className="relative flex items-center">
-                    <DraftingStageNode
-                      stage={row2Stage8}
-                      isSelected={row2Stage8.id === selectedStageId}
-                      isHovered={row2Stage8.id === hoveredStageId}
-                      onSelect={() => setSelectedStageId(row2Stage8.id)}
-                      onHover={(hov) => setHoveredStageId(hov ? row2Stage8.id : null)}
-                      onKeyDown={(e) => handleKeyDown(e, row2Stage8.id)}
-                    />
-                    {/* Left arrow to Column 2 (Stage 9) */}
-                    <div className="absolute -left-4 top-1/2 -translate-y-1/2 z-20 pointer-events-none flex items-center justify-center">
-                      <DraftingConnector
-                        direction="left"
-                        isActive={selectedStageId >= 9}
-                        isHighlighted={hoveredStageId === 8 || hoveredStageId === 9}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Column 4: Stage 7 (Surface Finish) */}
-                  <div className="relative flex items-center">
-                    <DraftingStageNode
-                      stage={row2Stage7}
-                      isSelected={row2Stage7.id === selectedStageId}
-                      isHovered={row2Stage7.id === hoveredStageId}
-                      onSelect={() => setSelectedStageId(row2Stage7.id)}
-                      onHover={(hov) => setHoveredStageId(hov ? row2Stage7.id : null)}
-                      onKeyDown={(e) => handleKeyDown(e, row2Stage7.id)}
-                    />
-                    {/* Left arrow to Column 3 (Stage 8) */}
-                    <div className="absolute -left-4 top-1/2 -translate-y-1/2 z-20 pointer-events-none flex items-center justify-center">
-                      <DraftingConnector
-                        direction="left"
-                        isActive={selectedStageId >= 8}
-                        isHighlighted={hoveredStageId === 7 || hoveredStageId === 8}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Column 5: Stage 6 (GD&T) */}
-                  <div className="relative flex items-center">
-                    <DraftingStageNode
-                      stage={row2Stage6}
-                      isSelected={row2Stage6.id === selectedStageId}
-                      isHovered={row2Stage6.id === hoveredStageId}
-                      onSelect={() => setSelectedStageId(row2Stage6.id)}
-                      onHover={(hov) => setHoveredStageId(hov ? row2Stage6.id : null)}
-                      onKeyDown={(e) => handleKeyDown(e, row2Stage6.id)}
-                    />
-                    {/* Left arrow to Column 4 (Stage 7) */}
-                    <div className="absolute -left-4 top-1/2 -translate-y-1/2 z-20 pointer-events-none flex items-center justify-center">
-                      <DraftingConnector
-                        direction="left"
-                        isActive={selectedStageId >= 7}
-                        isHighlighted={hoveredStageId === 6 || hoveredStageId === 7}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-
-          {/* MOBILE / TABLET VERTICAL TIMELINE (< 1024px) */}
-          <div className="block lg:hidden bg-surface p-4 sm:p-6 rounded-2xl border border-border shadow-xl">
-            <div className="relative pl-6 sm:pl-8 space-y-5">
-              {/* Continuous vertical connecting line */}
-              <div className="absolute left-[13px] sm:left-[17px] top-4 bottom-6 w-0.5 bg-border -z-0">
-                <div
-                  className="w-full bg-accent transition-all duration-300"
-                  style={{
-                    height: `${((selectedStageId - 1) / (DRAFTING_STAGES.length - 1)) * 100}%`,
-                  }}
-                />
-              </div>
-
-              {DRAFTING_STAGES.map((stage) => {
-                const isSelected = stage.id === selectedStageId;
-                const isPast = stage.id < selectedStageId;
-
-                return (
-                  <div key={stage.id} className="relative z-10 flex items-start gap-3.5">
-                    {/* Node Dot / Icon Badge */}
-                    <button
-                      onClick={() => setSelectedStageId(stage.id)}
-                      className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center -ml-3.5 sm:-ml-4 border transition shrink-0 ${
-                        isSelected
-                          ? 'bg-accent text-background border-accent shadow-lg shadow-accent/30 ring-4 ring-accent/20'
-                          : isPast
-                          ? 'bg-surface-elevated text-accent border-accent'
-                          : 'bg-surface-elevated text-steel border-border hover:border-text-secondary'
-                      }`}
-                      aria-label={`Select Stage ${stage.id}: ${stage.name}`}
-                    >
-                      <span className="text-[10px] font-mono font-black">{stage.id}</span>
-                    </button>
-
-                    {/* Stage Card Body */}
-                    <div
-                      onClick={() => setSelectedStageId(stage.id)}
-                      className={`flex-1 p-3.5 sm:p-4 rounded-xl border cursor-pointer transition text-left ${
-                        isSelected
-                          ? 'bg-accent/10 border-accent shadow-lg shadow-accent/10 ring-1 ring-accent'
-                          : 'bg-surface-elevated border-border hover:border-steel/50'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="text-[10px] font-mono font-bold text-accent">
-                          STAGE {stage.id.toString().padStart(2, '0')}
-                        </span>
-                        {isSelected && (
-                          <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-accent text-background">
-                            ACTIVE
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="text-sm font-bold text-text-primary leading-snug">
-                        {stage.name}
-                      </h3>
-                      <p className="text-xs text-text-secondary mt-1 leading-relaxed">
-                        {stage.desc}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      ) : (
-        /* ─────────────────────────────────────────────────────────────
-            VIEW MODE: ALL 10 STAGES MATRIX
-            ───────────────────────────────────────────────────────────── */
+    <motion.div
+      ref={cardRef}
+      role="button"
+      tabIndex={0}
+      onClick={onSelect}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect();
+        }
+      }}
+      onPointerMove={handlePointerMove}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={handlePointerLeave}
+      initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 22, scale: 0.96, filter: 'blur(3px)' }}
+      whileInView={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+      viewport={{ once: true, amount: 0.16 }}
+      transition={{ duration: 0.5, delay: Math.min(index * 0.04, 0.16), ease: JITTER_EASE }}
+      whileHover={shouldReduceMotion ? undefined : { y: -4, scale: 1.015 }}
+      style={
+        shouldReduceMotion
+          ? undefined
+          : {
+              rotateX,
+              rotateY,
+              transformPerspective: 950,
+              boxShadow: isHovered
+                ? '0 18px 36px -14px rgba(22, 119, 255, 0.24), 0 0 0 1px rgba(54, 197, 240, 0.45)'
+                : isSelected
+                ? '0 12px 28px -10px rgba(22, 119, 255, 0.2)'
+                : '0 6px 20px -10px rgba(16, 42, 67, 0.08)',
+            }
+      }
+      className={`relative rounded-2xl bg-white/95 backdrop-blur-xs border p-5 cursor-pointer transition-colors duration-200 overflow-hidden group focus:outline-none focus:ring-2 focus:ring-[#1677FF] ${
+        isSelected
+          ? 'border-[#1677FF] ring-2 ring-[#1677FF]/20'
+          : isHovered
+          ? 'border-[#36C5F0]'
+          : 'border-[#DCEBFA]'
+      }`}
+    >
+      <div className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-[#36C5F0]/60 to-transparent" />
+      {!shouldReduceMotion && (
         <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3.5"
-        >
-          {DRAFTING_STAGES.map((stage) => {
-            const isSelected = stage.id === selectedStageId;
-
-            return (
-              <motion.div
-                key={stage.id}
-                variants={cardVariants}
-                onClick={() => setSelectedStageId(stage.id)}
-                className={`p-4 rounded-xl border cursor-pointer transition flex flex-col justify-between space-y-3 ${
-                  isSelected
-                    ? 'bg-accent/15 border-accent shadow-lg shadow-accent/15 ring-1 ring-accent'
-                    : 'bg-surface border-border hover:border-accent/50 hover:bg-surface-elevated'
-                }`}
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-surface-elevated border border-border text-accent">
-                      STAGE {stage.id.toString().padStart(2, '0')}
-                    </span>
-                    <DraftingStageIcon stageId={stage.id} className="w-4 h-4 text-accent" />
-                  </div>
-                  <h3 className="text-xs font-bold text-text-primary leading-snug">{stage.name}</h3>
-                  <p className="text-[11px] text-text-secondary leading-snug line-clamp-3">{stage.desc}</p>
-                </div>
-
-                <div className="pt-2 border-t border-border/40 text-[10px] font-mono text-steel flex justify-between items-center">
-                  <span className="truncate max-w-[90px]">{stage.bookTopic}</span>
-                  <span className="text-accent font-bold">{isSelected ? '● Active' : 'Inspect →'}</span>
-                </div>
-              </motion.div>
-            );
-          })}
-        </motion.div>
+          className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-300"
+          style={{ background: spotlight, opacity: isHovered ? 1 : 0 }}
+        />
       )}
 
-      {/* ─────────────────────────────────────────────────────────────
-          3. ACTIVE STAGE DETAIL INSPECTOR & TECHNICAL SCHEMATIC
-          ───────────────────────────────────────────────────────────── */}
-      <div className="bg-surface p-6 sm:p-8 rounded-2xl border border-accent/40 shadow-2xl relative overflow-hidden ring-1 ring-accent/30 space-y-6">
-        {/* Glow accent halo */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-accent/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-
-        {/* Panel Header */}
-        <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 border-b border-border/60 pb-5">
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-accent text-background flex items-center justify-center shrink-0 shadow-lg shadow-accent/25">
-              <DraftingStageIcon stageId={selectedStage.id} className="w-6 h-6 text-background" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-mono font-bold text-accent tracking-wider uppercase">
-                  ACTIVE STAGE {selectedStage.id.toString().padStart(2, '0')} OF 10
-                </span>
-                <span className="w-1.5 h-1.5 rounded-full bg-accent animate-ping" />
-              </div>
-              <h3 className="text-xl sm:text-2xl font-black text-text-primary tracking-tight">
-                {selectedStage.name}
-              </h3>
-            </div>
-          </div>
-
-          {/* Navigation Controls */}
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            <button
-              onClick={handlePrevStage}
-              className="px-3.5 py-2 rounded-xl bg-surface-elevated hover:bg-border text-text-primary text-xs font-bold border border-border flex items-center gap-1.5 transition active:scale-95"
-              aria-label="Previous stage"
-            >
-              <ArrowLeftIcon className="w-3.5 h-3.5 text-accent" />
-              <span>Previous Stage</span>
-            </button>
-            <button
-              onClick={handleNextStage}
-              className="px-3.5 py-2 rounded-xl bg-accent hover:bg-accent-bright text-background text-xs font-extrabold flex items-center gap-1.5 transition shadow-md shadow-accent/20 active:scale-95"
-              aria-label="Next stage"
-            >
-              <span>Next Stage</span>
-              <ArrowRightIcon className="w-3.5 h-3.5" />
-            </button>
-          </div>
+      <div className="relative z-10 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <span
+            className={`px-2.5 py-1 rounded-lg text-xs font-mono font-black border ${
+              isSelected
+                ? 'bg-[#1677FF] text-white border-[#1677FF]'
+                : isExplored
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : 'bg-[#E8F3FF] text-[#1677FF] border-[#DCEBFA]'
+            }`}
+          >
+            STAGE {String(stage.id).padStart(2, '0')}
+          </span>
+          <span className="text-[10px] font-mono text-[#52677D] font-semibold">
+            {stage.videoSrc ? '🎥 Video Ready' : '📐 CAD Lesson'}
+          </span>
         </div>
 
-        {/* Primary Stage Description */}
-        <div className="p-4 bg-surface-elevated/70 rounded-xl border border-border/70">
-          <p className="text-sm sm:text-base text-text-primary font-medium leading-relaxed">
-            {selectedStage.desc}
+        <div>
+          <h3 className="text-base font-extrabold text-[#102A43] group-hover:text-[#1677FF] transition-colors">
+            {stage.name}
+          </h3>
+          <p className="text-xs text-[#52677D] leading-relaxed mt-1 line-clamp-2">
+            {stage.desc}
           </p>
         </div>
 
-        {/* Technical Details Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Deliverables & Specifications (Left Column) */}
-          <div className="lg:col-span-6 space-y-4">
-            <div className="p-5 bg-surface-elevated rounded-xl border border-border space-y-3">
-              <h4 className="text-xs font-bold text-accent uppercase tracking-wider flex items-center gap-2">
-                <span>📐</span>
-                <span>Drafting Deliverables & Drawing Content</span>
-              </h4>
-              <ul className="space-y-2 text-xs text-text-secondary">
-                {selectedStage.deliverables.map((item, idx) => (
-                  <li key={idx} className="flex items-start gap-2.5">
-                    <span className="w-4 h-4 rounded-full bg-accent/20 text-accent flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold">
-                      ✓
-                    </span>
-                    <span className="text-text-primary font-medium">{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
-              <div className="p-3.5 bg-surface-elevated rounded-xl border border-border space-y-1">
-                <span className="text-[10px] text-accent uppercase tracking-wider block font-bold">
-                  Book Chapter Focus:
-                </span>
-                <span className="text-text-primary font-semibold block leading-tight">
-                  {selectedStage.bookTopic}
-                </span>
-              </div>
-
-              <div className="p-3.5 bg-surface-elevated rounded-xl border border-border space-y-1">
-                <span className="text-[10px] text-accent uppercase tracking-wider block font-bold">
-                  Standard Reference:
-                </span>
-                <span className="text-text-primary font-semibold block leading-tight truncate">
-                  {selectedStage.standardsRef}
-                </span>
-              </div>
-            </div>
-
-            {/* Stage 3 Specific View Switcher */}
-            {selectedStage.id === 3 && (
-              <div className="p-4 bg-surface-elevated rounded-xl border border-accent/30 space-y-2.5">
-                <span className="text-xs font-bold text-accent uppercase block">
-                  Orthographic Principal Views Selector:
-                </span>
-                <div className="grid grid-cols-5 gap-1.5">
-                  {(['FRONT', 'TOP', 'SIDE', 'ISOMETRIC', 'SECTION'] as const).map((v) => (
-                    <button
-                      key={v}
-                      onClick={() => setViewType(v)}
-                      className={`py-1.5 rounded text-[10px] font-bold border transition ${
-                        viewType === v ? 'bg-accent text-background border-accent' : 'bg-surface border-border text-text-secondary'
-                      }`}
-                    >
-                      {v}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Stage 4 Specific Section Types */}
-            {selectedStage.id === 4 && (
-              <div className="p-4 bg-surface-elevated rounded-xl border border-accent/30 space-y-2.5">
-                <span className="text-xs font-bold text-accent uppercase block">
-                  Sectional Cutting Plane Types:
-                </span>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {(['FULL', 'HALF', 'OFFSET', 'REVOLVED'] as const).map((sec) => (
-                    <button
-                      key={sec}
-                      onClick={() => setSectionType(sec)}
-                      className={`py-1.5 rounded text-[10px] font-bold border transition ${
-                        sectionType === sec ? 'bg-accent text-background border-accent' : 'bg-surface border-border text-text-secondary'
-                      }`}
-                    >
-                      {sec}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Interactive Video Simulation / 3D CAD Twin (Right Column) */}
-          <div className="lg:col-span-6 space-y-2">
-            <div className="flex items-center justify-between text-xs font-mono text-steel px-1">
-              <span>{mediaMode === 'video' ? 'Real-World Process Simulation' : 'Technical CAD Representation'}</span>
-              <span className="text-accent">
-                {mediaMode === 'video' ? 'Drafting Workflow Video' : `Stage ${selectedStage.id} Geometry`}
-              </span>
-            </div>
-
-            {mediaMode === 'video' ? (
-              <DraftingWorkflowVideoPlayer
-                stageName={selectedStage.name}
-                stageNumber={selectedStage.id}
-                onSwitchTo3d={() => setMediaMode('3d')}
-                show3dToggle={true}
-                className="w-full h-[360px] sm:h-[400px] rounded-xl"
-              />
-            ) : (
-              <div className="h-[360px] sm:h-[400px] w-full rounded-xl overflow-hidden border border-border bg-background relative shadow-inner">
-                {/* Switch back to video button */}
-                <button
-                  onClick={() => setMediaMode('video')}
-                  className="absolute top-3 right-3 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-500/90 hover:bg-teal-400 text-slate-950 text-xs font-bold shadow-lg shadow-teal-500/30 transition backdrop-blur-md"
-                >
-                  <span>🎥</span>
-                  <span>Watch Workflow Video</span>
-                </button>
-
-                <MechanicalViewer>
-                  <mesh position={[0, 0, 0]}>
-                    {selectedStage.id === 1 ? (
-                      <boxGeometry args={[11, 11, 11]} />
-                    ) : selectedStage.id === 4 || viewType === 'SECTION' ? (
-                      <cylinderGeometry args={[5, 5, 14, 32]} />
-                    ) : selectedStage.id === 5 ? (
-                      <cylinderGeometry args={[4.5, 4.5, 16, 32]} />
-                    ) : selectedStage.id === 6 ? (
-                      <torusGeometry args={[6, 2.2, 16, 64]} />
-                    ) : (
-                      <cylinderGeometry args={[5, 5, 15, 32]} />
-                    )}
-                    <meshStandardMaterial
-                      color={selectedStage.id === 10 ? '#2DD4BF' : '#16B8A6'}
-                      metalness={0.4}
-                      roughness={0.3}
-                      wireframe={selectedStage.id === 4 || viewType === 'SECTION'}
-                    />
-                  </mesh>
-                </MechanicalViewer>
-
-                {/* Viewport Overlay Tag */}
-                <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded bg-surface/85 backdrop-blur border border-border text-[10px] font-mono text-text-secondary">
-                  {selectedStage.id === 1
-                    ? '3D Parametric CAD Solid'
-                    : selectedStage.id === 4
-                    ? `Internal Cavity Cross-Section: ${sectionType}`
-                    : selectedStage.id === 5
-                    ? 'Precision Machined Shaft: Ø30 ±0.02 mm'
-                    : 'Orthographic CAD Viewport'}
-                </div>
-              </div>
-            )}
-          </div>
+        <div className="transition-transform duration-300 group-hover:scale-[1.015]">
+          <DraftingStageAnimation stageId={stage.id} compact={true} />
         </div>
 
-        {/* ─────────────────────────────────────────────────────────────
-            4. COMPLETION STATE (STAGE 10)
-            ───────────────────────────────────────────────────────────── */}
-        {isFinalStage && (
-          <div className="p-6 sm:p-7 rounded-2xl bg-gradient-to-r from-accent/15 via-surface-elevated to-accent/10 border-2 border-accent shadow-2xl space-y-4 animate-fadeIn">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-accent text-background flex items-center justify-center font-bold text-lg shadow-md shadow-accent/30">
-                <CheckIcon className="w-6 h-6 stroke-[3]" />
-              </div>
-              <div>
-                <span className="text-[10px] font-mono font-extrabold tracking-widest text-accent uppercase">
-                  WORKFLOW COMPLETION STATE • FINAL DELIVERABLE
-                </span>
-                <h4 className="text-lg sm:text-xl font-black text-text-primary tracking-tight">
-                  Engineering Drafting = Visual Communication + Manufacturing Information
-                </h4>
-              </div>
-            </div>
+        <div className="pt-2 border-t border-[#DCEBFA]/70 flex items-center justify-between text-xs font-mono">
+          <span className={`text-[10px] font-bold ${isExplored ? 'text-emerald-700' : 'text-[#52677D]'}`}>
+            {isExplored ? '✓ Explored' : 'Click to Learn'}
+          </span>
+          <span className="font-bold text-[#1677FF] flex items-center gap-1">
+            <span>Explore Stage</span>
+            <span className="inline-block transition-transform duration-200 group-hover:translate-x-1.5">→</span>
+          </span>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
 
-            <p className="text-sm text-text-secondary font-medium italic border-l-2 border-accent pl-4 py-1 leading-relaxed">
-              “A good engineering drawing should allow the designer, machinist, manufacturer, and quality inspector to understand the component consistently, without ambiguity.”
-            </p>
+/** Curved SVG Circuit Path Connecting Stages */
+function DraftingCurvedConnector({ fromLeftToRight }: { fromLeftToRight: boolean }) {
+  const shouldReduceMotion = useReducedMotion();
+  const pathD = fromLeftToRight
+    ? 'M 140 0 C 140 34, 460 26, 460 60'
+    : 'M 460 0 C 460 34, 140 26, 140 60';
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-              <span className="text-xs font-mono text-accent font-semibold">
-                ✓ All 10 stages completed from 3D Model to Production Handover.
-              </span>
-
-              <button
-                onClick={handleRestart}
-                className="px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-bright text-background font-black text-xs transition shadow-lg shadow-accent/25 flex items-center gap-2 active:scale-95"
-              >
-                <span>↺</span>
-                <span>Restart Workflow</span>
-              </button>
-            </div>
-          </div>
+  return (
+    <div className="hidden lg:flex justify-center w-full h-14 pointer-events-none select-none -my-1">
+      <svg viewBox="0 0 600 60" className="w-full max-w-4xl h-full overflow-visible">
+        <defs>
+          <linearGradient id="draftCircuitGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#1677FF" />
+            <stop offset="100%" stopColor="#36C5F0" />
+          </linearGradient>
+        </defs>
+        <path d={pathD} fill="none" stroke="#DCEBFA" strokeWidth="3" strokeLinecap="round" />
+        <motion.path
+          d={pathD}
+          fill="none"
+          stroke="url(#draftCircuitGrad)"
+          strokeWidth="3"
+          strokeLinecap="round"
+          initial={{ pathLength: 0 }}
+          whileInView={{ pathLength: 1 }}
+          viewport={{ once: true, amount: 0.4 }}
+          transition={{ duration: 0.7, ease: JITTER_EASE }}
+        />
+        {!shouldReduceMotion && (
+          <circle r="4" fill="#36C5F0">
+            <animateMotion dur="2.3s" repeatCount="indefinite" path={pathD} />
+          </circle>
         )}
-      </div>
+        <circle cx={fromLeftToRight ? 140 : 460} cy="0" r="5" fill="#1677FF" />
+        <circle cx={fromLeftToRight ? 460 : 140} cy="60" r="5" fill="#36C5F0" />
+      </svg>
     </div>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// REUSABLE DRAFTING STAGE NODE FOR SERPENTINE FLOW
-// ─────────────────────────────────────────────────────────────────────────────
-interface DraftingStageNodeProps {
-  stage: DraftingStageData;
-  isSelected: boolean;
-  isHovered: boolean;
-  onSelect: () => void;
-  onHover: (hovered: boolean) => void;
-  onKeyDown: (e: React.KeyboardEvent) => void;
-}
+export default function DraftingPipeline({ onBack, initialStageId = 1 }: DraftingPipelineProps) {
+  const [selectedStageId, setSelectedStageId] = useState<number>(initialStageId);
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [exploredIds, setExploredIds] = useState<number[]>([]);
+  const [standard, setStandard] = useState<'ISO' | 'ASME'>('ISO');
 
-function DraftingStageNode({
-  stage,
-  isSelected,
-  isHovered,
-  onSelect,
-  onHover,
-  onKeyDown,
-}: DraftingStageNodeProps) {
+  const selectedStage =
+    DRAFTING_STAGES.find((s) => s.id === selectedStageId) || DRAFTING_STAGES[0];
+  const exploredPercent = Math.round((exploredIds.length / DRAFTING_STAGES.length) * 100);
+
+  const openStageModal = (id: number) => {
+    setSelectedStageId(id);
+    setExploredIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setIsModalOpen(true);
+  };
+
   return (
-    <div
-      tabIndex={0}
-      role="button"
-      aria-pressed={isSelected}
-      aria-label={`Stage ${stage.id}: ${stage.name}`}
-      onClick={onSelect}
-      onMouseEnter={() => onHover(true)}
-      onMouseLeave={() => onHover(false)}
-      onFocus={() => onHover(true)}
-      onBlur={() => onHover(false)}
-      onKeyDown={onKeyDown}
-      className={`w-full h-full p-4 rounded-xl border text-left cursor-pointer transition-all duration-300 relative flex flex-col justify-between space-y-3 group focus:outline-none focus:ring-2 focus:ring-accent ${
-        isSelected
-          ? 'bg-accent/15 border-accent shadow-xl shadow-accent/20 ring-1 ring-accent -translate-y-1'
-          : isHovered
-          ? 'bg-surface-elevated border-accent/60 -translate-y-1 shadow-lg shadow-black/40'
-          : 'bg-surface-elevated/90 border-border hover:border-steel'
-      }`}
-    >
-      {/* Top Header: Badge & Icon */}
-      <div className="flex items-center justify-between gap-2">
-        <span
-          className={`text-[10px] font-mono font-extrabold px-2 py-0.5 rounded transition ${
-            isSelected ? 'bg-accent text-background shadow-sm' : 'bg-surface text-accent border border-border'
-          }`}
-        >
-          STAGE {stage.id.toString().padStart(2, '0')}
-        </span>
+    <div className="space-y-10 pb-8">
+      {/* ── 1. ANIMATED ENGINEERING DRAFTING HERO ── */}
+      <section className="relative rounded-3xl border border-[#DCEBFA] bg-gradient-to-br from-white via-[#F0F7FF] to-[#E8F3FF] p-6 sm:p-10 overflow-hidden shadow-sm">
         <div
-          className={`w-7 h-7 rounded-lg flex items-center justify-center transition ${
-            isSelected
-              ? 'bg-accent text-background shadow-md shadow-accent/30'
-              : isHovered
-              ? 'bg-accent/20 text-accent'
-              : 'bg-surface text-steel group-hover:text-text-primary'
-          }`}
+          className="absolute inset-0 opacity-35 pointer-events-none animate-grid-drift"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, #DCEBFA 1px, transparent 1px), linear-gradient(to bottom, #DCEBFA 1px, transparent 1px)',
+            backgroundSize: '30px 30px',
+          }}
+        />
+
+        {/* Floating CAD Wireframe & Dimension Symbols */}
+        <svg
+          className="hidden md:block absolute right-8 top-6 w-52 h-44 opacity-25 pointer-events-none"
+          viewBox="0 0 220 180"
+          fill="none"
         >
-          <DraftingStageIcon stageId={stage.id} className="w-4 h-4" />
+          <motion.rect
+            x="30" y="40" width="130" height="80" stroke="#1677FF" strokeWidth="1.8"
+            initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.2, ease: JITTER_EASE }}
+          />
+          <motion.circle
+            cx="95" cy="80" r="24" stroke="#36C5F0" strokeWidth="1.8"
+            initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.0, delay: 0.2 }}
+          />
+          <text x="150" y="34" fill="#1677FF" fontSize="11" fontFamily="monospace" fontWeight="bold">Ø45.0 H7</text>
+          <text x="150" y="138" fill="#36C5F0" fontSize="10" fontFamily="monospace" fontWeight="bold">⌖ 0.05 A</text>
+        </svg>
+
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="max-w-3xl space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              {onBack && (
+                <button
+                  type="button"
+                  onClick={onBack}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white hover:bg-[#E8F3FF] text-[#102A43] text-xs font-bold border border-[#DCEBFA] transition"
+                >
+                  <ArrowLeftIcon className="w-3.5 h-3.5 text-[#1677FF]" />
+                  <span>Workflow Overview</span>
+                </button>
+              )}
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#DCEBFA] text-[#1677FF] text-xs font-mono font-bold uppercase tracking-wider">
+                <span className="w-2 h-2 rounded-full bg-[#36C5F0] animate-pulse" />
+                10 STAGES • CAD DRAFTING &amp; DOCUMENTATION
+              </span>
+            </div>
+
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#102A43] tracking-tight leading-tight font-tech">
+              <TextReveal
+                text="Engineering Drafting Workflow"
+                highlightWords={['Drafting', 'Workflow']}
+                highlightClassName="text-transparent bg-clip-text bg-gradient-to-r from-[#1677FF] to-[#36C5F0]"
+                delay={0.05}
+                stagger={0.07}
+              />
+            </h1>
+
+            <p className="text-sm sm:text-base text-[#52677D] leading-relaxed">
+              From initial drawing requirements to accurate, manufacturing-ready engineering documentation.
+            </p>
+          </div>
+
+          {/* Standard Toggle (ISO vs ASME) */}
+          <div className="inline-flex bg-white p-1 rounded-xl border border-[#DCEBFA] text-xs font-bold self-start lg:self-end shrink-0 shadow-xs">
+            <button
+              type="button"
+              onClick={() => setStandard('ISO')}
+              className={`px-3 py-1.5 rounded-lg transition ${
+                standard === 'ISO' ? 'bg-[#1677FF] text-white' : 'text-[#52677D] hover:text-[#102A43]'
+              }`}
+            >
+              ISO Standard
+            </button>
+            <button
+              type="button"
+              onClick={() => setStandard('ASME')}
+              className={`px-3 py-1.5 rounded-lg transition ${
+                standard === 'ASME' ? 'bg-[#1677FF] text-white' : 'text-[#52677D] hover:text-[#102A43]'
+              }`}
+            >
+              ASME Standard
+            </button>
+          </div>
         </div>
-      </div>
 
-      {/* Title & Short Description */}
-      <div className="space-y-1 flex-1">
-        <h3
-          className={`text-xs font-bold tracking-tight line-clamp-1 transition ${
-            isSelected ? 'text-accent font-extrabold' : 'text-text-primary group-hover:text-accent-bright'
-          }`}
-        >
-          {stage.name}
-        </h3>
-        <p className="text-[11px] text-text-secondary leading-snug line-clamp-2">
-          {stage.desc}
-        </p>
-      </div>
+        {/* Explored Progress Bar */}
+        <div className="relative z-10 mt-6 pt-4 border-t border-[#DCEBFA] space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+            <span className="text-[#52677D]">
+              Active Lesson: <strong className="text-[#102A43]">Stage {String(selectedStage.id).padStart(2, '0')} — {selectedStage.name}</strong>
+            </span>
+            <span className="text-[#1677FF] font-bold">
+              {exploredIds.length}/10 Stages Explored ({exploredPercent}%)
+            </span>
+          </div>
+          <div className="w-full h-2 bg-white rounded-full overflow-hidden border border-[#DCEBFA] p-0.5">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#1677FF] to-[#36C5F0] transition-all duration-500"
+              style={{ width: `${exploredPercent}%` }}
+            />
+          </div>
+        </div>
+      </section>
 
-      {/* Bottom Status Tag */}
-      <div className="pt-2 border-t border-border/40 flex items-center justify-between text-[10px] font-mono text-steel">
-        <span className="truncate max-w-[100px]">{stage.bookTopic}</span>
-        <span className={isSelected ? 'text-accent font-bold' : 'group-hover:text-accent'}>
-          {isSelected ? '● Active' : 'Inspect →'}
-        </span>
-      </div>
+      {/* ── 2. DEDICATED ENGINEERING DRAFTING VIDEO SECTION (SEPARATE & ALWAYS VISIBLE) ── */}
+      <section className="bg-white rounded-3xl border border-[#DCEBFA] p-5 sm:p-7 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#DCEBFA] pb-3">
+          <div>
+            <span className="text-[10px] font-mono font-bold text-[#1677FF] uppercase tracking-wider block">
+              Real-World Process Simulation
+            </span>
+            <h2 className="text-lg sm:text-xl font-black text-[#102A43] font-tech">
+              Engineering Drafting Workflow Video
+            </h2>
+          </div>
+          <span className="text-xs font-mono text-[#52677D] bg-[#F0F7FF] px-3 py-1 rounded-full border border-[#DCEBFA] self-start sm:self-auto">
+            Plays independently while exploring stages
+          </span>
+        </div>
+
+        <DraftingWorkflowVideoPlayer
+          stageName="Engineering Drafting Workflow"
+          show3dToggle={false}
+          className="aspect-video max-h-[460px] w-full rounded-2xl"
+        />
+      </section>
+
+      {/* ── 3. CONNECTED ALTERNATING DRAFTING TIMELINE (10 STAGES) ── */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <h2 className="text-lg font-black text-[#102A43] font-tech">
+            Complete 10-Stage Drafting Roadmap
+          </h2>
+          <span className="text-xs font-mono text-[#52677D]">Click Explore Stage on any card to open its popup</span>
+        </div>
+
+        <div className="space-y-2 lg:space-y-0">
+          {DRAFTING_STAGES.map((stage, idx) => {
+            const isLeft = idx % 2 === 0;
+            const isLast = idx === DRAFTING_STAGES.length - 1;
+            const isExplored = exploredIds.includes(stage.id);
+
+            return (
+              <React.Fragment key={stage.id}>
+                <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-4">
+                  <div className={`lg:col-span-5 ${isLeft ? 'lg:col-start-1' : 'lg:col-start-8'}`}>
+                    <DraftingStageCard
+                      stage={stage}
+                      index={idx}
+                      isSelected={isModalOpen && selectedStageId === stage.id}
+                      isExplored={isExplored}
+                      onSelect={() => openStageModal(stage.id)}
+                    />
+                  </div>
+
+                  <div
+                    className={`hidden lg:flex lg:col-span-5 flex-col justify-center px-6 ${
+                      isLeft ? 'lg:col-start-8 text-left' : 'lg:col-start-1 lg:row-start-1 text-right'
+                    }`}
+                  >
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#36C5F0]">
+                      Stage {String(stage.id).padStart(2, '0')} Reference
+                    </span>
+                    <p className="text-sm font-bold text-[#102A43] mt-1">{stage.standardsRef}</p>
+                    <p className="text-xs font-mono text-[#52677D] mt-1">{stage.commandsAndSymbols}</p>
+                  </div>
+                </div>
+
+                {!isLast && <DraftingCurvedConnector fromLeftToRight={isLeft} />}
+
+                {!isLast && (
+                  <div className="flex lg:hidden justify-center py-1">
+                    <div className="w-0.5 h-6 bg-gradient-to-b from-[#1677FF] to-[#36C5F0] rounded-full" />
+                  </div>
+                )}
+              </React.Fragment>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ── 4. REUSABLE STAGE EXPLANATION MODAL POPUP ── */}
+      <DraftingStageModal
+        stage={selectedStage}
+        isOpen={isModalOpen}
+        standard={standard}
+        onClose={() => setIsModalOpen(false)}
+        onSelectStage={(id) => openStageModal(id)}
+      />
     </div>
   );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// SERPENTINE DIRECTIONAL CONNECTOR ARROW
-// ─────────────────────────────────────────────────────────────────────────────
-interface DraftingConnectorProps {
-  direction: 'right' | 'left' | 'down';
-  isActive: boolean;
-  isHighlighted: boolean;
-}
-
-function DraftingConnector({ direction, isActive, isHighlighted }: DraftingConnectorProps) {
-  const colorClass = isHighlighted
-    ? 'text-accent-bright scale-110 drop-shadow-[0_0_8px_rgba(45,212,191,0.6)]'
-    : isActive
-    ? 'text-accent'
-    : 'text-steel/50';
-
-  return (
-    <div className={`transition-all duration-300 ${colorClass}`}>
-      {direction === 'right' && <ArrowRightIcon className="w-5 h-5 stroke-[2.5]" />}
-      {direction === 'left' && <ArrowLeftIcon className="w-5 h-5 stroke-[2.5]" />}
-      {direction === 'down' && <ArrowDownIcon className="w-5 h-5 stroke-[2.5]" />}
-    </div>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// STAGE ICONS HELPER
-// ─────────────────────────────────────────────────────────────────────────────
-function DraftingStageIcon({ stageId, className = 'w-4 h-4' }: { stageId: number; className?: string }) {
-  switch (stageId) {
-    case 1: // 3D Model
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-          <path d="m21 16-9 5-9-5V8l9-5 9 5v8Z" />
-          <path d="m3.27 6.96 8.73 4.9 8.73-4.9" />
-          <path d="M12 22.08V12" />
-        </svg>
-      );
-    case 2: // 2D Drawing Creation
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-          <rect x="3" y="3" width="18" height="18" rx="2" />
-          <line x1="3" x2="21" y1="9" y2="9" />
-          <line x1="9" x2="9" y1="21" y2="9" />
-        </svg>
-      );
-    case 3: // Orthographic Views
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-          <rect x="3" y="3" width="7" height="7" />
-          <rect x="14" y="3" width="7" height="7" />
-          <rect x="3" y="14" width="7" height="7" />
-          <rect x="14" y="14" width="7" height="7" />
-        </svg>
-      );
-    case 4: // Section Views
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-          <circle cx="12" cy="12" r="9" />
-          <line x1="12" x2="12" y1="3" y2="21" />
-          <line x1="12" x2="18" y1="7" y2="13" />
-          <line x1="12" x2="19" y1="12" y2="19" />
-        </svg>
-      );
-    case 5: // Dimensions & Tolerances
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-          <path d="M3 5v14" />
-          <path d="M21 5v14" />
-          <path d="M3 12h18" />
-          <path d="m6 9-3 3 3 3" />
-          <path d="m18 9 3 3-3 3" />
-        </svg>
-      );
-    case 6: // GD&T
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-          <circle cx="12" cy="12" r="9" />
-          <circle cx="12" cy="12" r="3" />
-          <line x1="12" x2="12" y1="3" y2="21" />
-          <line x1="3" x2="21" y1="12" y2="12" />
-        </svg>
-      );
-    case 7: // Surface Finish
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-          <path d="m3 16 6-12 6 12h6" />
-          <line x1="3" x2="21" y1="20" y2="20" />
-        </svg>
-      );
-    case 8: // Material & Manufacturing Notes
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-          <polyline points="14 2 14 8 20 8" />
-          <line x1="16" x2="8" y1="13" y2="13" />
-          <line x1="16" x2="8" y1="17" y2="17" />
-          <line x1="10" x2="8" y1="9" y2="9" />
-        </svg>
-      );
-    case 9: // Title Block & Revision
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-          <rect x="3" y="3" width="18" height="18" rx="2" />
-          <rect x="12" y="14" width="9" height="7" />
-          <line x1="12" x2="21" y1="17" y2="17" />
-          <line x1="16" x2="16" y1="14" y2="21" />
-        </svg>
-      );
-    case 10: // Final Manufacturing Drawing
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-          <path d="m9 12 2 2 4-4" />
-        </svg>
-      );
-    default:
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-          <circle cx="12" cy="12" r="10" />
-        </svg>
-      );
-  }
 }

@@ -22,7 +22,7 @@ export default function ParallelismVideoPlayer({
   const [showControls, setShowControls] = useState<boolean>(true);
   const controlsTimeoutRef = useRef<number | null>(null);
 
-  const videoSrc = '/gemini_generated_video_b10b9b00.mp4';
+  const videoSrc = '/parallelism.mp4';
 
   useEffect(() => {
     const video = videoRef.current;

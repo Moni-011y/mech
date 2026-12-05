@@ -22,7 +22,7 @@ export default function AngularityVideoPlayer({
   const [showControls, setShowControls] = useState<boolean>(true);
   const controlsTimeoutRef = useRef<number | null>(null);
 
-  const videoSrc = '/gemini_generated_video_b5376186.mp4';
+  const videoSrc = '/Angularity.mp4';
 
   useEffect(() => {
     const video = videoRef.current;

@@ -36,12 +36,12 @@ function Toolbar() {
     }
   };
 
-  const activeBtn = "px-2.5 py-1 text-[11px] font-bold text-background bg-accent rounded shadow transition";
-  const inactiveBtn = "px-2.5 py-1 text-[11px] font-medium text-text-primary bg-surface hover:bg-surface-elevated border border-border rounded transition";
+  const activeBtn = "px-2.5 py-1 text-[11px] font-bold text-white bg-blue-600 rounded-md shadow-sm transition";
+  const inactiveBtn = "px-2.5 py-1 text-[11px] font-medium text-slate-200 bg-slate-800/90 hover:bg-slate-700 border border-slate-700 rounded-md transition";
 
   return (
     <Html position={[0, 0, 0]} style={{ inset: 'auto', pointerEvents: 'none' }} className="pointer-events-auto">
-      <div className="absolute top-3 left-3 z-20 flex flex-wrap gap-1.5 bg-surface-elevated/90 backdrop-blur-md p-1.5 rounded-lg border border-border shadow-2xl max-w-[90vw]">
+      <div className="absolute top-3 left-3 z-20 flex flex-wrap gap-1.5 bg-slate-900/90 backdrop-blur-md p-1.5 rounded-xl border border-slate-700/80 shadow-xl max-w-[90vw]">
         <button className={inactiveBtn} onClick={handleReset}>RESET</button>
         <button className={orthographic ? activeBtn : inactiveBtn} onClick={toggleOrthographic}>
           {orthographic ? 'ORTHO' : 'PERSP'}
@@ -77,7 +77,7 @@ export default function MechanicalViewer({ children }: { children: React.ReactNo
     : { fov: 45, near: 0.1, far: 1000, position: [0, 20, 40] as [number, number, number] };
 
   return (
-    <div className="relative w-full h-full min-h-[450px] bg-background rounded-xl overflow-hidden border border-border">
+    <div className="relative w-full h-full min-h-[450px] bg-slate-950 rounded-xl overflow-hidden border border-slate-200">
       <Canvas shadows dpr={[1, 2]}>
         {orthographic ? (
           <OrthographicCamera makeDefault {...camProps} />
@@ -95,10 +95,10 @@ export default function MechanicalViewer({ children }: { children: React.ReactNo
             args={[100, 100]}
             cellSize={2}
             cellThickness={1}
-            cellColor="#30363D"
+            cellColor="#1e293b"
             sectionSize={10}
             sectionThickness={1.5}
-            sectionColor="#16B8A6"
+            sectionColor="#2563EB"
             fadeDistance={80}
           />
         )}

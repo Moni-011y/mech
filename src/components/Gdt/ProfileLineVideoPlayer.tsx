@@ -22,7 +22,7 @@ export default function ProfileLineVideoPlayer({
   const [showControls, setShowControls] = useState<boolean>(true);
   const controlsTimeoutRef = useRef<number | null>(null);
 
-  const videoSrc = '/gemini_generated_video_91340635.mp4';
+  const videoSrc = '/profile_of_the_line.mp4';
 
   useEffect(() => {
     const video = videoRef.current;

@@ -60,11 +60,16 @@ export default function SearchModal({ isOpen, onClose }: { isOpen: boolean; onCl
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-background/80 backdrop-blur-sm">
-      <div className="bg-surface border border-border rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[80vh]">
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-slate-900/40 backdrop-blur-sm"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[80vh] animate-fadeIn">
         {/* Search Input Bar */}
-        <div className="p-4 border-b border-border flex items-center gap-3 bg-surface-elevated">
-          <svg className="w-5 h-5 text-accent shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="p-4 border-b border-slate-200 flex items-center gap-3 bg-slate-50">
+          <svg className="w-5 h-5 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
           <input
@@ -73,20 +78,20 @@ export default function SearchModal({ isOpen, onClose }: { isOpen: boolean; onCl
             placeholder="Type to search topics, formulas, CAD models, GD&T, standards..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full bg-transparent text-text-primary text-sm font-medium outline-none placeholder:text-text-secondary"
+            className="w-full bg-transparent text-slate-900 text-sm font-medium outline-none placeholder:text-slate-400"
           />
           <button
             onClick={onClose}
-            className="px-2 py-1 text-xs font-mono text-text-secondary hover:text-text-primary bg-surface rounded border border-border"
+            className="px-2 py-1 text-xs font-mono text-slate-500 hover:text-slate-900 bg-white rounded-md border border-slate-200 shadow-xs"
           >
             ESC
           </button>
         </div>
 
         {/* Results List */}
-        <div className="p-3 overflow-y-auto divide-y divide-border/40 flex-1">
+        <div className="p-3 overflow-y-auto divide-y divide-slate-100 flex-1">
           {results.length === 0 ? (
-            <div className="p-8 text-center text-text-secondary text-sm">
+            <div className="p-8 text-center text-slate-500 text-sm">
               No matching topics or CAD resources found.
             </div>
           ) : (
@@ -94,20 +99,20 @@ export default function SearchModal({ isOpen, onClose }: { isOpen: boolean; onCl
               <div
                 key={item.id}
                 onClick={() => handleSelect(item.link)}
-                className="p-3 hover:bg-surface-elevated rounded-lg cursor-pointer transition group flex items-start justify-between gap-4"
+                className="p-3 hover:bg-slate-50 rounded-xl cursor-pointer transition group flex items-start justify-between gap-4"
               >
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-accent/10 text-accent border border-accent/20">
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-100">
                       {item.category}
                     </span>
-                    <h4 className="text-sm font-bold text-text-primary group-hover:text-accent transition">
+                    <h4 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition">
                       {item.title}
                     </h4>
                   </div>
-                  <p className="text-xs text-text-secondary leading-relaxed">{item.desc}</p>
+                  <p className="text-xs text-slate-500 leading-relaxed">{item.desc}</p>
                 </div>
-                <span className="text-xs font-semibold text-accent opacity-0 group-hover:opacity-100 transition shrink-0">
+                <span className="text-xs font-semibold text-blue-600 opacity-0 group-hover:opacity-100 transition shrink-0">
                   Open →
                 </span>
               </div>
@@ -116,9 +121,9 @@ export default function SearchModal({ isOpen, onClose }: { isOpen: boolean; onCl
         </div>
 
         {/* Modal Footer */}
-        <div className="px-4 py-2 bg-surface-elevated border-t border-border text-[11px] text-text-secondary flex justify-between items-center font-mono">
+        <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500 flex justify-between items-center font-medium">
           <span>Search MECH INDUSTRIAL Engineering Knowledge Base</span>
-          <span>{results.length} Topics Available</span>
+          <span className="font-mono">{results.length} Topics Available</span>
         </div>
       </div>
     </div>

@@ -1,11 +1,20 @@
 import { useSearchParams, Link } from 'react-router-dom';
+import { AnimatePresence } from 'framer-motion';
 import Navbar from '../components/Navigation/Navbar';
+import Footer from '../components/Navigation/Footer';
 import ProjectLineage from '../components/Projects/ProjectLineage';
 import ReverseEngineeringView from '../components/Projects/ReverseEngineeringView';
 import RetrofittingView from '../components/Projects/RetrofittingView';
 import PatentProjectView from '../components/Projects/PatentProjectView';
 import NpdView from '../components/Projects/NpdView';
 import Industrial3dModelingView from '../components/Projects/Industrial3dModelingView';
+import {
+  FadeIn,
+  StaggerContainer,
+  StaggerItem,
+  AnimatedCard,
+  SectionTransition,
+} from '../components/Motion/MotionPrimitives';
 
 const PROJECT_TABS = [
   {
@@ -89,94 +98,102 @@ export default function Projects() {
     <div className="flex flex-col min-h-screen bg-background text-text-primary">
       <Navbar />
 
-      <main className="max-w-7xl mx-auto w-full p-4 sm:p-6 space-y-8 flex-1">
+      <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 flex-1">
         {/* Page Top Header */}
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/30 text-accent text-xs font-mono font-bold">
-            INTERACTIVE INDUSTRIAL ENGINEERING PROJECT LAB
+        <FadeIn className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold tracking-wider uppercase">
+            Interactive Industrial Engineering Project Lab
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-text-primary tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-tech">
             Industrial Engineering Projects
           </h1>
-          <p className="text-sm sm:text-base text-text-secondary max-w-3xl">
+          <p className="text-sm sm:text-base text-slate-600 max-w-3xl">
             Explore textbook project chapters with interactive 3D viewports, practical case studies, metrology demos, and engineering workflows.
           </p>
-        </div>
+        </FadeIn>
 
         {/* 5 Project Navigation Bar Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <StaggerContainer staggerDelay={0.05} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {PROJECT_TABS.map((tab) => {
             const isSelected = tab.id === currentTab.id;
             return (
-              <div
-                key={tab.id}
-                onClick={() => handleSelectTab(tab.id)}
-                className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
-                  isSelected
-                    ? 'bg-surface-elevated border-accent shadow-xl ring-2 ring-accent scale-[1.02]'
-                    : 'bg-surface border-border hover:border-accent/40'
-                }`}
-              >
-                <div>
-                  <div className="flex justify-between items-center mb-2">
-                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-accent/10 text-accent border border-accent/20">
-                      {tab.num}
-                    </span>
-                    <span className="text-xl">{tab.icon}</span>
+              <StaggerItem key={tab.id} className="h-full">
+                <AnimatedCard
+                  enableTilt={false}
+                  onClick={() => handleSelectTab(tab.id)}
+                  className={`h-full p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between bg-white group ${
+                    isSelected
+                      ? 'border-blue-500 shadow-md ring-1 ring-blue-500'
+                      : 'border-slate-200 hover:border-blue-300 shadow-xs'
+                  }`}
+                >
+                  <div>
+                    <div className="flex justify-between items-center mb-2">
+                      <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded-md border ${
+                        isSelected ? 'bg-blue-600 text-white border-blue-600' : 'bg-blue-50 text-blue-700 border-blue-100'
+                      }`}>
+                        {tab.num}
+                      </span>
+                      <span className="text-xl transition-transform duration-200 group-hover:scale-110">{tab.icon}</span>
+                    </div>
+                    <h3 className="text-xs font-extrabold text-slate-900 mb-1">{tab.title}</h3>
+                    <p className="text-[11px] text-slate-500 line-clamp-2 leading-tight">{tab.desc}</p>
                   </div>
-                  <h3 className="text-xs font-extrabold text-text-primary mb-1">{tab.title}</h3>
-                  <p className="text-[11px] text-text-secondary line-clamp-2 leading-tight">{tab.desc}</p>
-                </div>
 
-                <div className="mt-4 pt-2 border-t border-border/40 flex items-center justify-between text-[10px] font-mono">
-                  <span className={isSelected ? 'text-accent font-bold' : 'text-text-secondary'}>
-                    {isSelected ? 'ACTIVE VIEW' : 'EXPLORE PROJECT'}
-                  </span>
-                  <span className="text-accent">→</span>
-                </div>
-              </div>
+                  <div className="mt-4 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] font-mono">
+                    <span className={isSelected ? 'text-blue-600 font-bold' : 'text-slate-500'}>
+                      {isSelected ? 'ACTIVE VIEW' : 'EXPLORE PROJECT'}
+                    </span>
+                    <span className="text-blue-600 transition-transform duration-200 group-hover:translate-x-1">→</span>
+                  </div>
+                </AnimatedCard>
+              </StaggerItem>
             );
           })}
-        </div>
+        </StaggerContainer>
 
         {/* Project Pipeline Connections */}
         <ProjectLineage currentTab={currentTab.id} />
 
         {/* Active Project View Component */}
         <div className="min-h-[500px]">
-          {currentTab.id === 'reverse-engineering' && <ReverseEngineeringView />}
-          {currentTab.id === 'retrofitting' && <RetrofittingView />}
-          {currentTab.id === 'patent-project' && <PatentProjectView />}
-          {currentTab.id === 'npd' && <NpdView />}
-          {currentTab.id === '3d-modeling' && <Industrial3dModelingView />}
+          <AnimatePresence mode="wait">
+            <SectionTransition transitionKey={currentTab.id}>
+              {currentTab.id === 'reverse-engineering' && <ReverseEngineeringView />}
+              {currentTab.id === 'retrofitting' && <RetrofittingView />}
+              {currentTab.id === 'patent-project' && <PatentProjectView />}
+              {currentTab.id === 'npd' && <NpdView />}
+              {currentTab.id === '3d-modeling' && <Industrial3dModelingView />}
+            </SectionTransition>
+          </AnimatePresence>
         </div>
 
         {/* Reusable Project Detail Layout Specifications & Metadata */}
-        <div className="bg-surface p-6 sm:p-8 rounded-2xl border border-border shadow-xl space-y-6">
-          <div className="border-b border-border/50 pb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+          <div className="border-b border-slate-100 pb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-xs font-mono text-accent uppercase font-bold tracking-widest">
-                REUSABLE PROJECT SPECIFICATION SHEET
+              <span className="text-xs font-bold text-blue-600 uppercase tracking-wider">
+                Reusable Project Specification Sheet
               </span>
-              <h3 className="text-xl font-bold text-text-primary">
-                {currentTab.num} — {currentTab.title} Metadata & References
+              <h3 className="text-xl font-bold text-slate-900 font-tech">
+                {currentTab.num} — {currentTab.title} Metadata &amp; References
               </h3>
             </div>
-            <span className="text-xs font-mono text-text-secondary bg-surface-elevated px-3 py-1 rounded border border-border">
+            <span className="text-xs font-mono text-slate-600 bg-slate-100 px-3 py-1 rounded-md border border-slate-200">
               {currentTab.bookRef}
             </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
             {/* Inputs */}
-            <div className="bg-surface-elevated p-4 rounded-xl border border-border space-y-2">
-              <h4 className="font-bold text-accent uppercase tracking-wider flex items-center gap-1.5">
+            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+              <h4 className="font-bold text-blue-700 uppercase tracking-wider flex items-center gap-1.5">
                 <span>📥</span> Project Inputs
               </h4>
-              <ul className="space-y-1.5 text-text-secondary font-mono">
+              <ul className="space-y-1.5 text-slate-600 font-mono">
                 {currentTab.inputs.map((inp, idx) => (
                   <li key={idx} className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-accent"></span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
                     {inp}
                   </li>
                 ))}
@@ -184,14 +201,14 @@ export default function Projects() {
             </div>
 
             {/* Outputs */}
-            <div className="bg-surface-elevated p-4 rounded-xl border border-border space-y-2">
-              <h4 className="font-bold text-accent uppercase tracking-wider flex items-center gap-1.5">
-                <span>📤</span> Project Outputs & Deliverables
+            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+              <h4 className="font-bold text-indigo-700 uppercase tracking-wider flex items-center gap-1.5">
+                <span>📤</span> Project Outputs &amp; Deliverables
               </h4>
-              <ul className="space-y-1.5 text-text-primary font-mono">
+              <ul className="space-y-1.5 text-slate-800 font-mono">
                 {currentTab.outputs.map((out, idx) => (
                   <li key={idx} className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>
                     {out}
                   </li>
                 ))}
@@ -199,29 +216,29 @@ export default function Projects() {
             </div>
 
             {/* Key Concepts & Related Navigation */}
-            <div className="bg-surface-elevated p-4 rounded-xl border border-border space-y-2">
-              <h4 className="font-bold text-accent uppercase tracking-wider flex items-center gap-1.5">
-                <span>🔗</span> Related Topics & Standards
+            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+              <h4 className="font-bold text-blue-700 uppercase tracking-wider flex items-center gap-1.5">
+                <span>🔗</span> Related Topics &amp; Standards
               </h4>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {currentTab.keyConcepts.map((kc, idx) => (
                   <span
                     key={idx}
-                    className="px-2 py-1 rounded bg-background text-accent border border-accent/20 text-[10px] font-mono"
+                    className="px-2 py-1 rounded-md bg-white text-blue-700 border border-blue-200 text-[10px] font-mono font-semibold"
                   >
                     {kc}
                   </span>
                 ))}
               </div>
 
-              <div className="pt-3 border-t border-border/50 flex flex-wrap gap-2 text-[11px]">
-                <Link to="/workflow?tab=drafting" className="text-accent hover:underline font-bold">
+              <div className="pt-3 border-t border-slate-200 flex flex-wrap gap-3 text-[11px]">
+                <Link to="/workflow?tab=drafting" className="text-blue-600 hover:underline font-bold">
                   View Drafting Rules →
                 </Link>
-                <Link to="/gdt-lab" className="text-accent hover:underline font-bold">
-                  GD&T Lab →
+                <Link to="/gdt-lab" className="text-blue-600 hover:underline font-bold">
+                  GD&amp;T Lab →
                 </Link>
-                <Link to="/standards" className="text-accent hover:underline font-bold">
+                <Link to="/standards" className="text-blue-600 hover:underline font-bold">
                   ISO/ASME Standards →
                 </Link>
               </div>
@@ -229,6 +246,8 @@ export default function Projects() {
           </div>
         </div>
       </main>
+
+      <Footer />
     </div>
   );
 }

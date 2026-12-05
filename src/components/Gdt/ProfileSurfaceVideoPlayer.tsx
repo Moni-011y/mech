@@ -22,7 +22,7 @@ export default function ProfileSurfaceVideoPlayer({
   const [showControls, setShowControls] = useState<boolean>(true);
   const controlsTimeoutRef = useRef<number | null>(null);
 
-  const videoSrc = '/gemini_generated_video_4ba326e2.mp4';
+  const videoSrc = '/Profile_of_a_surface.mp4';
 
   useEffect(() => {
     const video = videoRef.current;

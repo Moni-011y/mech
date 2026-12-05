@@ -1,11 +1,15 @@
 import { useState, useRef, Suspense, useCallback, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Text, Line } from '@react-three/drei';
 import * as THREE from 'three';
 import Navbar from '../components/Navigation/Navbar';
+import Footer from '../components/Navigation/Footer';
+import { FadeIn, TextReveal, SectionTransition, JITTER_EASE } from '../components/Motion/MotionPrimitives';
 import GdtSymbolStudio from '../components/Gdt/GdtSymbolStudio';
 import GdtCardsSection from '../components/Gdt/GdtCardsSection';
 import GdtTheorySection from '../components/Gdt/GdtTheorySection';
+import LabSymbolTheoryView from '../components/Gdt/LabSymbolTheoryView';
 import FlatnessVideoPlayer from '../components/Gdt/FlatnessVideoPlayer';
 import CircularityVideoPlayer from '../components/Gdt/CircularityVideoPlayer';
 import CircularRunoutVideoPlayer from '../components/Gdt/CircularRunoutVideoPlayer';
@@ -999,15 +1003,15 @@ function Viewer3D({ id }: { id: string }) {
       <Canvas camera={{ position: [3.5, 2.5, 4.5], fov: 45 }} shadows gl={{ antialias: true }}>
         <ambientLight intensity={0.35} />
         <directionalLight position={[6, 10, 6]} intensity={1.4} castShadow />
-        <pointLight position={[-5, 5, -5]} intensity={0.6} color="#14b8a6" />
-        <pointLight position={[5, -3, 5]} intensity={0.3} color="#6366f1" />
+        <pointLight position={[-5, 5, -5]} intensity={0.6} color="#2563EB" />
+        <pointLight position={[5, -3, 5]} intensity={0.3} color="#4F46E5" />
         <Suspense fallback={null}>
           <GdtModel id={id} />
         </Suspense>
         <OrbitControls makeDefault enablePan enableZoom enableRotate autoRotate={false} />
-        <gridHelper args={[10, 20, '#0f2233', '#0a1a28']} />
+        <gridHelper args={[10, 20, '#1e293b', '#0f172a']} />
       </Canvas>
-      <div className="absolute top-3 left-3 text-[9px] font-mono text-accent/50 bg-black/60 px-2 py-1 rounded-lg border border-accent/10 backdrop-blur">
+      <div className="absolute top-3 left-3 text-[10px] font-mono text-blue-300 bg-slate-900/85 px-2.5 py-1 rounded-lg border border-slate-700 backdrop-blur">
         LIVE 3D · DRAG TO ORBIT · SCROLL TO ZOOM
       </div>
     </div>
@@ -1071,18 +1075,18 @@ function PracticeQuiz() {
           </div>
           {answered === null ? (
             <div className="flex gap-3">
-              <button onClick={() => answer(true)} className="flex-1 py-3 rounded-xl bg-emerald-600/15 border border-emerald-600/40 text-emerald-400 font-bold text-sm hover:bg-emerald-600/25 transition">TRUE</button>
-              <button onClick={() => answer(false)} className="flex-1 py-3 rounded-xl bg-red-600/15 border border-red-600/40 text-red-400 font-bold text-sm hover:bg-red-600/25 transition">FALSE</button>
+              <button onClick={() => answer(true)} className="flex-1 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-sm hover:bg-emerald-100 transition">TRUE</button>
+              <button onClick={() => answer(false)} className="flex-1 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-bold text-sm hover:bg-red-100 transition">FALSE</button>
             </div>
           ) : (
             <div className="space-y-3">
-              <div className={`p-4 rounded-xl border ${answered === q.a ? 'bg-emerald-600/10 border-emerald-600/40' : 'bg-red-600/10 border-red-600/40'}`}>
-                <div className={`text-sm font-bold mb-1 ${answered === q.a ? 'text-emerald-400' : 'text-red-400'}`}>
+              <div className={`p-4 rounded-xl border ${answered === q.a ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'}`}>
+                <div className={`text-sm font-bold mb-1 ${answered === q.a ? 'text-emerald-700' : 'text-red-700'}`}>
                   {answered === q.a ? '✓ CORRECT' : '✗ INCORRECT'}
                 </div>
-                <p className="text-sm text-text-secondary">{q.exp}</p>
+                <p className="text-sm text-slate-700">{q.exp}</p>
               </div>
-              <button onClick={next} className="w-full py-2.5 rounded-xl bg-accent text-background font-bold text-sm hover:bg-accent/90 transition">
+              <button onClick={next} className="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 transition">
                 {qi + 1 >= QUIZ.length ? 'SEE RESULTS →' : 'NEXT →'}
               </button>
             </div>
@@ -1180,20 +1184,28 @@ const GDT_VIDEOS = [
 // MAIN PAGE
 // ═══════════════════════════════════════════════════
 const TABS = [
-  { id: 'cards', label: 'Interactive CAD Cards' },
   { id: 'theory', label: 'GD&T Fundamentals Guide' },
-  { id: 'studio', label: '3D Symbol Studio' },
   { id: 'lab', label: 'Mechanical Part 3D Lab' },
   { id: 'fcf', label: 'FCF Builder' },
   { id: 'videos', label: 'Video Learning' },
   { id: 'practice', label: 'Practice Quiz' },
 ];
 
-const CAT_ORDER = ['FORM', 'PROFILE', 'ORIENTATION', 'LOCATION', 'RUNOUT'];
+const CAT_ORDER = ['FORM', 'PROFILE', 'ORIENTATION', 'RUNOUT', 'LOCATION'];
+
+const SYMBOL_ORDER_BY_CAT: Record<string, string[]> = {
+  FORM: ['straightness', 'flatness', 'circularity', 'cylindricity'],
+  PROFILE: ['profile-line', 'profile-surface'],
+  ORIENTATION: ['angularity', 'perpendicularity', 'parallelism'],
+  RUNOUT: ['circular-runout', 'total-runout'],
+  LOCATION: ['position', 'concentricity', 'symmetry'],
+};
 
 export default function GdtFundamentals() {
-  const [activeTab, setActiveTab] = useState('cards');
+  const [activeTab, setActiveTab] = useState('theory');
   const [selectedId, setSelectedId] = useState('flatness');
+  const [isLabTheoryOpen, setIsLabTheoryOpen] = useState(false);
+  const [labViewMode, setLabViewMode] = useState<'theory' | 'video'>('theory');
   const selected = GDT_LIBRARY.find((s) => s.id === selectedId)!;
   const cardData = useMemo(() => {
     return GDT_SYMBOLS_DATA.find((c) => c.id === selectedId) || GDT_SYMBOLS_DATA[0];
@@ -1201,59 +1213,74 @@ export default function GdtFundamentals() {
 
   const grouped = useMemo(() => {
     const map: Record<string, typeof GDT_LIBRARY> = {};
-    for (const cat of CAT_ORDER) map[cat] = GDT_LIBRARY.filter((s) => s.cat === cat);
+    for (const cat of CAT_ORDER) {
+      const order = SYMBOL_ORDER_BY_CAT[cat] || [];
+      map[cat] = GDT_LIBRARY.filter((s) => s.cat === cat).sort(
+        (a, b) => order.indexOf(a.id) - order.indexOf(b.id)
+      );
+    }
     return map;
   }, []);
 
   return (
-    <div className="min-h-screen bg-background text-text-primary">
+    <div className="min-h-screen flex flex-col bg-background text-text-primary">
       <Navbar />
 
       {/* ── HERO ── */}
-      <div className="relative overflow-hidden border-b border-border bg-[#040810]">
-        <div className="absolute inset-0 pointer-events-none" style={{
-          backgroundImage: 'linear-gradient(rgba(22,184,166,0.05) 1px,transparent 1px),linear-gradient(90deg,rgba(22,184,166,0.05) 1px,transparent 1px)',
-          backgroundSize: '28px 28px',
-        }} />
-        {/* Animated gradient orb */}
-        <div className="absolute -top-20 -right-20 w-96 h-96 rounded-full bg-accent/5 blur-3xl pointer-events-none" />
-        <div className="relative max-w-7xl mx-auto px-6 py-10">
+      <div className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-b from-white via-white to-blue-50/50">
+        <div className="absolute inset-0 lasak-dot-grid animate-grid-drift opacity-20 pointer-events-none" />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
           <div className="flex items-start justify-between flex-wrap gap-4">
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <span className="text-[10px] font-mono text-accent/60 uppercase tracking-widest">Industrial Standards</span>
-                <span className="text-text-secondary/30">›</span>
-                <span className="text-[10px] font-mono text-accent uppercase tracking-widest">GD&T Fundamentals</span>
+                <span className="text-xs font-bold text-blue-600 uppercase tracking-wider">Industrial Standards</span>
+                <span className="text-slate-300">›</span>
+                <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">GD&amp;T Fundamentals</span>
               </div>
-              <h1 className="text-3xl sm:text-4xl font-black tracking-tight">
-                GD&T <span className="text-accent">3D SYMBOL LAB</span>
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-900 font-tech">
+                <TextReveal
+                  text="GD&T 3D Symbol Lab"
+                  highlightWords={['3D', 'Symbol', 'Lab']}
+                  highlightClassName="text-blue-600"
+                  delay={0.05}
+                  stagger={0.06}
+                />
               </h1>
-              <p className="text-sm text-text-secondary mt-2 max-w-lg leading-relaxed">
-                Every GD&T symbol — animated in real Three.js WebGL. Click any symbol to see its live 3D visualization, tolerance zone, and engineering explanation.
-              </p>
-              <p className="text-[10px] font-mono text-text-secondary/40 mt-2 italic">
-                Educational visualization — verify against applicable engineering drawing & standard for production use.
-              </p>
+              <FadeIn delay={0.18} yOffset={8}>
+                <p className="text-sm text-slate-600 mt-2 max-w-lg leading-relaxed">
+                  Every GD&amp;T symbol — animated in real Three.js WebGL. Click any symbol to see its live 3D visualization, tolerance zone, and engineering explanation.
+                </p>
+                <p className="text-[11px] font-mono text-slate-500 mt-2">
+                  Educational visualization — verify against applicable engineering drawing &amp; standard for production use.
+                </p>
+              </FadeIn>
             </div>
             <div className="flex gap-2 flex-wrap">
               {['ISO 1101', 'ASME Y14.5', '14 Symbols', 'Live WebGL', '3D Animated'].map((tag) => (
-                <span key={tag} className="text-[10px] font-mono px-2.5 py-1 rounded-full border border-accent/30 text-accent bg-accent/5">{tag}</span>
+                <span key={tag} className="text-[11px] font-mono font-semibold px-3 py-1 rounded-full border border-blue-200 text-blue-700 bg-blue-50">{tag}</span>
               ))}
             </div>
           </div>
 
           {/* Tab navigation */}
-          <div className="flex gap-1 mt-8 flex-wrap">
+          <div className="flex gap-1.5 mt-7 flex-wrap">
             {TABS.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setActiveTab(t.id)}
-                className={`px-5 py-2 rounded-xl text-xs font-bold tracking-wider border transition ${
+                className={`relative px-4 py-2 rounded-xl text-xs font-bold tracking-wide border transition z-10 ${
                   activeTab === t.id
-                    ? 'bg-accent text-background border-accent shadow-lg shadow-accent/20'
-                    : 'bg-surface/60 border-border text-text-secondary hover:border-accent/40 hover:text-text-primary'
+                    ? 'text-white border-blue-600'
+                    : 'bg-white border-slate-200 text-slate-600 hover:border-blue-300 hover:text-slate-900'
                 }`}
               >
+                {activeTab === t.id && (
+                  <motion.span
+                    layoutId="gdtTabPill"
+                    transition={{ duration: 0.25, ease: JITTER_EASE }}
+                    className="absolute inset-0 bg-blue-600 rounded-xl shadow-sm -z-10"
+                  />
+                )}
                 {t.label}
               </button>
             ))}
@@ -1261,102 +1288,104 @@ export default function GdtFundamentals() {
         </div>
       </div>
 
-      {/* ══ TAB: INTERACTIVE CAD CARDS (SECTION 14) ══ */}
-      {activeTab === 'cards' && (
-        <div className="max-w-7xl mx-auto px-4 py-8">
-          <GdtCardsSection />
-        </div>
-      )}
-
-      {/* ══ TAB: GD&T FUNDAMENTALS & THEORY (SECTIONS 1-13) ══ */}
-      {activeTab === 'theory' && (
-        <div className="max-w-7xl mx-auto px-4 py-8">
-          <GdtTheorySection />
-        </div>
-      )}
-
-      {/* ══ TAB: 3D SYMBOL STUDIO ══ */}
-      {activeTab === 'studio' && (
-        <div className="max-w-7xl mx-auto px-4 py-8">
-          <GdtSymbolStudio />
-        </div>
-      )}
+      <AnimatePresence mode="wait">
+        {/* ══ TAB: GD&T FUNDAMENTALS & THEORY (SECTIONS 1-13) ══ */}
+        {activeTab === 'theory' && (
+          <SectionTransition transitionKey="theory" className="max-w-7xl mx-auto px-4 py-8 w-full">
+            <GdtTheorySection />
+          </SectionTransition>
+        )}
+      </AnimatePresence>
 
       {/* ══ TAB: 3D SYMBOL LAB ══ */}
       {activeTab === 'lab' && (
         <div className="max-w-7xl mx-auto px-4 py-8">
-          <div className="flex flex-col lg:flex-row gap-5 lg:h-[calc(100vh-13rem)] lg:min-h-[640px]">
+          {/* INITIAL SYMBOL SELECTION SCREEN — ONLY SYMBOL NAMES */}
+          <div className="space-y-8">
+            <div className="rounded-2xl border border-cyan-200/80 bg-gradient-to-r from-sky-50 via-white to-cyan-50/60 p-6 shadow-xs">
+              <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                Select a GD&amp;T Symbol to Begin
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Choose any geometric characteristic below to open its full-screen theory module and interactive video explanation.
+              </p>
+            </div>
 
-            {/* LEFT — Symbol Selector */}
-            <aside className="hidden lg:flex flex-col w-56 shrink-0 overflow-y-auto pr-1 space-y-3">
-              {CAT_ORDER.map((cat) => {
-                const items = grouped[cat];
-                const catItem = items[0];
-                return (
-                  <div key={cat}>
-                    <div className="text-[9px] font-mono font-bold tracking-widest px-2 mb-1.5" style={{ color: catItem.catColor }}>
-                      {cat}
-                    </div>
-                    <div className="space-y-1">
-                      {items.map((item) => (
-                        <button
-                          key={item.id}
-                          onClick={() => setSelectedId(item.id)}
-                          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition group ${
-                            selectedId === item.id
-                              ? 'border-accent/70 bg-accent/10 shadow-md shadow-accent/10'
-                              : 'border-transparent hover:border-border hover:bg-surface'
-                          }`}
-                        >
-                          <span className="text-lg leading-none shrink-0">{item.sym}</span>
-                          <span className={`text-[11px] font-semibold leading-tight transition ${selectedId === item.id ? 'text-accent' : 'text-text-secondary group-hover:text-text-primary'}`}>
-                            {item.name}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
+            {CAT_ORDER.map((cat) => {
+              const items = grouped[cat];
+              const catItem = items[0];
+              return (
+                <div key={cat} className="space-y-3">
+                  <div
+                    className="text-xs font-mono font-bold tracking-widest uppercase px-1"
+                    style={{ color: catItem.catColor }}
+                  >
+                    {cat}
                   </div>
-                );
-              })}
-            </aside>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    {items.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedId(item.id);
+                          setLabViewMode('theory');
+                          setIsLabTheoryOpen(true);
+                        }}
+                        className="group flex items-center gap-3.5 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-left shadow-xs hover:border-cyan-400 hover:bg-sky-50/70 hover:shadow-md hover:shadow-cyan-100/60 hover:-translate-y-0.5 transition-all"
+                      >
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-200 bg-sky-50 text-2xl font-bold text-cyan-700 group-hover:bg-cyan-100 transition">
+                          {item.sym}
+                        </span>
+                        <span className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-cyan-900 transition">
+                          {item.name}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
 
-            {/* Mobile symbol scroller */}
-            <div className="lg:hidden mb-2 flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 w-full">
-              {GDT_LIBRARY.map((item) => (
-                <button
-                  key={item.id}
-                  onClick={() => setSelectedId(item.id)}
-                  className={`shrink-0 flex flex-col items-center px-3 py-2 rounded-xl border text-center transition ${
-                    selectedId === item.id ? 'bg-accent/10 border-accent text-accent' : 'bg-surface border-border text-text-secondary'
-                  }`}
-                >
-                  <span className="text-xl">{item.sym}</span>
-                  <span className="text-[8px] font-mono mt-0.5 whitespace-nowrap">{item.name}</span>
-                </button>
+          {/* FULL-SCREEN EXPANDABLE THEORY & VIDEO OVERLAY */}
+          <AnimatePresence>
+            {isLabTheoryOpen &&
+              (labViewMode === 'theory' ? (
+                <LabSymbolTheoryView
+                  key={`theory-${selectedId}`}
+                  symbol={selected}
+                  cardData={cardData}
+                  onBackToSymbols={() => setIsLabTheoryOpen(false)}
+                  onExploreVideo={() => setLabViewMode('video')}
+                />
+              ) : (
+                <div className="fixed inset-0 z-50 w-screen h-screen bg-slate-950 flex flex-col">
+                  <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-4 sm:px-6 py-3">
+                    <button
+                      type="button"
+                      onClick={() => setLabViewMode('theory')}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/50 bg-cyan-500/10 px-3.5 py-1.5 text-xs sm:text-sm font-bold text-cyan-300 hover:bg-cyan-500/20 transition"
+                    >
+                      ← Back to Theory
+                    </button>
+                    <div className="text-xs sm:text-sm font-bold text-white">
+                      {selected.sym} {selected.name} — Video Explanation
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsLabTheoryOpen(false)}
+                      className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-700 transition"
+                    >
+                      Back to Symbols
+                    </button>
+                  </div>
+                  <div className="flex-1 min-h-0 p-2 sm:p-4">
+                    <Viewer3D key={selectedId} id={selectedId} />
+                  </div>
+                </div>
               ))}
-            </div>
-
-            {/* CENTER — 3D Viewer / Industrial Simulation Video */}
-            <div className="flex-1 min-w-0 flex flex-col gap-4 h-[420px] sm:h-[480px] lg:h-full">
-              <Viewer3D key={selectedId} id={selectedId} />
-            </div>
-
-            {/* RIGHT — Interactive Cards Notes Panel */}
-            <aside className="hidden lg:flex flex-col w-80 xl:w-96 shrink-0 overflow-y-auto pr-1">
-              <SymbolCardNotesPanel
-                cardData={cardData}
-                catColor={selected.catColor}
-              />
-            </aside>
-          </div>
-
-          {/* Mobile interactive cards notes panel (below viewer on smaller screens) */}
-          <div className="lg:hidden mt-6">
-            <SymbolCardNotesPanel
-              cardData={cardData}
-              catColor={selected.catColor}
-            />
-          </div>
+          </AnimatePresence>
         </div>
       )}
 
@@ -1392,19 +1421,19 @@ export default function GdtFundamentals() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {GDT_VIDEOS.map((v) => (
-              <div key={v.id} className="bg-surface border border-border rounded-2xl overflow-hidden hover:border-accent/40 transition group">
-                <div className="bg-[#040810] h-32 flex flex-col items-center justify-center gap-2 border-b border-border relative">
-                  <div className="w-12 h-12 rounded-full bg-accent/10 border border-accent/30 flex items-center justify-center text-accent text-lg group-hover:bg-accent/20 transition">▶</div>
-                  <span className="text-[9px] font-mono text-text-secondary/60">Video source will be added.</span>
-                  <span className="absolute top-2 right-2 text-[9px] font-mono px-2 py-0.5 rounded bg-surface border border-border text-text-secondary">{v.dur}</span>
-                  <span className="absolute top-2 left-2 text-[9px] font-mono text-accent/60">VIDEO {String(v.id).padStart(2, '0')}</span>
+              <div key={v.id} className="bg-white border border-slate-200 rounded-2xl overflow-hidden hover:border-blue-300 hover:shadow-md transition group shadow-sm">
+                <div className="bg-slate-100 h-32 flex flex-col items-center justify-center gap-2 border-b border-slate-200 relative">
+                  <div className="w-12 h-12 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 text-lg group-hover:bg-blue-100 transition">▶</div>
+                  <span className="text-[9px] font-mono text-slate-500">Video source will be added.</span>
+                  <span className="absolute top-2 right-2 text-[9px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700 shadow-xs">{v.dur}</span>
+                  <span className="absolute top-2 left-2 text-[9px] font-mono font-semibold text-blue-700">VIDEO {String(v.id).padStart(2, '0')}</span>
                 </div>
-                <div className="p-3 space-y-2">
-                  <h4 className="text-sm font-bold text-text-primary group-hover:text-accent transition leading-tight">{v.title}</h4>
-                  <p className="text-[11px] text-text-secondary leading-relaxed">{v.desc}</p>
-                  <div className="flex flex-wrap gap-1">
+                <div className="p-4 space-y-2">
+                  <h4 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition leading-tight">{v.title}</h4>
+                  <p className="text-xs text-slate-600 leading-relaxed">{v.desc}</p>
+                  <div className="flex flex-wrap gap-1 pt-1">
                     {v.tags.map((t) => (
-                      <span key={t} className="text-[8px] font-mono px-1.5 py-0.5 rounded bg-accent/10 text-accent border border-accent/20">{t}</span>
+                      <span key={t} className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">{t}</span>
                     ))}
                   </div>
                 </div>
@@ -1418,12 +1447,14 @@ export default function GdtFundamentals() {
       {activeTab === 'practice' && (
         <div className="max-w-4xl mx-auto px-4 py-12 space-y-6">
           <div>
-            <h2 className="text-2xl font-black text-text-primary">PRACTICE QUIZ</h2>
-            <p className="text-sm text-text-secondary mt-1">8 questions covering all GD&T categories — Form, Profile, Orientation, Location, and Runout.</p>
+            <h2 className="text-2xl font-black text-slate-900 font-tech">Practice Quiz</h2>
+            <p className="text-sm text-slate-600 mt-1">8 questions covering all GD&amp;T categories — Form, Profile, Orientation, Location, and Runout.</p>
           </div>
           <PracticeQuiz />
         </div>
       )}
+
+      <Footer />
     </div>
   );
 }

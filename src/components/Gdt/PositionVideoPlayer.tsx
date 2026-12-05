@@ -22,7 +22,7 @@ export default function PositionVideoPlayer({
   const [showControls, setShowControls] = useState<boolean>(true);
   const controlsTimeoutRef = useRef<number | null>(null);
 
-  const videoSrc = '/gemini_generated_video_a41b1a4e.mp4';
+  const videoSrc = '/position.mp4';
 
   useEffect(() => {
     const video = videoRef.current;

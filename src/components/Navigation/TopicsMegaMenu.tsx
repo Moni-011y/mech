@@ -271,15 +271,15 @@ export default function TopicsMegaMenu({ isOpen, onClose, onToggle }: TopicsMega
         aria-haspopup="true"
         aria-expanded={isOpen}
         role="menuitem"
-        className={`px-3 py-1.5 rounded-lg text-xs font-bold tracking-wider transition flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-accent ${
+        className={`px-3 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
           isOpen || location.pathname.startsWith('/topics')
-            ? 'bg-accent text-background shadow-md shadow-accent/20 font-black'
-            : 'text-text-secondary hover:text-text-primary hover:bg-surface'
+            ? 'text-blue-600 bg-blue-50'
+            : 'text-slate-600 hover:text-blue-600 hover:bg-slate-50'
         }`}
       >
-        TOPICS
+        Topics
         <span className={`text-[10px] transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}>
-          ▼
+          ▾
         </span>
       </button>
 
@@ -294,20 +294,20 @@ export default function TopicsMegaMenu({ isOpen, onClose, onToggle }: TopicsMega
             transform: `translateX(${menuLeftOffset}px)`,
             transition: 'transform 180ms cubic-bezier(0.16, 1, 0.3, 1)',
           }}
-          className="hidden lg:flex items-start absolute left-0 top-full mt-1.5 z-50 animate-in fade-in duration-150"
+          className="hidden lg:flex items-start absolute left-0 top-full mt-2 z-50 animate-fadeIn"
         >
           {/* ═══════════════════════════════════════════════════
               BOX 1: MAIN DROPDOWN BOX (OPENS FIRST)
               ═══════════════════════════════════════════════════ */}
-          <div className="w-72 sm:w-80 bg-[#0D1117]/95 border border-border/80 rounded-2xl shadow-2xl p-2.5 backdrop-blur-xl shrink-0">
+          <div className="w-72 sm:w-80 bg-white border border-slate-200 rounded-xl shadow-xl ring-1 ring-black/5 p-2.5 shrink-0">
             {/* Header */}
-            <div className="px-3 py-1.5 mb-1.5 border-b border-border/50 flex items-center justify-between text-[10px] font-mono uppercase text-text-secondary">
-              <span className="flex items-center gap-1.5 font-bold">
-                <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-                TOPICS MENU
+            <div className="px-3 py-1.5 mb-1.5 border-b border-slate-100 flex items-center justify-between text-[11px] font-bold uppercase text-slate-500">
+              <span className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
+                Topics Menu
               </span>
-              <span className="text-[9px] text-accent/80 font-mono">
-                Click option to expand
+              <span className="text-[10px] text-blue-600 font-semibold normal-case">
+                Click to expand
               </span>
             </div>
 
@@ -324,28 +324,28 @@ export default function TopicsMegaMenu({ isOpen, onClose, onToggle }: TopicsMega
                     role="menuitem"
                     aria-haspopup={hasChildren ? 'true' : 'false'}
                     aria-expanded={isSelected}
-                    className={`p-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between group ${
+                    className={`p-2.5 rounded-lg border transition-all cursor-pointer flex items-center justify-between group ${
                       isSelected
-                        ? 'bg-surface border-accent/60 text-text-primary shadow-lg ring-1 ring-accent/40'
-                        : 'bg-surface/30 border-transparent hover:bg-surface/70 text-text-secondary hover:text-text-primary hover:border-border/60'
+                        ? 'bg-blue-50 border-blue-200 text-slate-900 shadow-sm'
+                        : 'bg-white border-transparent hover:bg-slate-50 text-slate-700 hover:text-slate-900 hover:border-slate-200'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0 pr-1">
-                      <span className="text-base shrink-0 p-1.5 rounded-lg bg-surface-elevated/80 border border-border/50">
+                      <span className="text-base shrink-0 p-1.5 rounded-lg bg-slate-50 border border-slate-200">
                         {item.icon}
                       </span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className={`text-xs font-bold transition-colors ${isSelected ? 'text-accent' : 'group-hover:text-accent'}`}>
+                          <span className={`text-xs font-bold transition-colors ${isSelected ? 'text-blue-700' : 'group-hover:text-blue-600'}`}>
                             {item.title}
                           </span>
                           {item.badge && (
-                            <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                            <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
                               {item.badge}
                             </span>
                           )}
                         </div>
-                        <p className="text-[10px] text-text-secondary truncate mt-0.5">{item.desc}</p>
+                        <p className="text-[11px] text-slate-500 truncate mt-0.5">{item.desc}</p>
                       </div>
                     </div>
 
@@ -354,8 +354,8 @@ export default function TopicsMegaMenu({ isOpen, onClose, onToggle }: TopicsMega
                       <div
                         className={`flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded-md border shrink-0 transition-all ${
                           isSelected
-                            ? 'bg-accent/20 border-accent/50 text-accent font-bold'
-                            : 'bg-surface/60 border-border/40 text-text-secondary group-hover:text-accent group-hover:border-accent/40'
+                            ? 'bg-blue-100 border-blue-200 text-blue-700 font-bold'
+                            : 'bg-slate-50 border-slate-200 text-slate-500 group-hover:text-blue-600 group-hover:border-blue-200'
                         }`}
                       >
                         <span className="text-[9px]">SUB</span>
@@ -372,17 +372,17 @@ export default function TopicsMegaMenu({ isOpen, onClose, onToggle }: TopicsMega
               BOX 2: SUB DROPDOWN BOX (OPENS AFTER CLICKING OPTION)
               ═══════════════════════════════════════════════════ */}
           {currentL1?.children && currentL1.children.length > 0 && (
-            <div className="ml-2 w-72 sm:w-80 bg-[#0D1117]/95 border border-border/80 rounded-2xl shadow-2xl p-2.5 backdrop-blur-xl shrink-0 animate-in fade-in slide-in-from-left-2 duration-150">
+            <div className="ml-2 w-72 sm:w-80 bg-white border border-slate-200 rounded-xl shadow-xl ring-1 ring-black/5 p-2.5 shrink-0 animate-fadeIn">
               {/* Header */}
-              <div className="px-3 py-1.5 mb-1.5 border-b border-border/50 flex items-center justify-between text-[10px] font-mono uppercase text-text-secondary">
-                <div className="flex items-center gap-1.5 font-bold text-accent truncate">
+              <div className="px-3 py-1.5 mb-1.5 border-b border-slate-100 flex items-center justify-between text-[11px] font-bold uppercase text-slate-600">
+                <div className="flex items-center gap-1.5 text-blue-700 truncate">
                   <span>{currentL1.icon}</span>
                   <span className="truncate">{currentL1.title}</span>
                 </div>
                 <Link
                   to={currentL1.link}
                   onClick={onClose}
-                  className="text-[9px] text-accent hover:underline lowercase font-mono shrink-0 ml-2 bg-accent/10 px-2 py-0.5 rounded border border-accent/30"
+                  className="text-[10px] text-blue-600 hover:underline lowercase font-semibold shrink-0 ml-2 bg-blue-50 px-2 py-0.5 rounded border border-blue-100"
                 >
                   view all →
                 </Link>
@@ -401,18 +401,18 @@ export default function TopicsMegaMenu({ isOpen, onClose, onToggle }: TopicsMega
                       role="menuitem"
                       aria-haspopup={hasChildren ? 'true' : 'false'}
                       aria-expanded={isSelected}
-                      className={`p-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between group ${
+                      className={`p-2.5 rounded-lg border transition-all cursor-pointer flex items-center justify-between group ${
                         isSelected
-                          ? 'bg-surface border-accent/60 text-text-primary shadow-lg ring-1 ring-accent/40'
-                          : 'bg-surface/30 border-transparent hover:bg-surface/70 text-text-secondary hover:text-text-primary hover:border-border/60'
+                          ? 'bg-blue-50 border-blue-200 text-slate-900 shadow-sm'
+                          : 'bg-white border-transparent hover:bg-slate-50 text-slate-700 hover:text-slate-900 hover:border-slate-200'
                       }`}
                     >
                       <div className="min-w-0 pr-1">
-                        <div className={`text-xs font-bold transition-colors ${isSelected ? 'text-accent' : 'text-text-primary group-hover:text-accent'}`}>
+                        <div className={`text-xs font-bold transition-colors ${isSelected ? 'text-blue-700' : 'text-slate-900 group-hover:text-blue-600'}`}>
                           {sub.title}
                         </div>
                         {sub.desc && (
-                          <p className="text-[10px] text-text-secondary truncate mt-0.5">{sub.desc}</p>
+                          <p className="text-[11px] text-slate-500 truncate mt-0.5">{sub.desc}</p>
                         )}
                       </div>
 
@@ -420,15 +420,15 @@ export default function TopicsMegaMenu({ isOpen, onClose, onToggle }: TopicsMega
                         <div
                           className={`flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded-md border shrink-0 transition-all ${
                             isSelected
-                              ? 'bg-accent/20 border-accent/50 text-accent font-bold'
-                              : 'bg-surface/60 border-border/40 text-text-secondary group-hover:text-accent group-hover:border-accent/40'
+                              ? 'bg-blue-100 border-blue-200 text-blue-700 font-bold'
+                              : 'bg-slate-50 border-slate-200 text-slate-500 group-hover:text-blue-600 group-hover:border-blue-200'
                           }`}
                         >
                           <span className="text-[9px]">TYPES</span>
                           <span className={`transition-transform duration-150 ${isSelected ? 'translate-x-0.5 font-bold' : ''}`}>›</span>
                         </div>
                       ) : (
-                        <span className="text-xs text-text-secondary/60 group-hover:text-accent font-mono transition-transform group-hover:translate-x-0.5">
+                        <span className="text-xs text-slate-400 group-hover:text-blue-600 font-mono transition-transform group-hover:translate-x-0.5">
                           →
                         </span>
                       )}
@@ -443,14 +443,14 @@ export default function TopicsMegaMenu({ isOpen, onClose, onToggle }: TopicsMega
               BOX 3: 3RD LEVEL SUB DROPDOWN BOX (OPENS AFTER CLICKING SUB-OPTION)
               ═══════════════════════════════════════════════════ */}
           {currentL2?.children && currentL2.children.length > 0 && (
-            <div className="ml-2 w-68 sm:w-76 bg-[#0D1117]/95 border border-border/80 rounded-2xl shadow-2xl p-2.5 backdrop-blur-xl shrink-0 animate-in fade-in slide-in-from-left-2 duration-150">
+            <div className="ml-2 w-72 sm:w-80 bg-white border border-slate-200 rounded-xl shadow-xl ring-1 ring-black/5 p-2.5 shrink-0 animate-fadeIn">
               {/* Header */}
-              <div className="px-3 py-1.5 mb-1.5 border-b border-border/50 flex items-center justify-between text-[10px] font-mono uppercase text-text-secondary">
-                <span className="font-bold text-accent truncate">{currentL2.title}</span>
+              <div className="px-3 py-1.5 mb-1.5 border-b border-slate-100 flex items-center justify-between text-[11px] font-bold uppercase text-slate-600">
+                <span className="font-bold text-blue-700 truncate">{currentL2.title}</span>
                 <Link
                   to={currentL2.link}
                   onClick={onClose}
-                  className="text-[9px] text-accent hover:underline lowercase font-mono shrink-0 ml-2 bg-accent/10 px-2 py-0.5 rounded border border-accent/30"
+                  className="text-[10px] text-blue-600 hover:underline lowercase font-semibold shrink-0 ml-2 bg-blue-50 px-2 py-0.5 rounded border border-blue-100"
                 >
                   overview →
                 </Link>
@@ -467,18 +467,18 @@ export default function TopicsMegaMenu({ isOpen, onClose, onToggle }: TopicsMega
                       to={child.link}
                       onClick={onClose}
                       role="menuitem"
-                      className={`p-2.5 rounded-xl border transition-all block group ${
+                      className={`p-2.5 rounded-lg border transition-all block group ${
                         isActive
-                          ? 'bg-accent/15 border-accent text-accent font-bold'
-                          : 'bg-surface/30 hover:bg-surface/80 border-transparent hover:border-accent/40 text-text-primary'
+                          ? 'bg-blue-50 border-blue-200 text-blue-700 font-bold'
+                          : 'bg-white hover:bg-slate-50 border-transparent hover:border-blue-200 text-slate-800'
                       }`}
                     >
-                      <div className="text-xs font-bold group-hover:text-accent transition flex items-center justify-between">
+                      <div className="text-xs font-bold group-hover:text-blue-600 transition flex items-center justify-between">
                         <span>{child.title}</span>
-                        <span className="text-[11px] text-accent opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+                        <span className="text-[11px] text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">→</span>
                       </div>
                       {child.desc && (
-                        <p className="text-[10px] text-text-secondary truncate mt-0.5">{child.desc}</p>
+                        <p className="text-[11px] text-slate-500 truncate mt-0.5">{child.desc}</p>
                       )}
                     </Link>
                   );
@@ -491,10 +491,10 @@ export default function TopicsMegaMenu({ isOpen, onClose, onToggle }: TopicsMega
 
       {/* MOBILE ACCORDION (Shown on Mobile when Menu is Open) */}
       {isOpen && (
-        <div className="lg:hidden absolute left-0 right-0 top-full mt-2 bg-[#0D1117] border border-border rounded-xl shadow-2xl p-3 z-50 space-y-2 animate-in fade-in duration-150">
-          <div className="px-2 py-1 text-[10px] font-mono text-accent font-bold uppercase border-b border-border/50 flex items-center justify-between">
-            <span>TOPICS MENU</span>
-            <span className="text-text-secondary font-normal">Tap to expand</span>
+        <div className="lg:hidden absolute left-0 right-0 top-full mt-2 bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-50 space-y-2 animate-fadeIn">
+          <div className="px-2 py-1 text-[11px] font-bold text-blue-700 uppercase border-b border-slate-100 flex items-center justify-between">
+            <span>Topics Menu</span>
+            <span className="text-slate-500 font-normal normal-case">Tap to expand</span>
           </div>
 
           <div className="space-y-1.5 max-h-[70vh] overflow-y-auto pr-1">
@@ -503,7 +503,7 @@ export default function TopicsMegaMenu({ isOpen, onClose, onToggle }: TopicsMega
               const hasL1Children = l1.children && l1.children.length > 0;
 
               return (
-                <div key={l1.id} className="rounded-lg border border-border/60 bg-surface/40 overflow-hidden">
+                <div key={l1.id} className="rounded-lg border border-slate-200 bg-slate-50 overflow-hidden">
                   <div
                     onClick={() => {
                       if (hasL1Children) {
@@ -513,19 +513,19 @@ export default function TopicsMegaMenu({ isOpen, onClose, onToggle }: TopicsMega
                         onClose();
                       }
                     }}
-                    className="p-2.5 flex items-center justify-between cursor-pointer font-bold text-xs text-text-primary hover:text-accent"
+                    className="p-2.5 flex items-center justify-between cursor-pointer font-bold text-xs text-slate-800 hover:text-blue-600"
                   >
                     <div className="flex items-center gap-2">
                       <span>{l1.icon}</span>
                       <span>{l1.title}</span>
                       {l1.badge && (
-                        <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
                           {l1.badge}
                         </span>
                       )}
                     </div>
                     {hasL1Children && (
-                      <span className={`text-xs font-mono transition-transform duration-200 ${isL1Expanded ? 'rotate-90 text-accent' : ''}`}>
+                      <span className={`text-xs font-mono transition-transform duration-200 ${isL1Expanded ? 'rotate-90 text-blue-600' : ''}`}>
                         ›
                       </span>
                     )}
@@ -533,13 +533,13 @@ export default function TopicsMegaMenu({ isOpen, onClose, onToggle }: TopicsMega
 
                   {/* Level 2 Submenu */}
                   {isL1Expanded && l1.children && (
-                    <div className="bg-surface-elevated/70 border-t border-border/40 p-2 space-y-1 text-xs">
+                    <div className="bg-white border-t border-slate-200 p-2 space-y-1 text-xs">
                       {l1.children.map((l2) => {
                         const isL2Expanded = mobileExpanded2 === l2.id;
                         const hasL2Children = l2.children && l2.children.length > 0;
 
                         return (
-                          <div key={l2.id} className="rounded border border-border/30 bg-background/50">
+                          <div key={l2.id} className="rounded border border-slate-200 bg-slate-50">
                             <div
                               onClick={() => {
                                 if (hasL2Children) {
@@ -549,11 +549,11 @@ export default function TopicsMegaMenu({ isOpen, onClose, onToggle }: TopicsMega
                                   onClose();
                                 }
                               }}
-                              className="p-2 flex items-center justify-between cursor-pointer font-semibold text-xs text-text-primary hover:text-accent"
+                              className="p-2 flex items-center justify-between cursor-pointer font-semibold text-xs text-slate-800 hover:text-blue-600"
                             >
                               <span>{l2.title}</span>
                               {hasL2Children && (
-                                <span className={`text-xs font-mono transition-transform duration-200 ${isL2Expanded ? 'rotate-90 text-accent' : ''}`}>
+                                <span className={`text-xs font-mono transition-transform duration-200 ${isL2Expanded ? 'rotate-90 text-blue-600' : ''}`}>
                                   ›
                                 </span>
                               )}
@@ -561,13 +561,13 @@ export default function TopicsMegaMenu({ isOpen, onClose, onToggle }: TopicsMega
 
                             {/* Level 3 Submenu */}
                             {isL2Expanded && l2.children && (
-                              <div className="bg-surface/80 border-t border-border/30 p-1.5 space-y-1">
+                              <div className="bg-white border-t border-slate-200 p-1.5 space-y-1">
                                 {l2.children.map((l3) => (
                                   <Link
                                     key={l3.id}
                                     to={l3.link}
                                     onClick={onClose}
-                                    className="block p-1.5 rounded hover:bg-accent/20 text-[11px] font-mono text-text-secondary hover:text-accent"
+                                    className="block p-1.5 rounded hover:bg-blue-50 text-[11px] font-medium text-slate-600 hover:text-blue-600"
                                   >
                                     • {l3.title}
                                   </Link>

@@ -182,7 +182,7 @@ export default function CadExtrudeMesh({
             <meshStandardMaterial color="#22d3ee" emissive="#0ea5e9" emissiveIntensity={0.8} />
           </mesh>
           <Html position={[1.2, currentHeight / 2 + 0.6, 0]} center>
-            <div className="bg-surface-elevated/90 border border-sky-400 text-sky-400 font-mono text-[11px] px-2 py-0.5 rounded shadow-lg whitespace-nowrap">
+            <div className="bg-slate-900/95 border border-sky-400 text-sky-300 font-mono text-[11px] px-2 py-0.5 rounded shadow-lg whitespace-nowrap">
               ↑ NORMAL VECTOR (+Y)
             </div>
           </Html>
@@ -222,20 +222,20 @@ export default function CadExtrudeMesh({
       {/* Dimension HUD Labels */}
       {isSketchPhase && (
         <Html position={[0, 0.4, 3.2]} center>
-          <div className="bg-surface/90 border border-accent text-accent px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
+          <div className="bg-slate-900/95 border border-blue-400 text-blue-300 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
             <span>📐 Profile Sketch:</span>
             <span className="text-white font-bold">80 mm × 50 mm</span>
-            <span className="text-text-secondary">(Ø25 mm Center Pocket)</span>
+            <span className="text-slate-300">(Ø25 mm Center Pocket)</span>
           </div>
         </Html>
       )}
 
       {(isExtrudingPhase || isCompletedPhase) && (
         <Html position={[4.5, currentHeight / 2, 0]} center>
-          <div className="bg-surface-elevated/95 border border-emerald-400 text-emerald-400 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex flex-col gap-0.5 whitespace-nowrap">
+          <div className="bg-slate-900/95 border border-emerald-400 text-emerald-300 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex flex-col gap-0.5 whitespace-nowrap">
             <span className="font-bold">Extrusion Depth:</span>
             <span className="text-white text-xs font-bold">{(currentHeight * 10).toFixed(1)} mm</span>
-            <span className="text-[10px] text-text-secondary">Condition: Blind Normal</span>
+            <span className="text-[10px] text-slate-300">Condition: Blind Normal</span>
           </div>
         </Html>
       )}

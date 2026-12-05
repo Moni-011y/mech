@@ -184,17 +184,17 @@ export default function CadPatternMesh({
           {/* HUD Annotations */}
           {isSeedPhase && (
             <Html position={[0, -1.8, 0]} center>
-              <div className="bg-surface/90 border border-amber-400 text-amber-400 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
+              <div className="bg-slate-900/95 border border-amber-400 text-amber-300 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
                 <span>PCD Guide:</span>
                 <span className="text-white font-bold">Ø70.0 mm</span>
-                <span className="text-text-secondary">(Seed Hole: Ø11 mm C'Bore)</span>
+                <span className="text-slate-300">(Seed Hole: Ø11 mm C'Bore)</span>
               </div>
             </Html>
           )}
 
           {isCompletedPhase && (
             <Html position={[0, -2.2, 0]} center>
-              <div className="bg-surface-elevated/95 border border-emerald-400 text-emerald-400 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
+              <div className="bg-slate-900/95 border border-emerald-400 text-emerald-300 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
                 <span className="font-bold">Circular Pattern Complete:</span>
                 <span className="text-white font-mono">{N}× Holes on Ø70 mm PCD (Equal Spacing)</span>
               </div>
@@ -279,7 +279,7 @@ export default function CadPatternMesh({
 
           {isCompletedPhase && (
             <Html position={[0, -1.8, 0]} center>
-              <div className="bg-surface-elevated/95 border border-emerald-400 text-emerald-400 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
+              <div className="bg-slate-900/95 border border-emerald-400 text-emerald-300 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
                 <span className="font-bold">Linear Pattern Complete:</span>
                 <span className="text-white font-mono">{N} Instances (ΔX: 20 mm, ΔZ: 24 mm)</span>
               </div>

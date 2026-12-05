@@ -208,7 +208,7 @@ export default function CadLoftMesh({
 
       {isGuidesPhase && (
         <Html position={[0, 0, 2.5]} center>
-          <div className="bg-surface-elevated/90 border border-cyan-400 text-cyan-400 text-[10px] font-mono px-2 py-0.5 rounded shadow whitespace-nowrap">
+          <div className="bg-slate-900/95 border border-cyan-400 text-cyan-300 text-[10px] font-mono px-2 py-0.5 rounded shadow whitespace-nowrap">
             ⇡ 4 Boundary Guide Curves (Tangency Constraints)
           </div>
         </Html>
@@ -239,7 +239,7 @@ export default function CadLoftMesh({
           </mesh>
 
           <Html position={[0, -3.6, 0]} center>
-            <div className="bg-surface-elevated/95 border border-emerald-400 text-emerald-400 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
+            <div className="bg-slate-900/95 border border-emerald-400 text-emerald-300 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
               <span className="font-bold">Lofted Solid Complete:</span>
               <span className="text-white">Continuous G2 Transition Duct</span>
             </div>
