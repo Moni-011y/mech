@@ -1428,6 +1428,7 @@ const PART_CAMERA: Record<PartId, { pos: [number, number, number]; look: [number
 
 const OVERVIEW_CAMERA: { pos: [number, number, number]; look: [number, number, number] } = { pos: [4.6, 0.7, 7.6], look: [0, 0.7, 0] };
 const CRANKSHAFT_CAMERA: { pos: [number, number, number]; look: [number, number, number] } = { pos: [3.6, 1.6, 4.4], look: [0, 0.3, 0] };
+const CRANKSHAFT_PROFILE_CAMERA: { pos: [number, number, number]; look: [number, number, number] } = { pos: [2.6, 1.9, 4.8], look: [-0.6, 1.0, 0.2] };
 
 // Perpendicularity gets a dedicated crankshaft example (Main Bearing Journal axis = Datum A, Flywheel
 // Flange mounting face = controlled feature) instead of the piston/rod assembly, since perpendicularity
@@ -1493,6 +1494,90 @@ function CrankshaftPerpModel({ viewMode }: { viewMode: 'overview' | 'focused' | 
           <Html position={[0, flangeY + 1.1, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
             <div className="px-2 py-1 rounded-md bg-slate-900/90 border border-amber-400/60 text-amber-300 text-[10px] font-mono font-bold whitespace-nowrap">
               ▲ Flywheel Flange
+            </div>
+          </Html>
+        </>
+      )}
+    </group>
+  );
+}
+
+// Profile of a Line gets its own crankshaft example (crank web nominal curved profile vs. its ±0.05 mm
+// tolerance band) instead of the piston/rod assembly, since profile-of-a-line is classically taught on a
+// curved 2D cross-section like a crank web cheek, not a straight cross-section like the rod's I-beam.
+function CrankshaftProfileModel({ viewMode }: { viewMode: 'overview' | 'focused' | 'isolated' }) {
+  const journalLength = 1.6;
+  const journalRadius = 0.42;
+  const webY = journalLength / 2 + 0.33;
+
+  // The actual nominal-profile curve + tolerance band are drawn as a floating dome-shaped card held up
+  // facing the camera, offset past the web — same technique as the rod-shank "profile" highlight — so
+  // the 2D check reads clearly instead of being foreshortened against the web's real, steeply angled face.
+  // Local X here is the "bulge" axis (it ends up vertical on screen) and local Y is the "spread" axis
+  // (it ends up horizontal, alongside the shaft), matching this group's 90° rotation.
+  const cardBaseX = 1.0;
+  const cardBaseY = webY + 0.3;
+  const zDepth = 0.9;
+  const arcPts = (radius: number, segments = 28): [number, number, number][] => {
+    const pts: [number, number, number][] = [];
+    for (let i = 0; i <= segments; i++) {
+      const t = Math.PI / 6 + ((Math.PI * 2) / 3) * (i / segments); // 30°→150°, a dome arch
+      pts.push([cardBaseX + Math.sin(t) * radius, cardBaseY + Math.cos(t) * radius, zDepth]);
+    }
+    return pts;
+  };
+  const nominalPts = arcPts(0.55);
+  const outerPts = arcPts(0.63);
+  const innerPts = arcPts(0.47);
+
+  return (
+    <group position={[0, 0.3, 0]} rotation={[0, 0, Math.PI / 2]}>
+      {/* Main Bearing Journal — Datum A */}
+      <mesh castShadow receiveShadow>
+        <cylinderGeometry args={[journalRadius, journalRadius, journalLength, 48]} />
+        <RealisticMetal color="#3b82f6" roughness={0.25} metalness={0.85} />
+      </mesh>
+      <Line points={[[0, -journalLength / 2 - 0.5, 0], [0, journalLength / 2 + 0.5, 0]]} color="#60a5fa" lineWidth={2.5} dashed dashScale={8} />
+      <Html position={[-journalRadius - 0.75, 0, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
+        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-blue-400/60 text-blue-300 text-[9px] font-mono font-bold whitespace-nowrap">DATUM A</div>
+      </Html>
+
+      {/* Crank web — the controlled feature, a flat cheek with a domed top edge whose curved profile is checked */}
+      <mesh position={[0, webY, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.85, 0.5, 0.55]} />
+        <RealisticMetal color="#52565d" roughness={0.4} metalness={0.7} />
+      </mesh>
+      <mesh position={[0, webY + 0.33, 0]} castShadow receiveShadow>
+        <sphereGeometry args={[0.43, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2.4]} />
+        <RealisticMetal color="#52565d" roughness={0.4} metalness={0.7} />
+      </mesh>
+
+      {/* Leader from the web's real curved top over to the floating profile card */}
+      <Line points={[[0.15, webY + 0.6, 0.15], nominalPts[0]]} color="#64748b" lineWidth={1} dashed dashScale={3} />
+      <mesh position={[cardBaseX + 0.33, cardBaseY, zDepth]}>
+        <planeGeometry args={[1.3, 0.85]} />
+        <meshBasicMaterial color="#0b1220" transparent opacity={0.55} side={THREE.DoubleSide} />
+      </mesh>
+      <Line points={nominalPts} color="#facc15" lineWidth={3} />
+      <Line points={outerPts} color="#22d3ee" lineWidth={1.5} dashed dashScale={4} />
+      <Line points={innerPts} color="#22d3ee" lineWidth={1.5} dashed dashScale={4} />
+      <Html position={[cardBaseX + 0.9, cardBaseY, zDepth]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
+        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-yellow-400/60 text-yellow-300 text-[9px] font-mono font-bold whitespace-nowrap">⌒ Nominal Profile</div>
+      </Html>
+      <Html position={[cardBaseX - 0.15, cardBaseY, zDepth]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
+        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-cyan-400/60 text-cyan-300 text-[9px] font-mono font-bold whitespace-nowrap">Tolerance ±0.05</div>
+      </Html>
+
+      {viewMode !== 'isolated' && (
+        <>
+          <Line points={[[0.4, webY + 0.4, 0], [0.9, webY, 0]]} color="#facc15" lineWidth={1.5} />
+          <mesh position={[0.9, webY, 0]}>
+            <sphereGeometry args={[0.025, 12, 12]} />
+            <meshBasicMaterial color="#facc15" />
+          </mesh>
+          <Html position={[1.05, webY, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
+            <div className="px-2 py-1 rounded-md bg-slate-900/90 border border-amber-400/60 text-amber-300 text-[10px] font-mono font-bold whitespace-nowrap">
+              ▲ Crank Web
             </div>
           </Html>
         </>
@@ -1934,6 +2019,10 @@ function AssemblyCameraRig({ selectedId, viewMode, autoRotate }: { selectedId: s
         ? viewMode === 'isolated'
           ? { pos: [0, 0.3, 4.2] as [number, number, number], look: [0, 0.3, 0] as [number, number, number] }
           : CRANKSHAFT_CAMERA
+        : selectedId === 'profile-line'
+          ? viewMode === 'isolated'
+            ? { pos: [0, 1.0, 4.2] as [number, number, number], look: [0, 1.0, 0] as [number, number, number] }
+            : CRANKSHAFT_PROFILE_CAMERA
         : viewMode === 'overview' || !mapping
           ? OVERVIEW_CAMERA
           : viewMode === 'isolated'
@@ -1976,7 +2065,7 @@ function GdtAssemblyViewer({ selectedId, tolCellText }: { selectedId: string; to
       <div className="absolute bottom-12 right-3 z-10 max-w-[230px]">
         <div className="bg-slate-900/85 border border-amber-400/40 rounded-xl px-3 py-2 text-left">
           <div className="text-[9px] font-mono font-bold tracking-widest text-amber-300/80 uppercase">Tolerance Zone</div>
-          <div className="text-[10px] font-mono text-amber-300 mt-0.5">{selectedId === 'perpendicularity' ? 'Flywheel Flange' : mapping ? PART_LABELS[mapping.partId] : ''} · {tolCellText}</div>
+          <div className="text-[10px] font-mono text-amber-300 mt-0.5">{selectedId === 'perpendicularity' ? 'Flywheel Flange' : selectedId === 'profile-line' ? 'Crank Web' : mapping ? PART_LABELS[mapping.partId] : ''} · {tolCellText}</div>
           <div className="text-[9px] font-mono text-slate-300 mt-1 leading-relaxed">{card.deepDive.toleranceZone}</div>
         </div>
       </div>
@@ -1998,6 +2087,8 @@ function GdtAssemblyViewer({ selectedId, tolCellText }: { selectedId: string; to
           <Environment preset="studio" />
           {selectedId === 'perpendicularity' ? (
             <CrankshaftPerpModel viewMode={viewMode} />
+          ) : selectedId === 'profile-line' ? (
+            <CrankshaftProfileModel viewMode={viewMode} />
           ) : (
             <>
               {ALL_PART_IDS.map((id) => <AssemblyPart key={id} id={id} selectedId={selectedId} viewMode={viewMode} />)}
@@ -2333,7 +2424,7 @@ function FcfBuilder() {
       <div className="lg:sticky lg:top-6 space-y-2">
         <div className="flex items-center justify-between">
           <div className="text-xs font-bold text-text-primary flex items-center gap-2">
-            <GdtSymbolSvg name={card.svgName} size={16} color={catMeta.color} /> {card.name} — {selectedId === 'perpendicularity' ? 'Crankshaft Assembly' : 'Piston & Connecting-Rod Assembly'}
+            <GdtSymbolSvg name={card.svgName} size={16} color={catMeta.color} /> {card.name} — {selectedId === 'perpendicularity' || selectedId === 'profile-line' ? 'Crankshaft Assembly' : 'Piston & Connecting-Rod Assembly'}
           </div>
           <span className="text-[10px] font-mono px-2 py-0.5 rounded-full" style={{ color: catMeta.color, borderColor: `${catMeta.color}55`, borderWidth: 1 }}>{card.categoryLabel}</span>
         </div>
