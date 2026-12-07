@@ -1358,238 +1358,142 @@ const LEARNING_TABS = [
 ] as const;
 
 // ═══════════════════════════════════════════════════
-// MASTER GEARBOX ASSEMBLY — one shared 3D model for all 14 GD&T symbols.
-// Each symbol maps to a specific component/feature already present in this
-// single exploded assembly; selecting a symbol highlights (and can isolate)
-// that component instead of swapping in an unrelated model.
+// MASTER CRANKSHAFT ASSEMBLY — one shared, photorealistic 3D model for all
+// 14 GD&T symbols. Each symbol maps to a specific component/feature already
+// present on this single vertical engine crankshaft; selecting a symbol
+// highlights (and can isolate) that component instead of swapping in an
+// unrelated model.
 // ═══════════════════════════════════════════════════
-type PartId = 'inputShaft' | 'bearing' | 'flangePlate' | 'bearingCover' | 'intermediateShaft' | 'spurGear' | 'helicalGear' | 'bracket' | 'housing' | 'topCover' | 'outputShaft';
+type PartId = 'frontFlange' | 'timingGear' | 'mainJournalTop' | 'crankWeb' | 'counterweight' | 'crankpin' | 'mainJournalBottom' | 'flywheelFlange' | 'oilPassage';
 
 const SYMBOL_PART_MAP: Record<string, { partId: PartId; feature: string }> = {
-  straightness: { partId: 'inputShaft', feature: 'Shaft axis (single line element)' },
-  cylindricity: { partId: 'outputShaft', feature: 'Entire cylindrical surface envelope' },
-  circularity: { partId: 'intermediateShaft', feature: 'One circular cross-section' },
-  flatness: { partId: 'topCover', feature: 'Flat mating face' },
-  'profile-line': { partId: 'helicalGear', feature: 'Single tooth profile (cross-section)' },
-  'profile-surface': { partId: 'spurGear', feature: 'Full 3D tooth flank surface' },
-  parallelism: { partId: 'topCover', feature: 'Cover face parallel to housing face (Datum A)' },
-  perpendicularity: { partId: 'bearingCover', feature: 'Bore axis 90° to mounting face (Datum A)' },
-  angularity: { partId: 'bracket', feature: 'Inclined mounting face at basic angle' },
-  position: { partId: 'flangePlate', feature: 'Bolt-hole true position' },
-  concentricity: { partId: 'bearing', feature: 'Bore axis vs outer-ring datum axis' },
-  symmetry: { partId: 'intermediateShaft', feature: 'Keyway slot vs shaft center plane' },
-  'circular-runout': { partId: 'outputShaft', feature: 'One cross-section during rotation' },
-  'total-runout': { partId: 'outputShaft', feature: 'Entire surface during rotation + traverse' },
+  straightness: { partId: 'mainJournalTop', feature: 'Main bearing journal axis (single line element)' },
+  cylindricity: { partId: 'mainJournalTop', feature: 'Entire main-journal cylindrical envelope' },
+  circularity: { partId: 'mainJournalBottom', feature: 'One circular cross-section of the journal' },
+  flatness: { partId: 'frontFlange', feature: 'Front flange mounting-face flatness' },
+  'profile-line': { partId: 'timingGear', feature: 'Single timing-gear tooth profile (cross-section)' },
+  'profile-surface': { partId: 'timingGear', feature: 'Full 3D timing-gear tooth flank surface' },
+  parallelism: { partId: 'crankWeb', feature: 'Crank web face parallel to main-journal axis (Datum A)' },
+  perpendicularity: { partId: 'flywheelFlange', feature: 'Flywheel-flange bore axis 90° to mounting face (Datum A)' },
+  angularity: { partId: 'crankWeb', feature: 'Crank web offset face at a basic angle to the main axis' },
+  position: { partId: 'frontFlange', feature: 'Bolt-hole true position on the front flange' },
+  concentricity: { partId: 'crankpin', feature: 'Crankpin axis vs main-journal datum axis' },
+  symmetry: { partId: 'counterweight', feature: 'Counterweight mass symmetric about the datum center plane' },
+  'circular-runout': { partId: 'crankpin', feature: 'One cross-section of the crankpin during rotation' },
+  'total-runout': { partId: 'mainJournalBottom', feature: 'Entire journal surface during rotation + traverse' },
 };
 
 const PART_POSITIONS: Record<PartId, [number, number, number]> = {
-  inputShaft: [-6.4, 0, 0],
-  bearing: [-4.9, 0, 0],
-  flangePlate: [-3.6, 0, 0],
-  bearingCover: [-2.3, 0, 0],
-  intermediateShaft: [-0.9, 0, 0],
-  spurGear: [0.5, 0, 0],
-  helicalGear: [1.7, 0, 0],
-  housing: [3.6, 0, 0],
-  bracket: [3.0, -1.5, 1.1],
-  topCover: [3.6, 2.2, 0],
-  outputShaft: [6.0, 0, 0],
+  frontFlange: [0, 6.2, 0],
+  timingGear: [0, 4.6, 0],
+  mainJournalTop: [0, 3.0, 0],
+  crankWeb: [0, 1.3, 0],
+  counterweight: [0, 1.3, 0],
+  crankpin: [0.9, -0.2, 0],
+  mainJournalBottom: [0, -1.9, 0],
+  flywheelFlange: [0, -3.6, 0],
+  oilPassage: [0, 1.3, 0],
 };
 
 const PART_LABELS: Record<PartId, string> = {
-  inputShaft: 'Input Shaft',
-  bearing: 'Ball Bearing',
-  flangePlate: 'Mounting Flange Plate',
-  bearingCover: 'Bearing Housing Cover',
-  intermediateShaft: 'Intermediate Shaft',
-  spurGear: 'Spur Gear',
-  helicalGear: 'Helical Gear',
-  bracket: 'Angled Support Bracket',
-  housing: 'Main Gearbox Housing',
-  topCover: 'Top Cover Plate',
-  outputShaft: 'Output Shaft',
+  frontFlange: 'Front Flange',
+  timingGear: 'Timing Gear',
+  mainJournalTop: 'Main Bearing Journal',
+  crankWeb: 'Crank Web',
+  counterweight: 'Counterweight',
+  crankpin: 'Crankpin',
+  mainJournalBottom: 'Main Bearing Journal',
+  flywheelFlange: 'Flywheel Flange',
+  oilPassage: 'Oil Drilling Passage',
 };
 
 const PART_CAMERA: Record<PartId, { pos: [number, number, number]; look: [number, number, number] }> = {
-  inputShaft: { pos: [-6.4, 1.2, 3.2], look: [-6.4, 0, 0] },
-  bearing: { pos: [-4.9, 1.2, 2.6], look: [-4.9, 0, 0] },
-  flangePlate: { pos: [-3.6, 1.0, 3.0], look: [-3.6, 0, 0] },
-  bearingCover: { pos: [-2.3, 1.2, 2.6], look: [-2.3, 0, 0] },
-  intermediateShaft: { pos: [-0.9, 1.2, 3.0], look: [-0.9, 0, 0] },
-  spurGear: { pos: [0.5, 1.2, 2.8], look: [0.5, 0, 0] },
-  helicalGear: { pos: [1.7, 1.2, 2.6], look: [1.7, 0, 0] },
-  bracket: { pos: [3.0, -0.5, 3.4], look: [3.0, -1.5, 1.1] },
-  housing: { pos: [3.6, 1.5, 4.5], look: [3.6, 0, 0] },
-  topCover: { pos: [3.6, 3.6, 3.2], look: [3.6, 2.2, 0] },
-  outputShaft: { pos: [6.0, 1.2, 3.2], look: [6.0, 0, 0] },
+  frontFlange: { pos: [2.6, 6.5, 3.2], look: [0, 6.2, 0] },
+  timingGear: { pos: [2.8, 4.9, 3.0], look: [0, 4.6, 0] },
+  mainJournalTop: { pos: [2.6, 3.2, 3.0], look: [0, 3.0, 0] },
+  crankWeb: { pos: [2.8, 1.6, 3.2], look: [0.3, 1.3, 0] },
+  counterweight: { pos: [-2.8, 1.6, 2.8], look: [-0.3, 1.3, 0] },
+  crankpin: { pos: [3.2, -0.1, 3.0], look: [0.9, -0.2, 0] },
+  mainJournalBottom: { pos: [2.6, -1.6, 3.0], look: [0, -1.9, 0] },
+  flywheelFlange: { pos: [2.8, -3.2, 3.6], look: [0, -3.6, 0] },
+  oilPassage: { pos: [2.8, 1.6, 3.2], look: [0.3, 1.3, 0] },
 };
 
-const OVERVIEW_CAMERA: { pos: [number, number, number]; look: [number, number, number] } = { pos: [1, 5, 13], look: [0, 0.3, 0] };
+const OVERVIEW_CAMERA: { pos: [number, number, number]; look: [number, number, number] } = { pos: [6, 1.3, 12.5], look: [0, 1.3, 0] };
 
-function PartHighlightRing({ radius = 0.75 }: { radius?: number }) {
+function FrontFlangePart({ focused, highlight }: { focused: boolean; highlight: 'flatness' | 'position' | null }) {
+  const holeAngles = useMemo(() => Array.from({ length: 6 }, (_, i) => (i / 6) * Math.PI * 2), []);
   return (
-    <mesh rotation={[Math.PI / 2, 0, 0]}>
-      <ringGeometry args={[radius, radius + 0.03, 48]} />
-      <meshBasicMaterial color="#facc15" transparent opacity={0.9} side={THREE.DoubleSide} />
-    </mesh>
-  );
-}
-
-function BearingPart({ focused }: { focused: boolean }) {
-  const ballsRef = useRef<THREE.Group>(null!);
-  useFrame(({ clock }) => { if (ballsRef.current) ballsRef.current.rotation.x = clock.elapsedTime * 0.6; });
-  const balls = useMemo(() => Array.from({ length: 10 }, (_, i) => (i / 10) * Math.PI * 2), []);
-  return (
-    <group rotation={[0, 0, Math.PI / 2]}>
+    <group>
       <mesh castShadow receiveShadow>
-        <torusGeometry args={[0.55, 0.14, 16, 48]} />
-        <RealisticMetal color={focused ? '#38bdf8' : '#94a3b8'} roughness={0.2} />
+        <cylinderGeometry args={[0.95, 0.98, 0.3, 48]} />
+        <RealisticMetal color={focused ? '#38bdf8' : '#8b95a1'} roughness={0.25} />
       </mesh>
-      <mesh castShadow receiveShadow>
-        <torusGeometry args={[0.3, 0.1, 16, 48]} />
-        <RealisticMetal color={focused ? '#0ea5e9' : '#64748b'} roughness={0.2} />
+      <mesh position={[0, 0.17, 0]}>
+        <cylinderGeometry args={[0.86, 0.95, 0.04, 48]} />
+        <RealisticMetal color={focused ? '#38bdf8' : '#8b95a1'} roughness={0.25} />
       </mesh>
-      <group ref={ballsRef}>
-        {balls.map((a, i) => (
-          <mesh key={i} position={[Math.cos(a) * 0.42, Math.sin(a) * 0.42, 0]} castShadow>
-            <sphereGeometry args={[0.08, 16, 16]} />
-            <RealisticMetal color="#e2e8f0" roughness={0.1} metalness={1} />
-          </mesh>
-        ))}
-      </group>
-      {focused && (
-        <>
-          <Line points={[[0, 0, -0.9], [0, 0, 0.9]]} color="#f59e0b" lineWidth={2} dashed dashScale={8} />
-          <Line points={[[0.06, 0, -0.9], [0.06, 0, 0.9]]} color="#facc15" lineWidth={2} dashed dashScale={8} />
-        </>
-      )}
-    </group>
-  );
-}
-
-function FlangePlatePart({ focused }: { focused: boolean }) {
-  const holeAngles = useMemo(() => Array.from({ length: 4 }, (_, i) => (i / 4) * Math.PI * 2 + Math.PI / 4), []);
-  return (
-    <group rotation={[0, 0, Math.PI / 2]}>
-      <mesh castShadow receiveShadow>
-        <cylinderGeometry args={[0.85, 0.85, 0.22, 32]} />
-        <RealisticMetal color={focused ? '#38bdf8' : '#64748b'} roughness={0.35} />
+      <mesh>
+        <cylinderGeometry args={[0.34, 0.34, 0.34, 32]} />
+        <meshStandardMaterial color="#020617" />
       </mesh>
       {holeAngles.map((a, i) => (
-        <mesh key={i} position={[Math.cos(a) * 0.58, 0, Math.sin(a) * 0.58]} rotation={[0, 0, 0]}>
-          <cylinderGeometry args={[0.09, 0.09, 0.26, 16]} />
+        <mesh key={i} position={[Math.cos(a) * 0.68, 0, Math.sin(a) * 0.68]}>
+          <cylinderGeometry args={[0.07, 0.07, 0.34, 16]} />
           <meshStandardMaterial color="#020617" />
         </mesh>
       ))}
-      {focused && (
-        <group position={[Math.cos(holeAngles[0]) * 0.58, 0.14, Math.sin(holeAngles[0]) * 0.58]}>
+      {highlight === 'flatness' && (
+        <>
+          <mesh position={[0, 0.22, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[2.2, 2.2]} />
+            <meshStandardMaterial color="#22d3ee" transparent opacity={0.35} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh position={[0, -0.22, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[2.2, 2.2]} />
+            <meshStandardMaterial color="#22d3ee" transparent opacity={0.35} side={THREE.DoubleSide} />
+          </mesh>
+        </>
+      )}
+      {highlight === 'position' && (
+        <group position={[Math.cos(holeAngles[0]) * 0.68, 0.2, Math.sin(holeAngles[0]) * 0.68]}>
           <mesh rotation={[Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[0.16, 0.19, 32]} />
+            <ringGeometry args={[0.12, 0.15, 32]} />
             <meshBasicMaterial color="#facc15" transparent opacity={0.9} side={THREE.DoubleSide} />
           </mesh>
-          <Line points={[[0, -0.2, 0], [0, 0.4, 0]]} color="#facc15" lineWidth={2} />
+          <Line points={[[0, -0.2, 0], [0, 0.6, 0]]} color="#facc15" lineWidth={2} />
         </group>
       )}
     </group>
   );
 }
 
-function BearingCoverPart({ focused }: { focused: boolean }) {
+function TimingGearPart({ focused, highlight }: { focused: boolean; highlight: 'profile' | 'surface' | null }) {
+  const teeth = 20;
+  const radius = 0.78;
+  const width = 0.34;
+  const angles = useMemo(() => Array.from({ length: teeth }, (_, i) => (i / teeth) * Math.PI * 2), []);
   return (
-    <group rotation={[0, 0, Math.PI / 2]}>
-      <mesh castShadow receiveShadow>
-        <cylinderGeometry args={[0.7, 0.7, 0.26, 32]} />
-        <RealisticMetal color={focused ? '#38bdf8' : '#475569'} roughness={0.35} />
-      </mesh>
-      <mesh position={[0, 0.02, 0]}>
-        <cylinderGeometry args={[0.32, 0.32, 0.3, 24]} />
-        <meshStandardMaterial color="#020617" />
-      </mesh>
-      {focused && (
-        <>
-          <Line points={[[0, -0.6, 0], [0, 0.6, 0]]} color="#f59e0b" lineWidth={2} dashed dashScale={8} />
-          <Line points={[[-0.75, -0.16, 0], [0.75, -0.16, 0]]} color="#facc15" lineWidth={1.5} />
-          <mesh position={[0.55, -0.16, 0]} rotation={[0, 0, 0]}>
-            <torusGeometry args={[0.12, 0.012, 8, 24, Math.PI / 2]} />
-            <meshBasicMaterial color="#facc15" />
-          </mesh>
-        </>
-      )}
-    </group>
-  );
-}
-
-function ShaftPart({ focused, length = 2.0, radius = 0.26, highlight }: { focused: boolean; length?: number; radius?: number; highlight: 'axis' | 'envelope' | 'ring' | 'band' | 'keyway' | null }) {
-  return (
-    <group rotation={[0, 0, Math.PI / 2]}>
-      <mesh castShadow receiveShadow>
-        <cylinderGeometry args={[radius, radius, length, 32]} />
-        <RealisticMetal color={focused ? '#38bdf8' : '#94a3b8'} roughness={0.22} />
-      </mesh>
-      {highlight === 'axis' && (
-        <>
-          <Line points={[[0, -length / 2 - 0.2, 0], [0, length / 2 + 0.2, 0]]} color="#f59e0b" lineWidth={2} dashed dashScale={8} />
-          <Line points={[[radius + 0.05, -length / 2, 0], [radius + 0.05, length / 2, 0]]} color="#22d3ee" lineWidth={1.5} />
-          <Line points={[[-radius - 0.05, -length / 2, 0], [-radius - 0.05, length / 2, 0]]} color="#22d3ee" lineWidth={1.5} />
-        </>
-      )}
-      {highlight === 'envelope' && (
-        <>
-          <mesh>
-            <cylinderGeometry args={[radius + 0.1, radius + 0.1, length + 0.1, 32]} />
-            <meshStandardMaterial color="#22d3ee" transparent opacity={0.15} wireframe />
-          </mesh>
-          <mesh>
-            <cylinderGeometry args={[radius - 0.05, radius - 0.05, length + 0.1, 32]} />
-            <meshStandardMaterial color="#6366f1" transparent opacity={0.12} wireframe />
-          </mesh>
-        </>
-      )}
-      {highlight === 'ring' && (
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[radius + 0.02, 0.018, 8, 48]} />
-          <meshBasicMaterial color="#facc15" />
-        </mesh>
-      )}
-      {highlight === 'band' && (
-        <mesh>
-          <cylinderGeometry args={[radius + 0.08, radius + 0.08, length - 0.1, 32]} />
-          <meshStandardMaterial color="#f97316" transparent opacity={0.18} wireframe />
-        </mesh>
-      )}
-      {highlight === 'keyway' && (
-        <>
-          <mesh position={[0, 0, radius + 0.03]}>
-            <boxGeometry args={[length * 0.4, 0.14, 0.1]} />
-            <meshStandardMaterial color="#ec4899" />
-          </mesh>
-          <Line points={[[0, 0.14, radius], [0, 0.14, radius + 0.5]]} color="#facc15" lineWidth={1.5} />
-          <Line points={[[0, -0.14, radius], [0, -0.14, radius + 0.5]]} color="#facc15" lineWidth={1.5} />
-        </>
-      )}
-    </group>
-  );
-}
-
-function GearPart({ focused, teeth = 16, radius = 0.6, width = 0.3, highlight }: { focused: boolean; teeth?: number; radius?: number; width?: number; highlight: 'surface' | 'profile' | null }) {
-  const angles = useMemo(() => Array.from({ length: teeth }, (_, i) => (i / teeth) * Math.PI * 2), [teeth]);
-  return (
-    <group rotation={[0, 0, Math.PI / 2]}>
+    <group>
       <mesh castShadow receiveShadow>
         <cylinderGeometry args={[radius, radius, width, 48]} />
         <RealisticMetal color={focused ? '#38bdf8' : '#78716c'} roughness={0.3} />
       </mesh>
+      <mesh>
+        <cylinderGeometry args={[0.3, 0.3, width + 0.02, 32]} />
+        <meshStandardMaterial color="#020617" />
+      </mesh>
       {angles.map((a, i) => (
-        <mesh key={i} position={[Math.cos(a) * (radius + 0.07), Math.sin(a) * (radius + 0.07), 0]} rotation={[0, 0, a]} castShadow>
-          <boxGeometry args={[0.1, 0.14, width]} />
+        <mesh key={i} position={[Math.cos(a) * (radius + 0.08), 0, Math.sin(a) * (radius + 0.08)]} rotation={[0, -a, 0]} castShadow>
+          <boxGeometry args={[0.12, width, 0.16]} />
           <RealisticMetal color={focused && highlight === 'surface' ? '#facc15' : focused ? '#38bdf8' : '#78716c'} roughness={0.3} />
         </mesh>
       ))}
       {highlight === 'profile' && (
         <Line
           points={[
-            [radius - 0.05, 0, width / 2 + 0.02], [radius + 0.05, 0.03, width / 2 + 0.02], [radius + 0.1, 0.07, width / 2 + 0.02],
-            [radius + 0.1, 0.1, width / 2 + 0.02], [radius + 0.02, 0.14, width / 2 + 0.02], [radius - 0.06, 0.1, width / 2 + 0.02],
+            [radius - 0.05, width / 2 + 0.02, 0], [radius + 0.06, width / 2 + 0.02, 0.03], [radius + 0.11, width / 2 + 0.02, 0.07],
+            [radius + 0.11, width / 2 + 0.02, 0.1], [radius + 0.03, width / 2 + 0.02, 0.14], [radius - 0.06, width / 2 + 0.02, 0.1],
           ]}
           color="#facc15"
           lineWidth={3}
@@ -1599,51 +1503,161 @@ function GearPart({ focused, teeth = 16, radius = 0.6, width = 0.3, highlight }:
   );
 }
 
-function BracketPart({ focused }: { focused: boolean }) {
+function MainJournalPart({ focused, highlight }: { focused: boolean; highlight: 'axis' | 'envelope' | 'ring' | 'band' | null }) {
+  const length = 1.3;
+  const radius = 0.42;
   return (
-    <group rotation={[0, 0, 0.5]}>
+    <group>
       <mesh castShadow receiveShadow>
-        <boxGeometry args={[1.2, 0.16, 0.8]} />
-        <RealisticMetal color={focused ? '#38bdf8' : '#475569'} roughness={0.4} />
+        <cylinderGeometry args={[radius, radius, length, 32]} />
+        <RealisticMetal color={focused ? '#38bdf8' : '#c7cdd6'} roughness={0.12} metalness={0.95} />
       </mesh>
-      {focused && (
+      {highlight === 'axis' && (
         <>
-          <mesh position={[0, -0.3, 0.5]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.35, 0.012, 8, 24, 0.5]} />
+          <Line points={[[0, -length / 2 - 0.3, 0], [0, length / 2 + 0.3, 0]]} color="#f59e0b" lineWidth={2} dashed dashScale={8} />
+          <Line points={[[radius + 0.05, -length / 2, 0], [radius + 0.05, length / 2, 0]]} color="#22d3ee" lineWidth={1.5} />
+          <Line points={[[-radius - 0.05, -length / 2, 0], [-radius - 0.05, length / 2, 0]]} color="#22d3ee" lineWidth={1.5} />
+        </>
+      )}
+      {highlight === 'envelope' && (
+        <>
+          <mesh>
+            <cylinderGeometry args={[radius + 0.08, radius + 0.08, length + 0.08, 32]} />
+            <meshStandardMaterial color="#22d3ee" transparent opacity={0.16} wireframe />
+          </mesh>
+          <mesh>
+            <cylinderGeometry args={[radius - 0.05, radius - 0.05, length + 0.08, 32]} />
+            <meshStandardMaterial color="#6366f1" transparent opacity={0.12} wireframe />
+          </mesh>
+        </>
+      )}
+      {highlight === 'ring' && (
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[radius + 0.02, 0.016, 8, 48]} />
+          <meshBasicMaterial color="#facc15" />
+        </mesh>
+      )}
+      {highlight === 'band' && (
+        <mesh>
+          <cylinderGeometry args={[radius + 0.07, radius + 0.07, length - 0.1, 32]} />
+          <meshStandardMaterial color="#f97316" transparent opacity={0.18} wireframe />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+function CrankWebPart({ focused, highlight }: { focused: boolean; highlight: 'parallel' | 'angle' | null }) {
+  const color = focused ? '#38bdf8' : '#6b7684';
+  return (
+    <group>
+      <mesh castShadow receiveShadow position={[0.45, 0, 0]}>
+        <boxGeometry args={[0.9, 1.0, 0.34]} />
+        <RealisticMetal color={color} roughness={0.32} />
+      </mesh>
+      <mesh castShadow receiveShadow position={[0, 0, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.5, 0.5, 0.34, 32]} />
+        <RealisticMetal color={color} roughness={0.32} />
+      </mesh>
+      <mesh castShadow receiveShadow position={[0.9, 0, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.5, 0.5, 0.34, 32]} />
+        <RealisticMetal color={color} roughness={0.32} />
+      </mesh>
+      {highlight === 'parallel' && (
+        <>
+          <mesh position={[0.45, 0, 0.22]}><planeGeometry args={[1.8, 1.1]} /><meshStandardMaterial color="#22d3ee" transparent opacity={0.3} side={THREE.DoubleSide} /></mesh>
+          <mesh position={[0.45, 0, -0.22]}><planeGeometry args={[1.8, 1.1]} /><meshStandardMaterial color="#22d3ee" transparent opacity={0.3} side={THREE.DoubleSide} /></mesh>
+        </>
+      )}
+      {highlight === 'angle' && (
+        <>
+          <mesh position={[0, 0, 0.2]}>
+            <torusGeometry args={[0.6, 0.012, 8, 32, Math.PI / 5]} />
             <meshBasicMaterial color="#facc15" />
           </mesh>
-          <Line points={[[-0.6, -0.3, 0], [0.8, -0.3, 0]]} color="#f59e0b" lineWidth={1.5} dashed dashScale={8} />
+          <Line points={[[-0.5, 0, 0.2], [1.3, 0, 0.2]]} color="#f59e0b" lineWidth={1.5} dashed dashScale={8} />
         </>
       )}
     </group>
   );
 }
 
-function TopCoverPart({ focused, highlight }: { focused: boolean; highlight: 'flatness' | 'parallelism' }) {
+function CounterweightPart({ focused, highlight }: { focused: boolean; highlight: 'symmetry' | null }) {
+  const color = focused ? '#38bdf8' : '#555f6b';
+  return (
+    <group position={[-0.55, 0, 0]}>
+      <mesh castShadow receiveShadow rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.62, 0.62, 0.34, 32, 1, false, Math.PI * 0.72, Math.PI * 0.56]} />
+        <RealisticMetal color={color} roughness={0.35} />
+      </mesh>
+      {highlight === 'symmetry' && (
+        <>
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[1.5, 0.02]} />
+            <meshStandardMaterial color="#ec4899" transparent opacity={0.8} side={THREE.DoubleSide} />
+          </mesh>
+          <Line points={[[-0.55, 0, -0.3], [-0.55, 0, 0.3]]} color="#facc15" lineWidth={1.5} dashed dashScale={6} />
+          <Line points={[[0.55, 0, -0.3], [0.55, 0, 0.3]]} color="#facc15" lineWidth={1.5} dashed dashScale={6} />
+        </>
+      )}
+    </group>
+  );
+}
+
+function CrankpinPart({ focused, highlight }: { focused: boolean; highlight: 'concentric' | 'ring' | null }) {
+  const length = 1.0;
+  const radius = 0.34;
+  const color = focused ? '#38bdf8' : '#c7cdd6';
   return (
     <group>
       <mesh castShadow receiveShadow>
-        <boxGeometry args={[1.6, 0.14, 1.1]} />
-        <RealisticMetal color={focused ? '#38bdf8' : '#94a3b8'} roughness={0.3} />
+        <cylinderGeometry args={[radius, radius, length, 32]} />
+        <RealisticMetal color={color} roughness={0.12} metalness={0.95} />
       </mesh>
-      {[[-0.65, -0.42], [0.65, -0.42], [-0.65, 0.42], [0.65, 0.42]].map(([x, z], i) => (
-        <mesh key={i} position={[x, 0.08, z]}>
-          <cylinderGeometry args={[0.06, 0.06, 0.2, 12]} />
+      {highlight === 'concentric' && (
+        <>
+          <Line points={[[0, -length / 2 - 0.2, 0], [0, length / 2 + 0.2, 0]]} color="#f59e0b" lineWidth={2} dashed dashScale={8} />
+          <Line points={[[-0.9, -length / 2 - 0.2, 0], [-0.9, length / 2 + 0.2, 0]]} color="#22d3ee" lineWidth={1.5} dashed dashScale={8} />
+        </>
+      )}
+      {highlight === 'ring' && (
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[radius + 0.02, 0.016, 8, 48]} />
+          <meshBasicMaterial color="#facc15" />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+function FlywheelFlangePart({ focused, highlight }: { focused: boolean; highlight: 'perp' | null }) {
+  const holeAngles = useMemo(() => Array.from({ length: 8 }, (_, i) => (i / 8) * Math.PI * 2), []);
+  return (
+    <group>
+      <mesh castShadow receiveShadow>
+        <cylinderGeometry args={[1.3, 1.34, 0.32, 48]} />
+        <RealisticMetal color={focused ? '#38bdf8' : '#525a66'} roughness={0.38} />
+      </mesh>
+      <mesh>
+        <cylinderGeometry args={[0.5, 0.5, 0.36, 32]} />
+        <meshStandardMaterial color="#020617" />
+      </mesh>
+      {holeAngles.map((a, i) => (
+        <mesh key={i} position={[Math.cos(a) * 1.0, 0, Math.sin(a) * 1.0]}>
+          <cylinderGeometry args={[0.08, 0.08, 0.36, 16]} />
           <meshStandardMaterial color="#020617" />
         </mesh>
       ))}
-      {focused && highlight === 'flatness' && (
+      {highlight === 'perp' && (
         <>
-          <mesh position={[0, 0.16, 0]}><boxGeometry args={[1.75, 0.012, 1.25]} /><meshStandardMaterial color="#22d3ee" transparent opacity={0.45} /></mesh>
-          <mesh position={[0, -0.16, 0]}><boxGeometry args={[1.75, 0.012, 1.25]} /><meshStandardMaterial color="#22d3ee" transparent opacity={0.45} /></mesh>
-        </>
-      )}
-      {focused && highlight === 'parallelism' && (
-        <>
-          <Line points={[[0, -0.07, 0], [0, -2.2, 0]]} color="#facc15" lineWidth={2} dashed dashScale={8} />
-          <mesh position={[0, -2.25, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[1.8, 1.3]} />
-            <meshStandardMaterial color="#facc15" transparent opacity={0.22} side={THREE.DoubleSide} />
+          <Line points={[[0, -0.9, 0], [0, 0.9, 0]]} color="#f59e0b" lineWidth={2} dashed dashScale={8} />
+          <mesh position={[0, -0.2, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[3.2, 3.2]} />
+            <meshStandardMaterial color="#64748b" transparent opacity={0.35} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh position={[0.9, 0.35, 0]}>
+            <torusGeometry args={[0.45, 0.012, 8, 32, Math.PI / 2]} />
+            <meshBasicMaterial color="#facc15" />
           </mesh>
         </>
       )}
@@ -1651,22 +1665,12 @@ function TopCoverPart({ focused, highlight }: { focused: boolean; highlight: 'fl
   );
 }
 
-function HousingPart() {
+function OilPassagePart() {
   return (
-    <group>
-      <mesh castShadow receiveShadow>
-        <cylinderGeometry args={[1.5, 1.7, 2.6, 32]} />
-        <RealisticMetal color="#5b7090" roughness={0.4} />
-      </mesh>
-      <mesh position={[0, 0, 1.35]}>
-        <cylinderGeometry args={[1.0, 1.0, 0.12, 32]} />
-        <meshStandardMaterial color="#020617" />
-      </mesh>
-      <mesh position={[1.1, -1.5, 0.8]}>
-        <cylinderGeometry args={[0.18, 0.18, 0.5, 16]} />
-        <RealisticMetal color="#334155" roughness={0.5} />
-      </mesh>
-    </group>
+    <mesh position={[0.45, 0, 0]} rotation={[0, 0, Math.PI / 2.6]}>
+      <cylinderGeometry args={[0.055, 0.055, 1.3, 16]} />
+      <meshStandardMaterial color="#0b0f16" roughness={0.6} metalness={0.4} />
+    </mesh>
   );
 }
 
@@ -1676,46 +1680,40 @@ function AssemblyPart({ id, selectedId, viewMode }: { id: PartId; selectedId: st
   const hiddenInIsolation = viewMode === 'isolated' && !isTarget;
   if (hiddenInIsolation) return null;
   const pos = viewMode === 'isolated' && isTarget ? ([0, 0, 0] as [number, number, number]) : PART_POSITIONS[id];
-  const scale = viewMode === 'isolated' && isTarget ? 1.2 : 1;
+  const scale = viewMode === 'isolated' && isTarget ? 1.3 : 1;
 
   let content: React.ReactNode = null;
   switch (id) {
-    case 'inputShaft':
-      content = <ShaftPart focused={isTarget} length={1.6} radius={0.22} highlight={isTarget ? 'axis' : null} />;
+    case 'frontFlange':
+      content = <FrontFlangePart focused={isTarget} highlight={isTarget && selectedId === 'position' ? 'position' : isTarget ? 'flatness' : null} />;
       break;
-    case 'outputShaft': {
-      const h = isTarget && selectedId === 'cylindricity' ? 'envelope' : isTarget && selectedId === 'circular-runout' ? 'ring' : isTarget && selectedId === 'total-runout' ? 'band' : null;
-      content = <ShaftPart focused={isTarget} length={2.2} radius={0.3} highlight={h} />;
+    case 'timingGear':
+      content = <TimingGearPart focused={isTarget} highlight={isTarget && selectedId === 'profile-surface' ? 'surface' : isTarget ? 'profile' : null} />;
       break;
-    }
-    case 'intermediateShaft': {
-      const h = isTarget && selectedId === 'circularity' ? 'ring' : isTarget && selectedId === 'symmetry' ? 'keyway' : null;
-      content = <ShaftPart focused={isTarget} length={1.8} radius={0.32} highlight={h} />;
+    case 'mainJournalTop': {
+      const h = isTarget && selectedId === 'cylindricity' ? 'envelope' : isTarget && selectedId === 'straightness' ? 'axis' : null;
+      content = <MainJournalPart focused={isTarget} highlight={h} />;
       break;
     }
-    case 'bearing':
-      content = <BearingPart focused={isTarget} />;
+    case 'mainJournalBottom': {
+      const h = isTarget && selectedId === 'circularity' ? 'ring' : isTarget && selectedId === 'total-runout' ? 'band' : null;
+      content = <MainJournalPart focused={isTarget} highlight={h} />;
       break;
-    case 'flangePlate':
-      content = <FlangePlatePart focused={isTarget} />;
+    }
+    case 'crankWeb':
+      content = <CrankWebPart focused={isTarget} highlight={isTarget && selectedId === 'angularity' ? 'angle' : isTarget ? 'parallel' : null} />;
       break;
-    case 'bearingCover':
-      content = <BearingCoverPart focused={isTarget} />;
+    case 'counterweight':
+      content = <CounterweightPart focused={isTarget} highlight={isTarget ? 'symmetry' : null} />;
       break;
-    case 'spurGear':
-      content = <GearPart focused={isTarget} teeth={18} radius={0.65} width={0.32} highlight={isTarget ? 'surface' : null} />;
+    case 'crankpin':
+      content = <CrankpinPart focused={isTarget} highlight={isTarget && selectedId === 'circular-runout' ? 'ring' : isTarget ? 'concentric' : null} />;
       break;
-    case 'helicalGear':
-      content = <GearPart focused={isTarget} teeth={14} radius={0.5} width={0.26} highlight={isTarget ? 'profile' : null} />;
+    case 'flywheelFlange':
+      content = <FlywheelFlangePart focused={isTarget} highlight={isTarget ? 'perp' : null} />;
       break;
-    case 'bracket':
-      content = <BracketPart focused={isTarget} />;
-      break;
-    case 'topCover':
-      content = <TopCoverPart focused={isTarget} highlight={selectedId === 'parallelism' ? 'parallelism' : 'flatness'} />;
-      break;
-    case 'housing':
-      content = <HousingPart />;
+    case 'oilPassage':
+      content = <OilPassagePart />;
       break;
   }
 
@@ -1733,24 +1731,25 @@ function AssemblyPart({ id, selectedId, viewMode }: { id: PartId; selectedId: st
   );
 }
 
-function AssemblyCameraRig({ selectedId, viewMode }: { selectedId: string; viewMode: 'overview' | 'focused' | 'isolated' }) {
+function AssemblyCameraRig({ selectedId, viewMode, autoRotate }: { selectedId: string; viewMode: 'overview' | 'focused' | 'isolated'; autoRotate: boolean }) {
   const { camera } = useThree();
   const controlsRef = useRef<any>(null);
   useEffect(() => {
     const mapping = SYMBOL_PART_MAP[selectedId];
-    const target = viewMode === 'overview' || !mapping ? OVERVIEW_CAMERA : viewMode === 'isolated' ? { pos: [1.4, 1.0, 4.4] as [number, number, number], look: [0, 0, 0] as [number, number, number] } : PART_CAMERA[mapping.partId];
+    const target = viewMode === 'overview' || !mapping ? OVERVIEW_CAMERA : viewMode === 'isolated' ? { pos: [0, 0.3, 4.2] as [number, number, number], look: [0, 0, 0] as [number, number, number] } : PART_CAMERA[mapping.partId];
     gsap.to(camera.position, { x: target.pos[0], y: target.pos[1], z: target.pos[2], duration: 1.1, ease: 'power2.inOut' });
     if (controlsRef.current) {
       gsap.to(controlsRef.current.target, { x: target.look[0], y: target.look[1], z: target.look[2], duration: 1.1, ease: 'power2.inOut', onUpdate: () => controlsRef.current?.update() });
     }
   }, [selectedId, viewMode, camera]);
-  return <OrbitControls ref={controlsRef} makeDefault enablePan enableZoom enableRotate />;
+  return <OrbitControls ref={controlsRef} makeDefault enablePan enableZoom enableRotate autoRotate={autoRotate} autoRotateSpeed={1.4} />;
 }
 
-const ALL_PART_IDS: PartId[] = ['inputShaft', 'bearing', 'flangePlate', 'bearingCover', 'intermediateShaft', 'spurGear', 'helicalGear', 'bracket', 'housing', 'topCover', 'outputShaft'];
+const ALL_PART_IDS: PartId[] = ['frontFlange', 'timingGear', 'mainJournalTop', 'crankWeb', 'counterweight', 'crankpin', 'mainJournalBottom', 'flywheelFlange', 'oilPassage'];
 
 function GdtAssemblyViewer({ selectedId }: { selectedId: string }) {
   const [viewMode, setViewMode] = useState<'overview' | 'focused' | 'isolated'>('focused');
+  const [autoRotate, setAutoRotate] = useState(false);
   useEffect(() => { setViewMode((v) => (v === 'isolated' ? 'isolated' : 'focused')); }, [selectedId]);
   const mapping = SYMBOL_PART_MAP[selectedId];
 
@@ -1760,6 +1759,7 @@ function GdtAssemblyViewer({ selectedId }: { selectedId: string }) {
         <button type="button" onClick={() => setViewMode('focused')} className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border backdrop-blur ${viewMode === 'focused' ? 'bg-accent text-white border-accent' : 'bg-slate-900/70 border-slate-700 text-slate-200 hover:border-accent/60'}`}>Complete Assembly</button>
         <button type="button" onClick={() => setViewMode('isolated')} className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border backdrop-blur ${viewMode === 'isolated' ? 'bg-accent text-white border-accent' : 'bg-slate-900/70 border-slate-700 text-slate-200 hover:border-accent/60'}`}>Isolate Component</button>
         <button type="button" onClick={() => setViewMode('overview')} className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border backdrop-blur ${viewMode === 'overview' ? 'bg-accent text-white border-accent' : 'bg-slate-900/70 border-slate-700 text-slate-200 hover:border-accent/60'}`}>Show All Components</button>
+        <button type="button" onClick={() => setAutoRotate((v) => !v)} className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border backdrop-blur ${autoRotate ? 'bg-accent text-white border-accent' : 'bg-slate-900/70 border-slate-700 text-slate-200 hover:border-accent/60'}`}>⟳ Auto-Rotate</button>
         <button type="button" onClick={() => setViewMode('focused')} className="px-2.5 py-1 rounded-lg text-[10px] font-bold border bg-slate-900/70 border-slate-700 text-slate-200 hover:border-red-400/60">↺ Reset View</button>
       </div>
       <div className="absolute top-3 right-3 z-10 text-right">
@@ -1774,9 +1774,9 @@ function GdtAssemblyViewer({ selectedId }: { selectedId: string }) {
           <Environment preset="warehouse" />
           {ALL_PART_IDS.map((id) => <AssemblyPart key={id} id={id} selectedId={selectedId} viewMode={viewMode} />)}
         </Suspense>
-        <ContactShadows position={[0, -1.6, 0]} opacity={0.45} scale={20} blur={2.4} far={3} color="#000000" />
-        <AssemblyCameraRig selectedId={selectedId} viewMode={viewMode} />
-        <gridHelper args={[16, 24, '#1e293b', '#0f172a']} position={[0, -1.6, 0]} />
+        <ContactShadows position={[0, -4.2, 0]} opacity={0.45} scale={20} blur={2.4} far={3} color="#000000" />
+        <AssemblyCameraRig selectedId={selectedId} viewMode={viewMode} autoRotate={autoRotate} />
+        <gridHelper args={[16, 24, '#1e293b', '#0f172a']} position={[0, -4.2, 0]} />
       </Canvas>
       <div className="absolute bottom-3 left-3 text-[10px] font-mono text-blue-300 bg-slate-900/85 px-2.5 py-1 rounded-lg border border-slate-700 backdrop-blur">
         LIVE 3D · DRAG TO ORBIT · SCROLL TO ZOOM
@@ -2090,11 +2090,11 @@ function FcfBuilder() {
         </div>
       </div>
 
-      {/* ── RIGHT: SINGLE MASTER 3D GEARBOX ASSEMBLY ── */}
+      {/* ── RIGHT: SINGLE MASTER 3D CRANKSHAFT ASSEMBLY ── */}
       <div className="lg:sticky lg:top-6 space-y-2">
         <div className="flex items-center justify-between">
           <div className="text-xs font-bold text-text-primary flex items-center gap-2">
-            <GdtSymbolSvg name={card.svgName} size={16} color={catMeta.color} /> {card.name} — Master Gearbox Assembly
+            <GdtSymbolSvg name={card.svgName} size={16} color={catMeta.color} /> {card.name} — Master Crankshaft Assembly
           </div>
           <span className="text-[10px] font-mono px-2 py-0.5 rounded-full" style={{ color: catMeta.color, borderColor: `${catMeta.color}55`, borderWidth: 1 }}>{card.categoryLabel}</span>
         </div>
