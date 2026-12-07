@@ -1427,6 +1427,79 @@ const PART_CAMERA: Record<PartId, { pos: [number, number, number]; look: [number
 };
 
 const OVERVIEW_CAMERA: { pos: [number, number, number]; look: [number, number, number] } = { pos: [4.6, 0.7, 7.6], look: [0, 0.7, 0] };
+const CRANKSHAFT_CAMERA: { pos: [number, number, number]; look: [number, number, number] } = { pos: [3.6, 1.6, 4.4], look: [0, 0.3, 0] };
+
+// Perpendicularity gets a dedicated crankshaft example (Main Bearing Journal axis = Datum A, Flywheel
+// Flange mounting face = controlled feature) instead of the piston/rod assembly, since perpendicularity
+// is classically taught as a face-to-axis relationship and reads far more clearly on a crankshaft.
+function CrankshaftPerpModel({ viewMode }: { viewMode: 'overview' | 'focused' | 'isolated' }) {
+  // All shaft-axial placement uses the local Y coordinate (a cylinderGeometry's natural length
+  // axis), exactly like the piston/rod parts, so there's one shared rotation for the whole group.
+  const journalLength = 1.6;
+  const journalRadius = 0.42;
+  const flangeRadius = 0.95;
+  const flangeThickness = 0.16;
+  const flangeY = journalLength / 2 + flangeThickness / 2 + 0.02;
+  return (
+    <group position={[0, 0.3, 0]} rotation={[0, 0, Math.PI / 2]}>
+      {/* Main Bearing Journal — the datum feature (Datum A), tinted blue */}
+      <mesh castShadow receiveShadow>
+        <cylinderGeometry args={[journalRadius, journalRadius, journalLength, 48]} />
+        <RealisticMetal color="#3b82f6" roughness={0.25} metalness={0.85} />
+      </mesh>
+      {/* Datum axis — dashed, running through the journal */}
+      <Line points={[[0, -journalLength / 2 - 0.5, 0], [0, journalLength / 2 + 0.5, 0]]} color="#60a5fa" lineWidth={2.5} dashed dashScale={8} />
+      <Html position={[-journalRadius - 0.75, 0, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
+        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-blue-400/60 text-blue-300 text-[9px] font-mono font-bold whitespace-nowrap">DATUM A</div>
+      </Html>
+
+      {/* Crank web / arm connecting journal to the flange, for visual context — not part of the control */}
+      <mesh position={[0, journalLength / 2 + 0.25, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.75, 0.45, 0.5]} />
+        <RealisticMetal color="#52565d" roughness={0.4} metalness={0.7} />
+      </mesh>
+      <mesh position={[-0.35, journalLength / 2 + 0.25, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.3, 0.3, 0.5, 32]} />
+        <RealisticMetal color="#52565d" roughness={0.4} metalness={0.7} />
+      </mesh>
+
+      {/* Flywheel Flange — the controlled feature (its mounting face must be at 90° to Datum A), tinted orange */}
+      <mesh position={[0, flangeY, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[flangeRadius, flangeRadius, flangeThickness, 48]} />
+        <RealisticMetal color="#fb923c" roughness={0.3} metalness={0.75} />
+      </mesh>
+      {/* 90° angle indicator between the datum axis and the flange face */}
+      <Line points={[[0, 0.25, 0], [flangeRadius * 0.55, 0.25, 0], [flangeRadius * 0.55, flangeY - 0.1, 0]]} color="#facc15" lineWidth={2.5} />
+      <Html position={[flangeRadius * 0.55, flangeY * 0.55, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
+        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-yellow-400/60 text-yellow-300 text-[9px] font-mono font-bold">90°</div>
+      </Html>
+      {/* Tolerance zone — two parallel planes 0.05 mm apart, perpendicular to Datum A, sandwiching the flange face */}
+      <mesh position={[0, flangeY + flangeThickness / 2 + 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[flangeRadius * 2.3, flangeRadius * 2.3]} />
+        <meshStandardMaterial color="#22d3ee" transparent opacity={0.22} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[0, flangeY - flangeThickness / 2 - 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[flangeRadius * 2.3, flangeRadius * 2.3]} />
+        <meshStandardMaterial color="#22d3ee" transparent opacity={0.22} side={THREE.DoubleSide} />
+      </mesh>
+
+      {viewMode !== 'isolated' && (
+        <>
+          <Line points={[[0, flangeY + 0.3, 0], [0, flangeY + 1.0, 0]]} color="#facc15" lineWidth={1.5} />
+          <mesh position={[0, flangeY + 1.0, 0]}>
+            <sphereGeometry args={[0.025, 12, 12]} />
+            <meshBasicMaterial color="#facc15" />
+          </mesh>
+          <Html position={[0, flangeY + 1.1, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
+            <div className="px-2 py-1 rounded-md bg-slate-900/90 border border-amber-400/60 text-amber-300 text-[10px] font-mono font-bold whitespace-nowrap">
+              ▲ Flywheel Flange
+            </div>
+          </Html>
+        </>
+      )}
+    </group>
+  );
+}
 
 function PistonPart({ focused, highlight }: { focused: boolean; highlight: 'flat' | 'circ' | 'surface' | null }) {
   const color = focused ? '#38bdf8' : '#c8ccd2';
@@ -1856,7 +1929,16 @@ function AssemblyCameraRig({ selectedId, viewMode, autoRotate }: { selectedId: s
   const controlsRef = useRef<any>(null);
   useEffect(() => {
     const mapping = SYMBOL_PART_MAP[selectedId];
-    const target = viewMode === 'overview' || !mapping ? OVERVIEW_CAMERA : viewMode === 'isolated' ? { pos: [0, 0.3, 4.2] as [number, number, number], look: [0, 0, 0] as [number, number, number] } : PART_CAMERA[mapping.partId];
+    const target =
+      selectedId === 'perpendicularity'
+        ? viewMode === 'isolated'
+          ? { pos: [0, 0.3, 4.2] as [number, number, number], look: [0, 0.3, 0] as [number, number, number] }
+          : CRANKSHAFT_CAMERA
+        : viewMode === 'overview' || !mapping
+          ? OVERVIEW_CAMERA
+          : viewMode === 'isolated'
+            ? { pos: [0, 0.3, 4.2] as [number, number, number], look: [0, 0, 0] as [number, number, number] }
+            : PART_CAMERA[mapping.partId];
     gsap.to(camera.position, { x: target.pos[0], y: target.pos[1], z: target.pos[2], duration: 1.1, ease: 'power2.inOut' });
     if (controlsRef.current) {
       gsap.to(controlsRef.current.target, { x: target.look[0], y: target.look[1], z: target.look[2], duration: 1.1, ease: 'power2.inOut', onUpdate: () => controlsRef.current?.update() });
@@ -1894,7 +1976,7 @@ function GdtAssemblyViewer({ selectedId, tolCellText }: { selectedId: string; to
       <div className="absolute bottom-12 right-3 z-10 max-w-[230px]">
         <div className="bg-slate-900/85 border border-amber-400/40 rounded-xl px-3 py-2 text-left">
           <div className="text-[9px] font-mono font-bold tracking-widest text-amber-300/80 uppercase">Tolerance Zone</div>
-          <div className="text-[10px] font-mono text-amber-300 mt-0.5">{mapping ? PART_LABELS[mapping.partId] : ''} · {tolCellText}</div>
+          <div className="text-[10px] font-mono text-amber-300 mt-0.5">{selectedId === 'perpendicularity' ? 'Flywheel Flange' : mapping ? PART_LABELS[mapping.partId] : ''} · {tolCellText}</div>
           <div className="text-[9px] font-mono text-slate-300 mt-1 leading-relaxed">{card.deepDive.toleranceZone}</div>
         </div>
       </div>
@@ -1914,14 +1996,20 @@ function GdtAssemblyViewer({ selectedId, tolCellText }: { selectedId: string; to
         <pointLight position={[5, -2, 5]} intensity={0.3} color="#f8fafc" />
         <Suspense fallback={null}>
           <Environment preset="studio" />
-          {ALL_PART_IDS.map((id) => <AssemblyPart key={id} id={id} selectedId={selectedId} viewMode={viewMode} />)}
-          {viewMode !== 'isolated' && (
+          {selectedId === 'perpendicularity' ? (
+            <CrankshaftPerpModel viewMode={viewMode} />
+          ) : (
             <>
-              {/* Continuity collars closing the gaps between interactive parts */}
-              <StackCollar y={2.75} length={0.2} radius={0.3} />
-              <StackCollar y={1.3} length={0.65} radius={0.3} />
-              <StackCollar y={-0.4} length={0.3} radius={0.34} />
-              <StackCollar y={-1.3} length={0.25} radius={0.5} />
+              {ALL_PART_IDS.map((id) => <AssemblyPart key={id} id={id} selectedId={selectedId} viewMode={viewMode} />)}
+              {viewMode !== 'isolated' && (
+                <>
+                  {/* Continuity collars closing the gaps between interactive parts */}
+                  <StackCollar y={2.75} length={0.2} radius={0.3} />
+                  <StackCollar y={1.3} length={0.65} radius={0.3} />
+                  <StackCollar y={-0.4} length={0.3} radius={0.34} />
+                  <StackCollar y={-1.3} length={0.25} radius={0.5} />
+                </>
+              )}
             </>
           )}
         </Suspense>
@@ -2245,7 +2333,7 @@ function FcfBuilder() {
       <div className="lg:sticky lg:top-6 space-y-2">
         <div className="flex items-center justify-between">
           <div className="text-xs font-bold text-text-primary flex items-center gap-2">
-            <GdtSymbolSvg name={card.svgName} size={16} color={catMeta.color} /> {card.name} — Piston & Connecting-Rod Assembly
+            <GdtSymbolSvg name={card.svgName} size={16} color={catMeta.color} /> {card.name} — {selectedId === 'perpendicularity' ? 'Crankshaft Assembly' : 'Piston & Connecting-Rod Assembly'}
           </div>
           <span className="text-[10px] font-mono px-2 py-0.5 rounded-full" style={{ color: catMeta.color, borderColor: `${catMeta.color}55`, borderWidth: 1 }}>{card.categoryLabel}</span>
         </div>
