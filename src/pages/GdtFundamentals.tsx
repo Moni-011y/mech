@@ -1867,24 +1867,44 @@ function AssemblyCameraRig({ selectedId, viewMode, autoRotate }: { selectedId: s
 
 const ALL_PART_IDS: PartId[] = ['piston', 'wristPin', 'smallEnd', 'rodShank', 'bigEnd', 'bearingInsert', 'rodCap'];
 
-function GdtAssemblyViewer({ selectedId }: { selectedId: string }) {
+function GdtAssemblyViewer({ selectedId, tolCellText }: { selectedId: string; tolCellText: string }) {
   const [viewMode, setViewMode] = useState<'overview' | 'focused' | 'isolated'>('focused');
   const [autoRotate, setAutoRotate] = useState(false);
   useEffect(() => { setViewMode((v) => (v === 'isolated' ? 'isolated' : 'focused')); }, [selectedId]);
   const mapping = SYMBOL_PART_MAP[selectedId];
+  const card = useMemo(() => GDT_SYMBOLS_DATA.find((c) => c.id === selectedId) || GDT_SYMBOLS_DATA[0], [selectedId]);
+  const catMeta = GDT_CATEGORIES_METADATA[card.category];
 
   return (
     <div className="relative w-full h-full">
-      <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1.5 max-w-[70%]">
+      {/* Characteristic identity card — symbol + name + one-line definition, like a drawing's legend */}
+      <div className="absolute top-3 left-3 z-10 flex items-center gap-2 max-w-[62%] bg-slate-900/85 border border-slate-700 rounded-xl px-3 py-2 backdrop-blur">
+        <div className="shrink-0 w-9 h-9 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${catMeta.color}22`, border: `1px solid ${catMeta.color}66` }}>
+          <GdtSymbolSvg name={card.svgName} size={20} color={catMeta.color} />
+        </div>
+        <div className="min-w-0">
+          <div className="text-sm font-extrabold text-white leading-tight truncate">{card.name}</div>
+          <div className="text-[10px] text-slate-300 leading-snug line-clamp-2">{card.whatItControls}</div>
+        </div>
+      </div>
+
+      {/* Tolerance zone card — what the toleranced feature and its zone actually are, for this symbol.
+          Anchored bottom-right (not top) so it never collides with the floating 3D part-name label,
+          whose screen position moves with the camera and tends to sit in the upper/middle area. */}
+      <div className="absolute bottom-12 right-3 z-10 max-w-[230px]">
+        <div className="bg-slate-900/85 border border-amber-400/40 rounded-xl px-3 py-2 text-left">
+          <div className="text-[9px] font-mono font-bold tracking-widest text-amber-300/80 uppercase">Tolerance Zone</div>
+          <div className="text-[10px] font-mono text-amber-300 mt-0.5">{mapping ? PART_LABELS[mapping.partId] : ''} · {tolCellText}</div>
+          <div className="text-[9px] font-mono text-slate-300 mt-1 leading-relaxed">{card.deepDive.toleranceZone}</div>
+        </div>
+      </div>
+
+      <div className="absolute bottom-12 left-3 z-10 flex flex-wrap gap-1.5 max-w-[40%]">
         <button type="button" onClick={() => setViewMode('focused')} className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border backdrop-blur ${viewMode === 'focused' ? 'bg-accent text-white border-accent' : 'bg-slate-900/70 border-slate-700 text-slate-200 hover:border-accent/60'}`}>Complete Assembly</button>
         <button type="button" onClick={() => setViewMode('isolated')} className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border backdrop-blur ${viewMode === 'isolated' ? 'bg-accent text-white border-accent' : 'bg-slate-900/70 border-slate-700 text-slate-200 hover:border-accent/60'}`}>Isolate Component</button>
         <button type="button" onClick={() => setViewMode('overview')} className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border backdrop-blur ${viewMode === 'overview' ? 'bg-accent text-white border-accent' : 'bg-slate-900/70 border-slate-700 text-slate-200 hover:border-accent/60'}`}>Show All Components</button>
         <button type="button" onClick={() => setAutoRotate((v) => !v)} className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border backdrop-blur ${autoRotate ? 'bg-accent text-white border-accent' : 'bg-slate-900/70 border-slate-700 text-slate-200 hover:border-accent/60'}`}>⟳ Auto-Rotate</button>
         <button type="button" onClick={() => setViewMode('focused')} className="px-2.5 py-1 rounded-lg text-[10px] font-bold border bg-slate-900/70 border-slate-700 text-slate-200 hover:border-red-400/60">↺ Reset View</button>
-      </div>
-      <div className="absolute top-3 right-3 z-10 text-right">
-        <div className="text-[10px] font-mono text-amber-300 bg-slate-900/80 px-2 py-1 rounded-lg border border-amber-400/40">{mapping ? PART_LABELS[mapping.partId] : ''}</div>
-        <div className="text-[9px] font-mono text-slate-300 bg-slate-900/70 px-2 py-0.5 rounded-lg border border-slate-700 mt-1 max-w-[220px]">{mapping?.feature}</div>
       </div>
       <Canvas camera={{ position: OVERVIEW_CAMERA.pos, fov: 42 }} shadows gl={{ antialias: true }}>
         <ambientLight intensity={0.28} />
@@ -2230,7 +2250,7 @@ function FcfBuilder() {
           <span className="text-[10px] font-mono px-2 py-0.5 rounded-full" style={{ color: catMeta.color, borderColor: `${catMeta.color}55`, borderWidth: 1 }}>{card.categoryLabel}</span>
         </div>
         <div className="h-[480px] rounded-2xl overflow-hidden border border-border bg-[#040810]">
-          <GdtAssemblyViewer selectedId={selectedId} />
+          <GdtAssemblyViewer selectedId={selectedId} tolCellText={tolCellText} />
         </div>
         <div className="rounded-xl border border-border bg-surface-elevated px-4 py-2.5 font-mono text-xs flex items-center justify-between">
           <span className="text-text-secondary">Nominal <span className="text-text-primary font-bold">{nominalDim || '—'}</span> {unit}{upperDev && ` +${upperDev}`}{lowerDev && ` ${lowerDev}`}</span>
