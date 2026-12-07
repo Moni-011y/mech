@@ -1565,8 +1565,8 @@ function SmallEndPart({ focused, highlight }: { focused: boolean; highlight: 'pe
       </mesh>
       {highlight === 'perp' && (
         <>
-          {/* Bore axis — the feature being controlled */}
-          <Line points={[[0, -1.1, 0], [0, 1.1, 0]]} color="#f59e0b" lineWidth={2.5} dashed dashScale={8} />
+          {/* Bore axis — the controlled feature, drawn in orange per convention */}
+          <Line points={[[0, -1.1, 0], [0, 1.1, 0]]} color="#fb923c" lineWidth={2.5} dashed dashScale={8} />
           {/* Datum plane — piston-pin boss face (Datum A), drawn large + gridded so it reads as a reference surface */}
           <mesh position={[0, -0.55, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[2.4, 2.4]} />
@@ -1579,6 +1579,13 @@ function SmallEndPart({ focused, highlight }: { focused: boolean; highlight: 'pe
           />
           {/* 90° right-angle indicator at the axis/datum intersection — the universal perpendicularity cue */}
           <Line points={[[0, -0.25, 0.42], [0.42, -0.25, 0.42], [0.42, 0.03, 0.42]]} color="#facc15" lineWidth={3} />
+          <Html position={[0.7, -0.45, 0.42]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
+            <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-yellow-400/60 text-yellow-300 text-[9px] font-mono font-bold">90°</div>
+          </Html>
+          {/* Compact datum tag on the plane edge — the main part label + legend cards already name the controlled feature */}
+          <Html position={[-1.1, -0.55, 1.1]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
+            <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-blue-400/60 text-blue-300 text-[9px] font-mono font-bold">A</div>
+          </Html>
           {/* Cylindrical tolerance zone the bore axis must stay within */}
           <mesh>
             <cylinderGeometry args={[0.16, 0.16, 1.5, 24]} />
