@@ -1423,18 +1423,29 @@ const OVERVIEW_CAMERA: { pos: [number, number, number]; look: [number, number, n
 
 function FrontFlangePart({ focused, highlight }: { focused: boolean; highlight: 'flatness' | 'position' | null }) {
   const holeAngles = useMemo(() => Array.from({ length: 6 }, (_, i) => (i / 6) * Math.PI * 2), []);
+  const color = focused ? '#38bdf8' : '#8b95a1';
   return (
     <group>
       <mesh castShadow receiveShadow>
-        <cylinderGeometry args={[0.95, 0.98, 0.3, 48]} />
-        <RealisticMetal color={focused ? '#38bdf8' : '#8b95a1'} roughness={0.25} />
+        <cylinderGeometry args={[0.95, 0.98, 0.3, 64]} />
+        <RealisticMetal color={color} roughness={0.25} />
       </mesh>
+      {/* Chamfered top & bottom edges instead of a hard corner */}
       <mesh position={[0, 0.17, 0]}>
-        <cylinderGeometry args={[0.86, 0.95, 0.04, 48]} />
-        <RealisticMetal color={focused ? '#38bdf8' : '#8b95a1'} roughness={0.25} />
+        <cylinderGeometry args={[0.86, 0.95, 0.04, 64]} />
+        <RealisticMetal color={color} roughness={0.25} />
+      </mesh>
+      <mesh position={[0, -0.17, 0]}>
+        <cylinderGeometry args={[0.95, 0.86, 0.04, 64]} />
+        <RealisticMetal color={color} roughness={0.25} />
+      </mesh>
+      {/* Raised register / pilot spigot that would seat into the timing cover */}
+      <mesh position={[0, -0.22, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.55, 0.58, 0.14, 48]} />
+        <RealisticMetal color={color} roughness={0.22} />
       </mesh>
       <mesh>
-        <cylinderGeometry args={[0.34, 0.34, 0.34, 32]} />
+        <cylinderGeometry args={[0.34, 0.34, 0.5, 32]} />
         <meshStandardMaterial color="#020617" />
       </mesh>
       {holeAngles.map((a, i) => (
@@ -1469,25 +1480,42 @@ function FrontFlangePart({ focused, highlight }: { focused: boolean; highlight: 
 }
 
 function TimingGearPart({ focused, highlight }: { focused: boolean; highlight: 'profile' | 'surface' | null }) {
-  const teeth = 20;
+  const teeth = 22;
   const radius = 0.78;
   const width = 0.34;
   const angles = useMemo(() => Array.from({ length: teeth }, (_, i) => (i / teeth) * Math.PI * 2), []);
+  const toothColor = focused && highlight === 'surface' ? '#facc15' : focused ? '#38bdf8' : '#78716c';
   return (
     <group>
       <mesh castShadow receiveShadow>
-        <cylinderGeometry args={[radius, radius, width, 48]} />
-        <RealisticMetal color={focused ? '#38bdf8' : '#78716c'} roughness={0.3} />
+        <cylinderGeometry args={[radius, radius, width, 64]} />
+        <RealisticMetal color={focused ? '#38bdf8' : '#78716c'} roughness={0.28} />
+      </mesh>
+      {/* Bevelled rim where the teeth meet the gear body, for a machined look */}
+      <mesh position={[0, width / 2 - 0.015, 0]}>
+        <cylinderGeometry args={[radius + 0.02, radius, 0.03, 64]} />
+        <RealisticMetal color={focused ? '#38bdf8' : '#78716c'} roughness={0.28} />
+      </mesh>
+      <mesh position={[0, -(width / 2 - 0.015), 0]}>
+        <cylinderGeometry args={[radius, radius + 0.02, 0.03, 64]} />
+        <RealisticMetal color={focused ? '#38bdf8' : '#78716c'} roughness={0.28} />
       </mesh>
       <mesh>
         <cylinderGeometry args={[0.3, 0.3, width + 0.02, 32]} />
         <meshStandardMaterial color="#020617" />
       </mesh>
       {angles.map((a, i) => (
-        <mesh key={i} position={[Math.cos(a) * (radius + 0.08), 0, Math.sin(a) * (radius + 0.08)]} rotation={[0, -a, 0]} castShadow>
-          <boxGeometry args={[0.12, width, 0.16]} />
-          <RealisticMetal color={focused && highlight === 'surface' ? '#facc15' : focused ? '#38bdf8' : '#78716c'} roughness={0.3} />
-        </mesh>
+        <group key={i} position={[Math.cos(a) * radius, 0, Math.sin(a) * radius]} rotation={[0, -a, 0]}>
+          {/* Tapered, two-tier tooth: wider root, narrower tip — closer to an involute profile than a plain box */}
+          <mesh position={[0.1, 0, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.1, width, 0.17]} />
+            <RealisticMetal color={toothColor} roughness={0.28} />
+          </mesh>
+          <mesh position={[0.17, 0, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.07, width, 0.11]} />
+            <RealisticMetal color={toothColor} roughness={0.28} />
+          </mesh>
+        </group>
       ))}
       {highlight === 'profile' && (
         <Line
@@ -1506,11 +1534,26 @@ function TimingGearPart({ focused, highlight }: { focused: boolean; highlight: '
 function MainJournalPart({ focused, highlight }: { focused: boolean; highlight: 'axis' | 'envelope' | 'ring' | 'band' | null }) {
   const length = 1.3;
   const radius = 0.42;
+  const color = focused ? '#38bdf8' : '#c7cdd6';
   return (
     <group>
       <mesh castShadow receiveShadow>
-        <cylinderGeometry args={[radius, radius, length, 32]} />
-        <RealisticMetal color={focused ? '#38bdf8' : '#c7cdd6'} roughness={0.12} metalness={0.95} />
+        <cylinderGeometry args={[radius, radius, length, 48]} />
+        <RealisticMetal color={color} roughness={0.1} metalness={0.96} />
+      </mesh>
+      {/* Generous fillet collars at each end, like a forged/ground journal transition */}
+      <mesh position={[0, length / 2 - 0.015, 0]} castShadow>
+        <cylinderGeometry args={[radius + 0.04, radius, 0.05, 48]} />
+        <RealisticMetal color={color} roughness={0.2} metalness={0.9} />
+      </mesh>
+      <mesh position={[0, -(length / 2 - 0.015), 0]} castShadow>
+        <cylinderGeometry args={[radius, radius + 0.04, 0.05, 48]} />
+        <RealisticMetal color={color} roughness={0.2} metalness={0.9} />
+      </mesh>
+      {/* Fine oil-groove ring, typical of a ground bearing journal */}
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[radius + 0.002, 0.012, 8, 48]} />
+        <meshStandardMaterial color="#64748b" roughness={0.4} metalness={0.7} />
       </mesh>
       {highlight === 'axis' && (
         <>
@@ -1552,16 +1595,21 @@ function CrankWebPart({ focused, highlight }: { focused: boolean; highlight: 'pa
   return (
     <group>
       <mesh castShadow receiveShadow position={[0.45, 0, 0]}>
-        <boxGeometry args={[0.9, 1.0, 0.34]} />
-        <RealisticMetal color={color} roughness={0.32} />
+        <boxGeometry args={[0.9, 0.92, 0.34]} />
+        <RealisticMetal color={color} roughness={0.3} />
       </mesh>
       <mesh castShadow receiveShadow position={[0, 0, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.5, 0.5, 0.34, 32]} />
-        <RealisticMetal color={color} roughness={0.32} />
+        <cylinderGeometry args={[0.5, 0.5, 0.34, 48]} />
+        <RealisticMetal color={color} roughness={0.3} />
       </mesh>
       <mesh castShadow receiveShadow position={[0.9, 0, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.5, 0.5, 0.34, 32]} />
-        <RealisticMetal color={color} roughness={0.32} />
+        <cylinderGeometry args={[0.5, 0.5, 0.34, 48]} />
+        <RealisticMetal color={color} roughness={0.3} />
+      </mesh>
+      {/* Thin rim bead tracing the web's outer edge, suggesting a machined/cast fillet */}
+      <mesh position={[0, 0, 0.175]}>
+        <torusGeometry args={[0.5, 0.012, 8, 32]} />
+        <meshStandardMaterial color="#8b95a1" roughness={0.4} metalness={0.8} />
       </mesh>
       {highlight === 'parallel' && (
         <>
@@ -1587,8 +1635,13 @@ function CounterweightPart({ focused, highlight }: { focused: boolean; highlight
   return (
     <group position={[-0.55, 0, 0]}>
       <mesh castShadow receiveShadow rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.62, 0.62, 0.34, 32, 1, false, Math.PI * 0.72, Math.PI * 0.56]} />
-        <RealisticMetal color={color} roughness={0.35} />
+        <cylinderGeometry args={[0.68, 0.68, 0.34, 48, 1, false, Math.PI * 0.7, Math.PI * 0.6]} />
+        <RealisticMetal color={color} roughness={0.33} />
+      </mesh>
+      {/* Rounded outer rim bead along the heavy mass's curved edge */}
+      <mesh rotation={[Math.PI / 2, 0, Math.PI * 0.7]}>
+        <torusGeometry args={[0.68, 0.02, 8, 24, Math.PI * 0.6]} />
+        <meshStandardMaterial color="#6b7684" roughness={0.4} metalness={0.8} />
       </mesh>
       {highlight === 'symmetry' && (
         <>
@@ -1611,8 +1664,21 @@ function CrankpinPart({ focused, highlight }: { focused: boolean; highlight: 'co
   return (
     <group>
       <mesh castShadow receiveShadow>
-        <cylinderGeometry args={[radius, radius, length, 32]} />
-        <RealisticMetal color={color} roughness={0.12} metalness={0.95} />
+        <cylinderGeometry args={[radius, radius, length, 48]} />
+        <RealisticMetal color={color} roughness={0.1} metalness={0.96} />
+      </mesh>
+      {/* Fillet collars + a drilled oil-feed hole at one end, as on a real crankpin */}
+      <mesh position={[0, length / 2 - 0.012, 0]}>
+        <cylinderGeometry args={[radius + 0.03, radius, 0.04, 48]} />
+        <RealisticMetal color={color} roughness={0.2} metalness={0.9} />
+      </mesh>
+      <mesh position={[0, -(length / 2 - 0.012), 0]}>
+        <cylinderGeometry args={[radius, radius + 0.03, 0.04, 48]} />
+        <RealisticMetal color={color} roughness={0.2} metalness={0.9} />
+      </mesh>
+      <mesh position={[0, length / 2 + 0.01, 0]}>
+        <cylinderGeometry args={[0.06, 0.06, 0.03, 16]} />
+        <meshStandardMaterial color="#020617" />
       </mesh>
       {highlight === 'concentric' && (
         <>
@@ -1632,14 +1698,24 @@ function CrankpinPart({ focused, highlight }: { focused: boolean; highlight: 'co
 
 function FlywheelFlangePart({ focused, highlight }: { focused: boolean; highlight: 'perp' | null }) {
   const holeAngles = useMemo(() => Array.from({ length: 8 }, (_, i) => (i / 8) * Math.PI * 2), []);
+  const color = focused ? '#38bdf8' : '#525a66';
   return (
     <group>
       <mesh castShadow receiveShadow>
-        <cylinderGeometry args={[1.3, 1.34, 0.32, 48]} />
-        <RealisticMetal color={focused ? '#38bdf8' : '#525a66'} roughness={0.38} />
+        <cylinderGeometry args={[1.3, 1.34, 0.32, 64]} />
+        <RealisticMetal color={color} roughness={0.36} />
+      </mesh>
+      {/* Chamfered top edge + a raised pilot register for the flywheel to seat on */}
+      <mesh position={[0, 0.18, 0]}>
+        <cylinderGeometry args={[1.18, 1.3, 0.04, 64]} />
+        <RealisticMetal color={color} roughness={0.36} />
+      </mesh>
+      <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.72, 0.76, 0.2, 48]} />
+        <RealisticMetal color={color} roughness={0.3} />
       </mesh>
       <mesh>
-        <cylinderGeometry args={[0.5, 0.5, 0.36, 32]} />
+        <cylinderGeometry args={[0.5, 0.5, 0.5, 32]} />
         <meshStandardMaterial color="#020617" />
       </mesh>
       {holeAngles.map((a, i) => (
@@ -1671,6 +1747,30 @@ function OilPassagePart() {
       <cylinderGeometry args={[0.055, 0.055, 1.3, 16]} />
       <meshStandardMaterial color="#0b0f16" roughness={0.6} metalness={0.4} />
     </mesh>
+  );
+}
+
+// ── Purely cosmetic filler pieces (not tied to any GD&T symbol) that close the
+// gaps between the interactive parts above, so the shaft reads as one forged,
+// continuous crankshaft instead of a row of separate components — and add a
+// second crank throw so the model shows a genuine multi-throw crankshaft, as
+// in the reference photo, rather than just one.
+function ShaftCollar({ y, length, radius = 0.4 }: { y: number; length: number; radius?: number }) {
+  if (length <= 0) return null;
+  return (
+    <mesh position={[0, y, 0]} castShadow receiveShadow>
+      <cylinderGeometry args={[radius, radius, length, 40]} />
+      <RealisticMetal color="#aab1ba" roughness={0.16} metalness={0.94} />
+    </mesh>
+  );
+}
+
+function SecondThrow() {
+  return (
+    <group position={[0, -1.05, 0]} rotation={[0, Math.PI, 0]}>
+      <CrankWebPart focused={false} highlight={null} />
+      <CounterweightPart focused={false} highlight={null} />
+    </group>
   );
 }
 
@@ -1767,14 +1867,26 @@ function GdtAssemblyViewer({ selectedId }: { selectedId: string }) {
         <div className="text-[9px] font-mono text-slate-300 bg-slate-900/70 px-2 py-0.5 rounded-lg border border-slate-700 mt-1 max-w-[220px]">{mapping?.feature}</div>
       </div>
       <Canvas camera={{ position: OVERVIEW_CAMERA.pos, fov: 42 }} shadows gl={{ antialias: true }}>
-        <ambientLight intensity={0.35} />
-        <directionalLight position={[6, 10, 6]} intensity={1.5} castShadow shadow-mapSize={[2048, 2048]} />
-        <pointLight position={[-6, 4, -4]} intensity={0.4} color="#2563EB" />
+        <ambientLight intensity={0.28} />
+        <directionalLight position={[6, 10, 6]} intensity={2.0} castShadow shadow-mapSize={[2048, 2048]} />
+        <directionalLight position={[-5, 3, -6]} intensity={0.5} color="#bfdbfe" />
+        <pointLight position={[-6, 4, -4]} intensity={0.45} color="#2563EB" />
+        <pointLight position={[5, -2, 5]} intensity={0.3} color="#f8fafc" />
         <Suspense fallback={null}>
-          <Environment preset="warehouse" />
+          <Environment preset="studio" />
           {ALL_PART_IDS.map((id) => <AssemblyPart key={id} id={id} selectedId={selectedId} viewMode={viewMode} />)}
+          {viewMode !== 'isolated' && (
+            <>
+              {/* Continuity collars closing the gaps between interactive parts */}
+              <ShaftCollar y={5.4} length={1.1} radius={0.5} />
+              <ShaftCollar y={4.0} length={0.6} radius={0.56} />
+              <ShaftCollar y={-1.5} length={0.55} radius={0.4} />
+              <ShaftCollar y={-3.0} length={0.65} radius={0.5} />
+              <SecondThrow />
+            </>
+          )}
         </Suspense>
-        <ContactShadows position={[0, -4.2, 0]} opacity={0.45} scale={20} blur={2.4} far={3} color="#000000" />
+        <ContactShadows position={[0, -4.2, 0]} opacity={0.5} scale={20} blur={2.2} far={3} color="#000000" />
         <AssemblyCameraRig selectedId={selectedId} viewMode={viewMode} autoRotate={autoRotate} />
         <gridHelper args={[16, 24, '#1e293b', '#0f172a']} position={[0, -4.2, 0]} />
       </Canvas>
