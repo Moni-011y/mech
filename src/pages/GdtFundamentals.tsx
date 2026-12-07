@@ -1403,6 +1403,19 @@ const PART_LABELS: Record<PartId, string> = {
   rodCap: 'Rod Cap',
 };
 
+// How far above each part's own local origin its surface actually sits, so the floating name
+// label + leader line anchor to the real geometry instead of a one-size-fits-all offset that put
+// the pointer in empty space for small parts (Small End, Wrist Pin) and inside large ones.
+const LABEL_ANCHOR: Record<PartId, number> = {
+  piston: 1.0,
+  wristPin: 0.42,
+  smallEnd: 0.5,
+  rodShank: 1.3,
+  bigEnd: 0.78,
+  bearingInsert: 0.65,
+  rodCap: 0.72,
+};
+
 const PART_CAMERA: Record<PartId, { pos: [number, number, number]; look: [number, number, number] }> = {
   piston: { pos: [2.2, 3.4, 2.6], look: [0, 3.2, 0] },
   wristPin: { pos: [2.2, 2.3, 2.4], look: [0, 2.15, 0] },
@@ -1815,15 +1828,24 @@ function AssemblyPart({ id, selectedId, viewMode }: { id: PartId; selectedId: st
       break;
   }
 
+  const labelY = LABEL_ANCHOR[id];
   return (
     <group position={pos} scale={scale}>
       {content}
       {isTarget && viewMode !== 'isolated' && (
-        <Html position={[0, 1.1, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
-          <div className="px-2 py-1 rounded-md bg-slate-900/90 border border-amber-400/60 text-amber-300 text-[10px] font-mono font-bold whitespace-nowrap">
-            ▲ {PART_LABELS[id]}
-          </div>
-        </Html>
+        <>
+          {/* Leader stem from the part's actual surface up to the floating label, so the pointer visibly connects to the right feature */}
+          <Line points={[[0, labelY * 0.15, 0], [0, labelY - 0.1, 0]]} color="#facc15" lineWidth={1.5} />
+          <mesh position={[0, labelY - 0.1, 0]}>
+            <sphereGeometry args={[0.025, 12, 12]} />
+            <meshBasicMaterial color="#facc15" />
+          </mesh>
+          <Html position={[0, labelY, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
+            <div className="px-2 py-1 rounded-md bg-slate-900/90 border border-amber-400/60 text-amber-300 text-[10px] font-mono font-bold whitespace-nowrap">
+              ▲ {PART_LABELS[id]}
+            </div>
+          </Html>
+        </>
       )}
     </group>
   );
