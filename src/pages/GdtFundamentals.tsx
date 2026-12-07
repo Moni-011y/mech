@@ -1552,18 +1552,28 @@ function SmallEndPart({ focused, highlight }: { focused: boolean; highlight: 'pe
       </mesh>
       {highlight === 'perp' && (
         <>
-          <Line points={[[0, -0.9, 0], [0, 0.9, 0]]} color="#f59e0b" lineWidth={2} dashed dashScale={8} />
-          <mesh position={[0, -0.3, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[1.6, 1.6]} />
-            <meshStandardMaterial color="#64748b" transparent opacity={0.3} side={THREE.DoubleSide} />
+          {/* Bore axis — the feature being controlled */}
+          <Line points={[[0, -1.1, 0], [0, 1.1, 0]]} color="#f59e0b" lineWidth={2.5} dashed dashScale={8} />
+          {/* Datum plane — piston-pin boss face (Datum A), drawn large + gridded so it reads as a reference surface */}
+          <mesh position={[0, -0.55, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[2.4, 2.4]} />
+            <meshStandardMaterial color="#1d4ed8" transparent opacity={0.22} side={THREE.DoubleSide} />
           </mesh>
-          <mesh position={[0.4, 0.25, 0]}>
-            <torusGeometry args={[0.28, 0.01, 8, 32, Math.PI / 2]} />
-            <meshBasicMaterial color="#facc15" />
+          <Line
+            points={[[-1.2, -0.55, -1.2], [1.2, -0.55, -1.2], [1.2, -0.55, 1.2], [-1.2, -0.55, 1.2], [-1.2, -0.55, -1.2]]}
+            color="#60a5fa"
+            lineWidth={1.5}
+          />
+          {/* 90° right-angle indicator at the axis/datum intersection — the universal perpendicularity cue */}
+          <Line points={[[0, -0.25, 0.42], [0.42, -0.25, 0.42], [0.42, 0.03, 0.42]]} color="#facc15" lineWidth={3} />
+          {/* Cylindrical tolerance zone the bore axis must stay within */}
+          <mesh>
+            <cylinderGeometry args={[0.16, 0.16, 1.5, 24]} />
+            <meshStandardMaterial color="#22d3ee" transparent opacity={0.16} />
           </mesh>
           <mesh>
-            <cylinderGeometry args={[0.06, 0.06, 0.9, 20]} />
-            <meshStandardMaterial color="#22d3ee" transparent opacity={0.28} wireframe />
+            <cylinderGeometry args={[0.16, 0.16, 1.5, 24]} />
+            <meshStandardMaterial color="#22d3ee" transparent opacity={0.55} wireframe />
           </mesh>
         </>
       )}
@@ -1603,12 +1613,36 @@ function RodShankPart({ focused, highlight }: { focused: boolean; highlight: 'ax
         </>
       )}
       {highlight === 'profile' && (() => {
-        const nominal: [number, number, number][] = [[-0.23, 0.3, 0], [-0.08, 0.3, 0], [-0.08, -0.3, 0], [-0.23, -0.3, 0]];
-        const offset = 0.03;
-        const outer = nominal.map(([x, y, z]) => [x - offset, y, z] as [number, number, number]);
-        const inner = nominal.map(([x, y, z]) => [x + offset, y, z] as [number, number, number]);
+        // Full I-beam cross-section, held up as a flat card facing the camera (normal along +Z) and
+        // offset to the side of the rod, so the 2D "profile of a line" check reads clearly instead of
+        // being hidden inside the solid metal or occluded by the floating name label above the part.
+        const s = 1.2; // scale up from the true cross-section so it's legible at camera distance
+        const offsetX = 0.95;
+        const zDepth = 0.8;
+        const outline: [number, number][] = [
+          [-0.23, 0.25], [0.23, 0.25], [0.23, 0.19], [0.08, 0.19],
+          [0.08, -0.19], [0.23, -0.19], [0.23, -0.25], [-0.23, -0.25],
+          [-0.23, -0.19], [-0.08, -0.19], [-0.08, 0.19], [-0.23, 0.19],
+        ];
+        const toPts = (scaleOffset: number) =>
+          outline.map(([x, y]) => {
+            const sx = x * s + offsetX;
+            const sy = y * s;
+            const nx = sx + Math.sign(x) * scaleOffset;
+            const ny = sy === 0 ? 0 : sy + Math.sign(y) * scaleOffset;
+            return [nx, ny, zDepth] as [number, number, number];
+          });
+        const nominal = toPts(0);
+        const outer = toPts(0.06);
+        const inner = toPts(-0.06);
         return (
           <>
+            {/* Leader from the rod's actual edge over to the floating cross-section card */}
+            <Line points={[[0.23, 0.19, 0.22], [offsetX - 0.23 * s, 0.19 * s, zDepth]]} color="#64748b" lineWidth={1} dashed dashScale={3} />
+            <mesh position={[offsetX, 0, zDepth]}>
+              <planeGeometry args={[0.6 * s, 0.6 * s]} />
+              <meshBasicMaterial color="#0b1220" transparent opacity={0.55} side={THREE.DoubleSide} />
+            </mesh>
             <Line points={[...nominal, nominal[0]]} color="#facc15" lineWidth={3} />
             <Line points={[...outer, outer[0]]} color="#22d3ee" lineWidth={1.5} dashed dashScale={4} />
             <Line points={[...inner, inner[0]]} color="#22d3ee" lineWidth={1.5} dashed dashScale={4} />
