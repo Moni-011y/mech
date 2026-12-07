@@ -1988,7 +1988,7 @@ function FcfBuilder() {
                   style={active ? { boxShadow: `0 0 0 1px ${meta.color}55 inset` } : undefined}
                 >
                   <GdtSymbolSvg name={c.svgName} size={18} color={active ? meta.color : 'currentColor'} />
-                  <span className="text-[8px] font-mono text-text-secondary leading-none text-center">{c.name.split(' ')[0]}</span>
+                  <span className="text-[7px] font-mono text-text-secondary leading-tight text-center">{c.name.split(' / ')[0]}</span>
                 </button>
               );
             })}
