@@ -1435,7 +1435,7 @@ const CRANKSHAFT_SYMMETRY_CAMERA: { pos: [number, number, number]; look: [number
 // Perpendicularity gets a dedicated crankshaft example (Main Bearing Journal axis = Datum A, Flywheel
 // Flange mounting face = controlled feature) instead of the piston/rod assembly, since perpendicularity
 // is classically taught as a face-to-axis relationship and reads far more clearly on a crankshaft.
-function CrankshaftPerpModel({ viewMode }: { viewMode: 'overview' | 'focused' | 'isolated' }) {
+function CrankshaftPerpModel({ viewMode, tolCellText }: { viewMode: 'overview' | 'focused' | 'isolated'; tolCellText: string }) {
   // All shaft-axial placement uses the local Y coordinate (a cylinderGeometry's natural length
   // axis), exactly like the piston/rod parts, so there's one shared rotation for the whole group.
   const journalLength = 1.6;
@@ -1476,6 +1476,9 @@ function CrankshaftPerpModel({ viewMode }: { viewMode: 'overview' | 'focused' | 
       <Html position={[flangeRadius * 0.55, flangeY * 0.55, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
         <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-yellow-400/60 text-yellow-300 text-[9px] font-mono font-bold">90°</div>
       </Html>
+      <Html position={[0, flangeY + flangeThickness / 2 + 0.3, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
+        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-amber-400/60 text-amber-300 text-[9px] font-mono font-bold whitespace-nowrap">⊥ {tolCellText}</div>
+      </Html>
       {/* Tolerance zone — two parallel planes 0.05 mm apart, perpendicular to Datum A, sandwiching the flange face */}
       <mesh position={[0, flangeY + flangeThickness / 2 + 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[flangeRadius * 2.3, flangeRadius * 2.3]} />
@@ -1507,7 +1510,7 @@ function CrankshaftPerpModel({ viewMode }: { viewMode: 'overview' | 'focused' | 
 // Profile of a Line gets its own crankshaft example (crank web nominal curved profile vs. its ±0.05 mm
 // tolerance band) instead of the piston/rod assembly, since profile-of-a-line is classically taught on a
 // curved 2D cross-section like a crank web cheek, not a straight cross-section like the rod's I-beam.
-function CrankshaftProfileModel({ viewMode }: { viewMode: 'overview' | 'focused' | 'isolated' }) {
+function CrankshaftProfileModel({ viewMode, tolCellText }: { viewMode: 'overview' | 'focused' | 'isolated'; tolCellText: string }) {
   const journalLength = 1.6;
   const journalRadius = 0.42;
   const webY = journalLength / 2 + 0.33;
@@ -1567,7 +1570,7 @@ function CrankshaftProfileModel({ viewMode }: { viewMode: 'overview' | 'focused'
         <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-yellow-400/60 text-yellow-300 text-[9px] font-mono font-bold whitespace-nowrap">⌒ Nominal Profile</div>
       </Html>
       <Html position={[cardBaseX - 0.15, cardBaseY, zDepth]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
-        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-cyan-400/60 text-cyan-300 text-[9px] font-mono font-bold whitespace-nowrap">Tolerance ±0.05</div>
+        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-cyan-400/60 text-cyan-300 text-[9px] font-mono font-bold whitespace-nowrap">⌒ {tolCellText}</div>
       </Html>
 
       {viewMode !== 'isolated' && (
@@ -1591,7 +1594,7 @@ function CrankshaftProfileModel({ viewMode }: { viewMode: 'overview' | 'focused'
 // Parallelism gets its own crankshaft example too (crank pin axis parallel to the Main Bearing Journal
 // axis, Datum A) instead of the piston/rod assembly — the classic parallelism check on a crankshaft,
 // since the crank pin's throw must stay parallel to the main journals for the stroke to run true.
-function CrankshaftParallelModel({ viewMode }: { viewMode: 'overview' | 'focused' | 'isolated' }) {
+function CrankshaftParallelModel({ viewMode, tolCellText }: { viewMode: 'overview' | 'focused' | 'isolated'; tolCellText: string }) {
   const journalLength = 1.6;
   const journalRadius = 0.42;
   const webY = journalLength / 2 + 0.33;
@@ -1637,7 +1640,7 @@ function CrankshaftParallelModel({ viewMode }: { viewMode: 'overview' | 'focused
 
       {/* ∥ tag between the two dashed axes, showing the parallel relationship */}
       <Html position={[pinOffset / 2, journalLength / 2 + 0.55, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
-        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-yellow-400/60 text-yellow-300 text-[9px] font-mono font-bold whitespace-nowrap">∥ 0.02</div>
+        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-yellow-400/60 text-yellow-300 text-[9px] font-mono font-bold whitespace-nowrap">∥ {tolCellText}</div>
       </Html>
 
       {viewMode !== 'isolated' && (
@@ -1662,7 +1665,7 @@ function CrankshaftParallelModel({ viewMode }: { viewMode: 'overview' | 'focused
 // whose two side walls must be symmetric about the journal's own center plane (Datum A). This is the
 // textbook symmetry case (equal-and-opposite features about a datum center plane) and reads far more
 // clearly than a generic part, since the datum plane and the two controlled walls are all visible at once.
-function CrankshaftKeywayModel({ viewMode }: { viewMode: 'overview' | 'focused' | 'isolated' }) {
+function CrankshaftKeywayModel({ viewMode, tolCellText }: { viewMode: 'overview' | 'focused' | 'isolated'; tolCellText: string }) {
   const journalLength = 1.6;
   const journalRadius = 0.42;
   const slotWidth = 0.46; // distance between the two slot side walls
@@ -1689,7 +1692,7 @@ function CrankshaftKeywayModel({ viewMode }: { viewMode: 'overview' | 'focused' 
         <meshStandardMaterial color="#0f172a" roughness={0.6} metalness={0.3} />
       </mesh>
       <Html position={[journalRadius + 0.25, slotLength / 2 + 0.15, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
-        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-amber-400/60 text-amber-300 text-[9px] font-mono font-bold whitespace-nowrap">⌯ 0.03</div>
+        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-amber-400/60 text-amber-300 text-[9px] font-mono font-bold whitespace-nowrap">⌯ {tolCellText}</div>
       </Html>
 
       {/* Datum center plane A — slices lengthwise through the journal's axis; the two slot walls must
@@ -2098,7 +2101,7 @@ function StackCollar({ y, length, radius = 0.3 }: { y: number; length: number; r
   );
 }
 
-function AssemblyPart({ id, selectedId, viewMode }: { id: PartId; selectedId: string; viewMode: 'overview' | 'focused' | 'isolated' }) {
+function AssemblyPart({ id, selectedId, viewMode, fcfText }: { id: PartId; selectedId: string; viewMode: 'overview' | 'focused' | 'isolated'; fcfText: string }) {
   const mapping = SYMBOL_PART_MAP[selectedId];
   const isTarget = mapping?.partId === id;
   const hiddenInIsolation = viewMode === 'isolated' && !isTarget;
@@ -2147,7 +2150,7 @@ function AssemblyPart({ id, selectedId, viewMode }: { id: PartId; selectedId: st
           </mesh>
           <Html position={[0, labelY, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
             <div className="px-2 py-1 rounded-md bg-slate-900/90 border border-amber-400/60 text-amber-300 text-[10px] font-mono font-bold whitespace-nowrap">
-              ▲ {PART_LABELS[id]}
+              ▲ {PART_LABELS[id]} · {fcfText}
             </div>
           </Html>
         </>
@@ -2241,16 +2244,16 @@ function GdtAssemblyViewer({ selectedId, tolCellText }: { selectedId: string; to
         <Suspense fallback={null}>
           <Environment preset="studio" />
           {selectedId === 'perpendicularity' ? (
-            <CrankshaftPerpModel viewMode={viewMode} />
+            <CrankshaftPerpModel viewMode={viewMode} tolCellText={tolCellText} />
           ) : selectedId === 'profile-line' ? (
-            <CrankshaftProfileModel viewMode={viewMode} />
+            <CrankshaftProfileModel viewMode={viewMode} tolCellText={tolCellText} />
           ) : selectedId === 'parallelism' ? (
-            <CrankshaftParallelModel viewMode={viewMode} />
+            <CrankshaftParallelModel viewMode={viewMode} tolCellText={tolCellText} />
           ) : selectedId === 'symmetry' ? (
-            <CrankshaftKeywayModel viewMode={viewMode} />
+            <CrankshaftKeywayModel viewMode={viewMode} tolCellText={tolCellText} />
           ) : (
             <>
-              {ALL_PART_IDS.map((id) => <AssemblyPart key={id} id={id} selectedId={selectedId} viewMode={viewMode} />)}
+              {ALL_PART_IDS.map((id) => <AssemblyPart key={id} id={id} selectedId={selectedId} viewMode={viewMode} fcfText={`${card.unicodeChar} ${tolCellText}`} />)}
               {viewMode !== 'isolated' && (
                 <>
                   {/* Continuity collars closing the gaps between interactive parts */}
