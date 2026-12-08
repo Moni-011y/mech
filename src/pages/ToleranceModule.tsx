@@ -425,9 +425,15 @@ export default function ToleranceModule() {
 
       {/* Main layout */}
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row gap-6 flex-1">
-        {/* Sidebar — pinned in place; only the page scrolls */}
-        <aside className="hidden lg:block w-72 shrink-0 lg:self-start">
-          <div className="sticky top-24 max-h-[calc(100vh-6.5rem)] overflow-y-auto rounded-[20px] border border-slate-200 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)] bg-white">
+        {/* Sidebar layout spacer — reserves the column width; the real sidebar below is position:fixed */}
+        <aside className="hidden lg:block w-72 shrink-0" aria-hidden="true" />
+
+        {/* Sidebar — truly fixed to the viewport; never scrolls, only the page content scrolls */}
+        <div
+          className="hidden lg:block fixed top-[8.75rem] w-72 z-20"
+          style={{ left: 'max(2rem, calc((100vw - 80rem) / 2 + 2rem))' }}
+        >
+          <div className="max-h-[calc(100vh-9.75rem)] overflow-y-auto rounded-[20px] border border-slate-200 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)] bg-white">
             {/* Header box */}
             <div className="bg-gradient-to-br from-blue-700 to-blue-600 rounded-t-[20px] px-5 pt-5 pb-5">
               <div className="text-[10px] font-bold text-blue-200 uppercase tracking-[0.18em]">Chapter 09</div>
@@ -499,7 +505,7 @@ export default function ToleranceModule() {
               </button>
             </div>
           </div>
-        </aside>
+        </div>
 
         {/* Mobile tabs */}
         <div className="lg:hidden flex gap-2 overflow-x-auto pb-2 w-full">
