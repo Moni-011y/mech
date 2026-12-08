@@ -145,21 +145,22 @@ export function Chapter9CoreSection() {
       {/* 1. Introduction to Tolerance */}
       <div className="space-y-4">
         <div className="flex items-center justify-center gap-2">
-          <span className="text-violet-600 font-mono text-sm font-bold">SECTION 1</span>
+          <span className="text-cyan-700 font-semibold text-sm uppercase tracking-wider">SECTION 1</span>
           <span className="text-slate-300">|</span>
-          <h3 className="text-lg font-black text-slate-900 tracking-wide font-tech">INTRODUCTION TO TOLERANCE</h3>
+          <h3 className="text-xl font-extrabold text-slate-900 tracking-tight">INTRODUCTION TO TOLERANCE</h3>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-sm">
-          <p className="text-sm text-slate-700 leading-relaxed">
-            <strong className="text-violet-700">Tolerance</strong> is the permissible variation in a dimension, shape, position, or other physical characteristic of a manufactured component. In mechanical engineering, it is impossible to manufacture every component to its exact theoretical dimensions. Therefore, tolerances are specified to define the acceptable limits of variation.
+          <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+            <strong className="text-cyan-700">Tolerance</strong> is the permissible variation in a dimension, shape, position, or other physical characteristic of a manufactured component. In mechanical engineering, it is impossible to manufacture every component to its exact theoretical dimensions. Therefore, tolerances are specified to define the acceptable limits of variation.
           </p>
-          <p className="text-sm text-slate-700 leading-relaxed">
+          <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
             Tolerances ensure that manufactured components fit, function, and operate correctly when assembled with other parts. They play an important role in product design, manufacturing, quality control, inspection, and industrial 3D modelling.
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
             {['Design', 'Manufacturing', 'Quality Control', 'Inspection', '3D Modelling'].map((tag) => (
-              <span key={tag} className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-violet-50 text-violet-700 border border-violet-200">
+              <span key={tag} className="inline-flex items-center gap-2 rounded-full border border-cyan-300/80 bg-white px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-cyan-800 shadow-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-cyan-500" />
                 {tag}
               </span>
             ))}
@@ -197,11 +198,11 @@ export function Chapter9CoreSection() {
       {/* 2. Importance of Tolerance */}
       <div className="space-y-4 text-center">
         <div className="flex items-center justify-center gap-2">
-          <span className="text-violet-600 font-mono text-sm font-bold">SECTION 2</span>
+          <span className="text-cyan-700 font-semibold text-sm uppercase tracking-wider">SECTION 2</span>
           <span className="text-slate-300">|</span>
-          <h3 className="text-lg font-black text-slate-900 tracking-wide font-tech">IMPORTANCE OF TOLERANCE</h3>
+          <h3 className="text-xl font-extrabold text-slate-900 tracking-tight">IMPORTANCE OF TOLERANCE</h3>
         </div>
-        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl mx-auto">
+        <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl mx-auto">
           Tolerance is essential for maintaining product quality, dimensional accuracy, and interchangeability in manufacturing. Key benefits include:
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
