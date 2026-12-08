@@ -502,52 +502,6 @@ export default function ToleranceModule() {
           {activeLesson === 'ch9-core' && (
             <section className="space-y-8">
               <Chapter9CoreSection />
-
-              {/* Key terms grid */}
-              <div className="space-y-3 pt-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-cyan-400 font-mono text-xs font-bold">TERMINOLOGY</span>
-                  <span className="text-text-secondary">|</span>
-                  <h4 className="text-sm font-bold text-text-primary tracking-wide">CORE TOLERANCE VOCABULARY</h4>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {[
-                    { term: 'NOMINAL SIZE', def: 'The ideal theoretical dimension stated on the drawing. Example: Ø50.00 mm.', color: '#14b8a6' },
-                    { term: 'UPPER LIMIT', def: 'The largest permissible value. The feature may not exceed this.', color: '#6366f1' },
-                    { term: 'LOWER LIMIT', def: 'The smallest permissible value. The feature may not be smaller than this.', color: '#f59e0b' },
-                    { term: 'TOLERANCE', def: 'Upper Limit − Lower Limit. The total permissible variation range.', color: '#ec4899' },
-                    { term: 'ACTUAL SIZE', def: 'The measured dimension of the manufactured part.', color: '#22c55e' },
-                    { term: 'DEVIATION', def: 'Difference between actual size and nominal size.', color: '#f97316' },
-                  ].map((item) => (
-                    <div key={item.term} className="bg-surface border border-border rounded-xl p-3.5 hover:border-accent/30 transition">
-                      <div className="text-[10px] font-mono font-bold mb-1 tracking-widest" style={{ color: item.color }}>{item.term}</div>
-                      <p className="text-xs text-text-secondary">{item.def}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Tolerance notation overview */}
-              <div className="bg-surface-elevated border border-border rounded-xl p-5">
-                <h4 className="text-xs font-mono font-bold text-cyan-400 tracking-widest mb-3 uppercase">TOLERANCE NOTATION FORMATS PREVIEW</h4>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-sm">
-                  <div className="bg-surface rounded-lg p-3 border border-border text-center">
-                    <div className="text-text-secondary text-[9px] mb-2">BILATERAL</div>
-                    <div className="text-text-primary text-base font-bold">50.00 ± 0.05 mm</div>
-                    <div className="text-text-secondary text-[9px] mt-1">Range: 49.95 — 50.05</div>
-                  </div>
-                  <div className="bg-surface rounded-lg p-3 border border-border text-center">
-                    <div className="text-text-secondary text-[9px] mb-2">UNILATERAL</div>
-                    <div className="text-text-primary text-base font-bold">50.00 +0.10/−0.00</div>
-                    <div className="text-text-secondary text-[9px] mt-1">Range: 50.00 — 50.10</div>
-                  </div>
-                  <div className="bg-surface rounded-lg p-3 border border-border text-center">
-                    <div className="text-text-secondary text-[9px] mb-2">LIMIT FORMAT</div>
-                    <div className="text-text-primary text-base font-bold">49.95 – 50.05 mm</div>
-                    <div className="text-text-secondary text-[9px] mt-1">Lower: 49.95 / Upper: 50.05</div>
-                  </div>
-                </div>
-              </div>
             </section>
           )}
 

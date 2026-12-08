@@ -64,21 +64,21 @@ function ToleranceFitBearingModel() {
       <group position={[1.5, 0, 0]}>
         <mesh castShadow receiveShadow>
           <boxGeometry args={[0.6, 1.9, 1.5]} />
-          <meshStandardMaterial color="#cbd5e1" metalness={0.55} roughness={0.38} />
+          <meshPhysicalMaterial color="#3b5c82" metalness={0.75} roughness={0.32} clearcoat={0.3} clearcoatRoughness={0.25} />
         </mesh>
         <mesh position={[-0.55, 0, 0]} rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
           <cylinderGeometry args={[0.62, 0.62, 0.5, 48, 1, true]} />
-          <meshStandardMaterial color="#94a3b8" metalness={0.6} roughness={0.32} side={THREE.DoubleSide} />
+          <meshPhysicalMaterial color="#4a6f9c" metalness={0.78} roughness={0.28} clearcoat={0.35} clearcoatRoughness={0.2} side={THREE.DoubleSide} />
         </mesh>
         {/* bore inner wall (visible inside the collar opening) */}
         <mesh position={[-0.75, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.44, 0.44, 0.9, 48, 1, true]} />
-          <meshStandardMaterial color="#334155" metalness={0.3} roughness={0.6} side={THREE.BackSide} />
+          <meshStandardMaterial color="#1e2b3d" metalness={0.4} roughness={0.55} side={THREE.BackSide} />
         </mesh>
         {[[0.65, 0.5], [0.65, -0.5], [-0.65, 0.5], [-0.65, -0.5]].map(([y, z], i) => (
           <mesh key={i} position={[0.31, y, z]} rotation={[Math.PI / 2, 0, 0]} castShadow>
             <cylinderGeometry args={[0.065, 0.065, 0.62, 16]} />
-            <meshStandardMaterial color="#475569" metalness={0.65} roughness={0.3} />
+            <meshStandardMaterial color="#1f2937" metalness={0.7} roughness={0.28} />
           </mesh>
         ))}
       </group>
@@ -87,24 +87,24 @@ function ToleranceFitBearingModel() {
       <group ref={movingRef}>
         <mesh position={[-0.4, 0, 0]} rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
           <cylinderGeometry args={[0.26, 0.26, 3.2, 48]} />
-          <meshStandardMaterial color="#e5e9f0" metalness={0.85} roughness={0.2} />
+          <meshPhysicalMaterial color="#8a8f98" metalness={0.9} roughness={0.22} clearcoat={0.4} clearcoatRoughness={0.15} />
         </mesh>
         <mesh position={[0.9, 0, 0]} rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
           <cylinderGeometry args={[0.34, 0.34, 0.4, 48]} />
-          <meshStandardMaterial color="#b6c0cc" metalness={0.8} roughness={0.22} />
+          <meshPhysicalMaterial color="#6b7280" metalness={0.88} roughness={0.25} clearcoat={0.3} clearcoatRoughness={0.2} />
         </mesh>
         {Array.from({ length: ballCount }).map((_, i) => {
           const a = (i / ballCount) * Math.PI * 2;
           return (
             <mesh key={i} position={[0.9, Math.sin(a) * raceRadius, Math.cos(a) * raceRadius]} castShadow receiveShadow>
               <sphereGeometry args={[ballRadius, 24, 24]} />
-              <meshStandardMaterial color="#e2e8f0" metalness={0.95} roughness={0.08} />
+              <meshPhysicalMaterial color="#dfe3e8" metalness={1} roughness={0.05} clearcoat={0.6} clearcoatRoughness={0.05} />
             </mesh>
           );
         })}
         <mesh position={[0.9, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.6, 0.6, 0.42, 48, 1, true]} />
-          <meshStandardMaterial color="#94a3b8" metalness={0.5} roughness={0.25} transparent opacity={0.4} side={THREE.DoubleSide} />
+          <meshStandardMaterial color="#3f4652" metalness={0.6} roughness={0.3} transparent opacity={0.4} side={THREE.DoubleSide} />
         </mesh>
       </group>
 
@@ -125,30 +125,13 @@ function ToleranceFitBearingModel() {
 // 1. CHAPTER 9 CORE & WHY TOLERANCE MATTERS
 // ═════════════════════════════════════════════════════════════════
 export function Chapter9CoreSection() {
-  const [basicDim, setBasicDim] = useState<number>(50);
-  const [plusTol, setPlusTol] = useState<number>(0.05);
-  const [minusTol, setMinusTol] = useState<number>(0.05);
-
-  const maxLimit = basicDim + plusTol;
-  const minLimit = basicDim - minusTol;
-  const totalTol = maxLimit - minLimit;
-
   return (
     <div className="space-y-8">
-      {/* Chapter Banner */}
-      <div className="bg-gradient-to-br from-white via-white to-blue-50/70 border border-slate-200 rounded-2xl p-6 sm:p-8 relative overflow-hidden shadow-sm">
-        <div className="relative z-10 space-y-3">
-          <div className="flex items-center gap-2.5">
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-blue-50 text-blue-700 border border-blue-200">
-              BOOK REFERENCE: CHAPTER 09
-            </span>
-            <span className="text-slate-300 text-xs">•</span>
-            <span className="text-slate-500 text-xs font-mono">Mechanical Industrial Engineering</span>
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-tech">
-            CHAPTER 9 — <span className="text-blue-600">TOLERANCE ENGINEERING</span>
-          </h2>
-        </div>
+      {/* Centered page heading */}
+      <div className="text-center">
+        <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight font-tech">
+          Tolerance
+        </h2>
       </div>
 
       {/* 1. Introduction to Tolerance */}
@@ -223,180 +206,6 @@ export function Chapter9CoreSection() {
               <p className="text-xs text-slate-600 leading-relaxed">{c.desc}</p>
             </div>
           ))}
-        </div>
-      </div>
-
-      {/* 3. Why Tolerance Matters */}
-      <div className="space-y-4">
-        <div className="flex items-center gap-2">
-          <span className="text-blue-600 font-mono text-sm font-bold">SECTION 3</span>
-          <span className="text-slate-300">|</span>
-          <h3 className="text-lg font-black text-slate-900 tracking-wide font-tech">WHY TOLERANCE MATTERS</h3>
-        </div>
-
-        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-          Without tolerance, manufacturing perfection is impossible. Attempting zero variation causes immediate assembly and cost failure:
-        </p>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="glow-card glow-card-red bg-white border border-red-200 hover:border-red-300 transition rounded-2xl p-5 space-y-2 shadow-sm">
-            <div className="w-10 h-10 rounded-lg bg-red-50 border border-red-200 flex items-center justify-center text-xl text-red-600 mb-2">
-              🧩
-            </div>
-            <div className="text-xs font-mono font-bold text-red-700 uppercase tracking-wider">
-              1. Parts May Not Fit
-            </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Variations in tooling, thermal expansion, or machine vibration will cause mating shafts to be oversized or holes to be undersized, preventing assembly completely.
-            </p>
-          </div>
-
-          <div className="glow-card glow-card-amber bg-white border border-amber-200 hover:border-amber-300 transition rounded-2xl p-5 space-y-2 shadow-sm">
-            <div className="w-10 h-10 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-xl text-amber-600 mb-2">
-              ⚠️
-            </div>
-            <div className="text-xs font-mono font-bold text-amber-700 uppercase tracking-wider">
-              2. Assemblies May Fail
-            </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Improper fit leads to excessive play (causing vibration, rattling, and fatigue) or excessive binding (causing seizure, overheating, and mechanical failure in service).
-            </p>
-          </div>
-
-          <div className="glow-card glow-card-emerald bg-white border border-emerald-200 hover:border-emerald-300 transition rounded-2xl p-5 space-y-2 shadow-sm">
-            <div className="w-10 h-10 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-xl text-emerald-600 mb-2">
-              📈
-            </div>
-            <div className="text-xs font-mono font-bold text-emerald-700 uppercase tracking-wider">
-              3. Manufacturing Cost Increases
-            </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Ultra-tight or unspecified tolerances require specialized grinding, lapping, cleanrooms, and high scrap rates. Realistic tolerances optimize manufacturing economy.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Fundamental Formula & Book Example */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-6 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-          <div>
-            <span className="text-[10px] font-mono text-blue-600 font-bold uppercase tracking-widest">
-              FUNDAMENTAL MATHEMATICAL RELATIONSHIP
-            </span>
-            <h4 className="text-lg font-black text-slate-900 mt-1 font-tech">
-              Tolerance = Maximum Limit − Minimum Limit
-            </h4>
-          </div>
-          <div className="px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 font-mono text-xs font-bold">
-            T = Upper Limit − Lower Limit
-          </div>
-        </div>
-
-        {/* Book Example Card */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div className="lg:col-span-6 bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-blue-700 font-bold uppercase tracking-wider">
-                📖 BOOK WORKED EXAMPLE
-              </span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
-                Chapter 9 Example
-              </span>
-            </div>
-
-            <div className="p-3.5 rounded-lg bg-white border border-blue-200 font-mono text-center">
-              <div className="text-slate-500 text-[11px] mb-1">SPECIFIED DRAWING DIMENSION</div>
-              <div className="text-2xl font-black text-blue-600 tracking-wider">50 ± 0.05 mm</div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 text-xs font-mono">
-              <div className="bg-white rounded-lg p-3 border border-slate-200">
-                <div className="text-slate-500 text-[10px] mb-1">MAXIMUM SIZE</div>
-                <div className="text-sm font-bold text-slate-900">50 + 0.05 = <span className="text-blue-600">50.05 mm</span></div>
-              </div>
-              <div className="bg-white rounded-lg p-3 border border-slate-200">
-                <div className="text-slate-500 text-[10px] mb-1">MINIMUM SIZE</div>
-                <div className="text-sm font-bold text-slate-900">50 − 0.05 = <span className="text-blue-600">49.95 mm</span></div>
-              </div>
-            </div>
-
-            <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-between font-mono text-xs">
-              <span className="text-slate-600">Tolerance Calculation:</span>
-              <span className="font-bold text-slate-900">50.05 − 49.95 = <span className="text-blue-700 underline font-black">0.10 mm</span></span>
-            </div>
-          </div>
-
-          {/* Interactive Sandbox Calculator */}
-          <div className="lg:col-span-6 bg-surface border border-border rounded-xl p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-accent font-bold uppercase tracking-wider">
-                ⚡ INTERACTIVE TOLERANCE CALCULATOR
-              </span>
-              <span className="text-[10px] font-mono text-text-secondary">Try custom values</span>
-            </div>
-
-            <div className="grid grid-cols-3 gap-3">
-              <div>
-                <label className="block text-[10px] font-mono text-text-secondary mb-1">BASIC SIZE (mm)</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  value={basicDim}
-                  onChange={(e) => setBasicDim(parseFloat(e.target.value) || 0)}
-                  className="w-full bg-surface-elevated border border-border rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-cyan-300 focus:outline-none focus:border-cyan-400"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-mono text-text-secondary mb-1">+ TOL (+mm)</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={plusTol}
-                  onChange={(e) => setPlusTol(Math.abs(parseFloat(e.target.value) || 0))}
-                  className="w-full bg-surface-elevated border border-border rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-emerald-400 focus:outline-none focus:border-emerald-400"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-mono text-text-secondary mb-1">− TOL (−mm)</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={minusTol}
-                  onChange={(e) => setMinusTol(Math.abs(parseFloat(e.target.value) || 0))}
-                  className="w-full bg-surface-elevated border border-border rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-amber-400 focus:outline-none focus:border-amber-400"
-                />
-              </div>
-            </div>
-
-            {/* Visual Tolerance Bar */}
-            <div className="space-y-1.5 pt-2">
-              <div className="flex justify-between text-[10px] font-mono text-text-secondary">
-                <span>Lower Limit: {minLimit.toFixed(3)} mm</span>
-                <span className="text-cyan-400 font-bold">Nominal: {basicDim.toFixed(3)} mm</span>
-                <span>Upper Limit: {maxLimit.toFixed(3)} mm</span>
-              </div>
-              <div className="h-4 bg-surface-elevated rounded-full overflow-hidden border border-border relative">
-                <div className="absolute inset-y-0 bg-gradient-to-r from-amber-500/40 via-cyan-500/50 to-emerald-500/40 w-full" />
-                <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0.5 bg-cyan-400 z-10" />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 text-center text-xs font-mono pt-1">
-              <div className="bg-surface-elevated p-2 rounded border border-border">
-                <div className="text-[9px] text-text-secondary">MIN LIMIT</div>
-                <div className="text-xs font-bold text-amber-300">{minLimit.toFixed(3)} mm</div>
-              </div>
-              <div className="bg-surface-elevated p-2 rounded border border-border">
-                <div className="text-[9px] text-text-secondary">MAX LIMIT</div>
-                <div className="text-xs font-bold text-emerald-300">{maxLimit.toFixed(3)} mm</div>
-              </div>
-              <div className="bg-cyan-500/10 p-2 rounded border border-cyan-500/30">
-                <div className="text-[9px] text-cyan-300 font-bold">TOTAL TOL</div>
-                <div className="text-xs font-black text-cyan-400">{totalTol.toFixed(3)} mm</div>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </div>
