@@ -1594,8 +1594,8 @@ function CrankshaftParallelModel({ viewMode }: { viewMode: 'overview' | 'focused
   const journalLength = 1.6;
   const journalRadius = 0.42;
   const webY = journalLength / 2 + 0.33;
-  const pinRadius = 0.3;
-  const pinLength = 1.0;
+  const pinRadius = journalRadius;
+  const pinLength = journalLength;
   const pinY = webY + 0.33 + pinLength / 2 + 0.05; // further along the shaft, past the crank web
   const pinOffset = 0.95; // local X — how far the pin's axis sits from the main journal's axis
 
