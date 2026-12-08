@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, Suspense } from 'react';
+import { useState, useRef, useCallback, useLayoutEffect, useEffect, Suspense } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Text } from '@react-three/drei';
 import * as THREE from 'three';
@@ -389,6 +389,29 @@ const LESSON_GROUPS = [
 
 export default function ToleranceModule() {
   const [activeLesson, setActiveLesson] = useState('ch9-core');
+  const [navHeight, setNavHeight] = useState(0);
+
+  useLayoutEffect(() => {
+    const el = document.querySelector('header');
+    if (!el) return;
+    const update = () => setNavHeight(el.getBoundingClientRect().height);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const footerRef = useRef<HTMLDivElement>(null);
+  const [footerVisible, setFooterVisible] = useState(false);
+
+  useEffect(() => {
+    const el = footerRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => setFooterVisible(entry.isIntersecting), { threshold: 0 });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const [visitedLessons, setVisitedLessons] = useState<Set<string>>(() => new Set(['ch9-core']));
 
   const selectLesson = useCallback((id: string) => {
@@ -424,8 +447,16 @@ export default function ToleranceModule() {
       <Navbar />
 
       {/* Sidebar — truly fixed flush to the left edge of the viewport; never scrolls, only the page content scrolls */}
-      <div className="hidden lg:block fixed top-[8.75rem] left-0 w-72 z-20">
-        <div className="max-h-[calc(100vh-9.75rem)] overflow-y-auto rounded-r-[20px] border border-l-0 border-slate-200 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)] bg-white">
+      <div
+        className={`hidden lg:block fixed left-0 w-72 z-20 transition-opacity duration-300 ${
+          footerVisible ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        }`}
+        style={{ top: navHeight }}
+      >
+        <div
+          className="overflow-y-auto rounded-r-[20px] border border-l-0 border-slate-200 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)] bg-white"
+          style={{ maxHeight: `calc(100vh - ${navHeight}px)` }}
+        >
             {/* Header box */}
             <div className="bg-gradient-to-br from-blue-700 to-blue-600 rounded-t-[20px] px-5 pt-5 pb-5">
               <div className="text-[10px] font-bold text-blue-200 uppercase tracking-[0.18em]">Chapter 09</div>
@@ -747,7 +778,9 @@ export default function ToleranceModule() {
       </div>
       </div>
 
-      <Footer />
+      <div ref={footerRef}>
+        <Footer />
+      </div>
     </div>
   );
 }
