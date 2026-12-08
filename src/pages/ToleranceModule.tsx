@@ -409,7 +409,7 @@ export default function ToleranceModule() {
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row gap-6 flex-1">
         {/* Sidebar */}
         <aside className="hidden lg:block w-60 shrink-0">
-          <div className="sticky top-28 space-y-1.5 bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
+          <div className="sticky top-28 h-[calc(100vh-7rem)] overflow-y-auto space-y-1.5 bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
             <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2 px-2 flex items-center justify-between">
               <span>Chapter 9 Modules</span>
               <span className="text-blue-600 font-mono font-bold">{LESSONS.length}</span>
