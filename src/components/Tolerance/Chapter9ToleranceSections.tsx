@@ -183,7 +183,7 @@ export function Chapter9CoreSection() {
                 <ToleranceFitBearingModel />
                 <ContactShadows position={[0, -1.15, 0]} opacity={0.35} blur={2.2} far={3} scale={9} />
               </Suspense>
-              <OrbitControls enablePan={false} minPolarAngle={Math.PI / 3} maxPolarAngle={Math.PI / 1.9} />
+              <OrbitControls enablePan={false} enableZoom={false} minPolarAngle={Math.PI / 3} maxPolarAngle={Math.PI / 1.9} />
             </Canvas>
           </div>
           <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[9px] font-mono text-blue-700/80">
