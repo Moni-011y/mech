@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, Suspense } from 'react';
+import { useId, useMemo, useRef, useState, Suspense } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -122,10 +122,16 @@ function FlangeAssembly({ ringColor }: { ringColor: string }) {
         </mesh>
       ))}
 
-      {/* transition shoulder */}
+      {/* transition shoulder — top radius matches the boss exactly so the two meet flush, with no gap or step */}
       <mesh position={[0, flangeHeight + 0.22, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[outerRadius + 0.12, flangeRadius * 0.86, 0.44, 72]} />
+        <cylinderGeometry args={[outerRadius, flangeRadius * 0.86, 0.44, 72]} />
         <meshStandardMaterial color="#c7d0dc" metalness={0.88} roughness={0.3} />
+      </mesh>
+
+      {/* solid collar straddling the shoulder/boss seam — hides any shading seam from the boss's bevel */}
+      <mesh position={[0, flangeHeight + 0.44, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[outerRadius, outerRadius, 0.14, 72]} />
+        <meshStandardMaterial color="#d2d9e3" metalness={0.87} roughness={0.3} />
       </mesh>
 
       {/* raised hollow boss (the measured cylindrical bore) */}
@@ -467,12 +473,35 @@ function ToleranceZoneDiagram({
   const capRightPct = pct(barMax - capPad);
   const actualPct = actual !== null ? pct(actual) : null;
 
+  const sweepName = `tz-sweep-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const STEEL = '#94a3b8';
+  const sweepKeyframes = `
+    @keyframes ${sweepName} {
+      0% { left: 0%; background: ${STEEL}; }
+      ${capLeftPct.toFixed(3)}% { left: ${capLeftPct.toFixed(3)}%; background: ${STEEL}; }
+      ${capLeftPct.toFixed(3)}% { left: ${capLeftPct.toFixed(3)}%; background: #F04444; }
+      ${minPct.toFixed(3)}% { left: ${minPct.toFixed(3)}%; background: #F04444; }
+      ${minPct.toFixed(3)}% { left: ${minPct.toFixed(3)}%; background: #FFC928; }
+      ${yellowLeftPct.toFixed(3)}% { left: ${yellowLeftPct.toFixed(3)}%; background: #FFC928; }
+      ${yellowLeftPct.toFixed(3)}% { left: ${yellowLeftPct.toFixed(3)}%; background: #16C66A; }
+      ${yellowRightPct.toFixed(3)}% { left: ${yellowRightPct.toFixed(3)}%; background: #16C66A; }
+      ${yellowRightPct.toFixed(3)}% { left: ${yellowRightPct.toFixed(3)}%; background: #FFC928; }
+      ${maxPct.toFixed(3)}% { left: ${maxPct.toFixed(3)}%; background: #FFC928; }
+      ${maxPct.toFixed(3)}% { left: ${maxPct.toFixed(3)}%; background: #F04444; }
+      ${capRightPct.toFixed(3)}% { left: ${capRightPct.toFixed(3)}%; background: #F04444; }
+      ${capRightPct.toFixed(3)}% { left: ${capRightPct.toFixed(3)}%; background: ${STEEL}; }
+      100% { left: 100%; background: ${STEEL}; }
+    }
+  `;
+
   return (
     <div className="bg-white border border-blue-100 rounded-2xl shadow-lg p-5 sm:p-6 space-y-5">
       <div className="flex items-center gap-2">
         <Target size={16} className="text-blue-700" />
         <h4 className="text-sm sm:text-base font-extrabold text-slate-900">Tolerance Zone</h4>
       </div>
+
+      <style>{sweepKeyframes}</style>
 
       <div className="relative pt-14 pb-20 px-2">
         <span
@@ -540,8 +569,8 @@ function ToleranceZoneDiagram({
           <div className="absolute inset-y-0 w-px bg-slate-900/40" style={{ left: `${maxPct}%` }} />
 
           <div
-            className="absolute top-1/2 h-4 w-4 rounded-full border-2 border-white -translate-y-1/2 bg-[#22C8F5] shadow-[0_0_10px_2px_rgba(34,200,245,0.85)]"
-            style={{ animation: 'tz-sweep 5s ease-in-out infinite' }}
+            className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_10px_2px_rgba(15,23,42,0.45)]"
+            style={{ animation: `${sweepName} 6s linear infinite` }}
           />
           </div>
 
