@@ -2,6 +2,10 @@ import { useState, useRef, useCallback, Suspense } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Text } from '@react-three/drei';
 import * as THREE from 'three';
+import {
+  BookOpen, Scale, LayoutGrid, ClipboardList, Box, BarChart3, Settings2, PlayCircle, PenLine,
+  FlaskConical, ChevronRight, GraduationCap, ArrowRight,
+} from 'lucide-react';
 import Navbar from '../components/Navigation/Navbar';
 import Footer from '../components/Navigation/Footer';
 import {
@@ -366,19 +370,33 @@ function Viewer3D({ children, height = 360 }: { children: React.ReactNode; heigh
 // MAIN PAGE
 // ─────────────────────────────────────────────
 const LESSONS = [
-  { id: 'ch9-core', label: 'Ch 9: Tolerance Core', icon: '📖', badge: 'BOOK' },
-  { id: 'types', label: 'Bilateral / Unilateral / Limit', icon: '⚖️', badge: 'TYPES' },
-  { id: 'dim-vs-geom', label: 'Dimensional vs GD&T', icon: '🔄', badge: 'MATRIX' },
-  { id: 'general-tol', label: 'General Tolerance (Title Block)', icon: '📋', badge: 'TABLE' },
-  { id: 'lab', label: '3D Shaft/Hole Lab', icon: '🧊', badge: '3D' },
-  { id: 'diagram', label: 'Tolerance Diagram', icon: '📊', badge: 'SVG' },
-  { id: 'fits', label: 'Fits Animation', icon: '⚙️', badge: 'ANIM' },
-  { id: 'videos', label: 'Video Learning', icon: '🎥', badge: 'VIDEOS' },
-  { id: 'practice', label: 'Practice Exercises', icon: '✏️', badge: 'QUIZ' },
+  { id: 'ch9-core', label: 'Tolerance Core', icon: BookOpen, color: 'text-blue-600', group: 'LEARN' },
+  { id: 'types', label: 'Bilateral / Unilateral Tolerance', icon: Scale, color: 'text-amber-600', group: 'LEARN' },
+  { id: 'dim-vs-geom', label: 'Dimensional vs Geometrical', icon: LayoutGrid, color: 'text-blue-600', group: 'LEARN' },
+  { id: 'general-tol', label: 'General Tolerance Standards', icon: ClipboardList, color: 'text-slate-500', group: 'LEARN' },
+  { id: 'lab', label: '3D Shaft/Hole Lab', icon: Box, color: 'text-blue-600', group: 'EXPLORE' },
+  { id: 'diagram', label: 'Tolerance Diagram', icon: BarChart3, color: 'text-slate-600', group: 'EXPLORE' },
+  { id: 'fits', label: 'Fits Animation', icon: Settings2, color: 'text-violet-600', group: 'EXPLORE' },
+  { id: 'videos', label: 'Video Learning', icon: PlayCircle, color: 'text-red-500', group: 'PRACTICE' },
+  { id: 'practice', label: 'Practice Exercises', icon: PenLine, color: 'text-amber-600', group: 'PRACTICE' },
+];
+
+const LESSON_GROUPS = [
+  { key: 'LEARN', label: '01 · LEARN', icon: BookOpen },
+  { key: 'EXPLORE', label: '02 · EXPLORE', icon: FlaskConical },
+  { key: 'PRACTICE', label: '03 · PRACTICE', icon: PlayCircle },
 ];
 
 export default function ToleranceModule() {
   const [activeLesson, setActiveLesson] = useState('ch9-core');
+  const [visitedLessons, setVisitedLessons] = useState<Set<string>>(() => new Set(['ch9-core']));
+
+  const selectLesson = useCallback((id: string) => {
+    setActiveLesson(id);
+    setVisitedLessons((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
+  }, []);
+
+  const progressPct = Math.round((visitedLessons.size / LESSONS.length) * 100);
 
   // Hole parameters
   const [holeNominal] = useState(50.00);
@@ -407,80 +425,100 @@ export default function ToleranceModule() {
 
       {/* Main layout */}
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row gap-6 flex-1">
-        {/* Sidebar — floating two-box card with uplifting 3D effect */}
-        <aside className="hidden lg:block w-64 shrink-0">
-          <div className="sticky top-28 [perspective:1600px]">
-            <div className="relative transition-transform duration-500 ease-out [transform-style:preserve-3d] [transform:rotateX(4deg)_rotateY(-4deg)] hover:[transform:rotateX(1deg)_rotateY(-1deg)_translateY(-4px)]">
-              {/* floating shadow plinth beneath the card */}
-              <div className="absolute -bottom-5 left-4 right-4 h-10 bg-blue-900/20 blur-2xl rounded-full" />
+        {/* Sidebar — pinned in place; only the page scrolls */}
+        <aside className="hidden lg:block w-72 shrink-0 lg:self-start">
+          <div className="sticky top-24 max-h-[calc(100vh-6.5rem)] overflow-y-auto rounded-[20px] border border-slate-200 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)] bg-white">
+            {/* Header box */}
+            <div className="bg-gradient-to-br from-blue-700 to-blue-600 rounded-t-[20px] px-5 pt-5 pb-5">
+              <div className="text-[10px] font-bold text-blue-200 uppercase tracking-[0.18em]">Chapter 09</div>
+              <div className="text-white font-extrabold text-2xl leading-tight mt-1">Tolerance</div>
+              <div className="text-blue-100/85 text-xs mt-0.5">Engineering Standards</div>
+            </div>
 
-              {/* card: box 1 (header) + box 2 (body) */}
-              <div className="relative rounded-[20px] shadow-[0_30px_55px_-18px_rgba(37,99,235,0.45)] overflow-visible [transform-style:preserve-3d]">
-                {/* BOX 1 — header */}
-                <div className="relative bg-gradient-to-br from-blue-600 to-blue-500 rounded-t-[20px] px-4 pt-4 pb-7 overflow-hidden">
-                  <div className="absolute -left-2.5 top-3 h-9 w-5 bg-blue-700 rounded-r-md" />
-                  <div className="text-[10px] font-bold text-blue-100 uppercase tracking-[0.18em]">Chapter 09</div>
-                  <div className="text-white font-extrabold text-lg leading-tight mt-0.5">Tolerance Modules</div>
-                  <div className="text-blue-100/80 text-[11px] mt-0.5">{LESSONS.length} interactive sections</div>
+            {/* Progress */}
+            <div className="px-5 pt-4 pb-1">
+              <div className="flex items-center gap-3">
+                <div className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                  <div className="h-full rounded-full bg-blue-600 transition-all duration-500" style={{ width: `${progressPct}%` }} />
                 </div>
-
-                {/* floating circular badge, overlapping header/body seam */}
-                <div className="absolute -right-3.5 top-[4.1rem] h-10 w-10 rounded-full bg-white shadow-lg border border-blue-100 flex items-center justify-center text-blue-600 text-base font-bold">
-                  ↗
-                </div>
-
-                {/* BOX 2 — body (menu list) */}
-                <div className="relative bg-white -mt-3 rounded-[18px] p-3 max-h-[calc(100vh-14rem)] overflow-y-auto space-y-1.5 border border-blue-100/70 [transform-style:preserve-3d]">
-                  {LESSONS.map((l) => {
-                    const active = activeLesson === l.id;
-                    return (
-                      <button
-                        key={l.id}
-                        onClick={() => setActiveLesson(l.id)}
-                        className={`relative w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between group transition-all duration-300 ease-out ${
-                          active
-                            ? 'z-10 bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-[0_16px_26px_-10px_rgba(16,185,129,0.5)] scale-[1.04] [transform:translateZ(28px)]'
-                            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 truncate">
-                          <span className={`flex items-center justify-center h-5 w-5 rounded-full text-[10px] shrink-0 ${
-                            active ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400'
-                          }`}>
-                            {active ? '✓' : l.icon}
-                          </span>
-                          <span className="truncate">{l.label}</span>
-                        </div>
-                        {l.badge && (
-                          <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0 ${
-                            active ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-100 text-slate-500 border border-slate-200'
-                          }`}>
-                            {l.badge}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+                <span className="text-[11px] font-semibold text-slate-500 shrink-0">{progressPct}% Complete</span>
               </div>
+            </div>
+
+            {/* Grouped navigation */}
+            <nav className="px-3 pb-3 pt-2 space-y-4">
+              {LESSON_GROUPS.map((group) => {
+                const GroupIcon = group.icon;
+                return (
+                  <div key={group.key}>
+                    <div className="flex items-center gap-1.5 px-2 mb-1 text-[10.5px] font-bold text-slate-400 uppercase tracking-[0.1em]">
+                      <GroupIcon size={13} strokeWidth={2.4} />
+                      {group.label}
+                    </div>
+                    <div className="space-y-0.5">
+                      {LESSONS.filter((l) => l.group === group.key).map((l) => {
+                        const active = activeLesson === l.id;
+                        const Icon = l.icon;
+                        return (
+                          <button
+                            key={l.id}
+                            onClick={() => selectLesson(l.id)}
+                            className={`relative w-full text-left pl-3 pr-2.5 py-2.5 rounded-lg text-[13px] flex items-center gap-2.5 transition-colors ${
+                              active ? 'bg-blue-50 font-bold text-blue-800' : 'font-medium text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            {active && <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-blue-600" />}
+                            <Icon size={16} strokeWidth={2} className={`shrink-0 ${active ? 'text-blue-600' : l.color}`} />
+                            <span className="flex-1 truncate">{l.label}</span>
+                            <ChevronRight size={14} className={`shrink-0 ${active ? 'text-blue-500' : 'text-slate-300'}`} />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </nav>
+
+            {/* Footer CTA */}
+            <div className="mx-3 mb-3 rounded-2xl bg-blue-50 border border-blue-100 p-3.5">
+              <button
+                onClick={() => selectLesson(LESSONS[0].id)}
+                className="w-full flex items-center gap-3 text-left"
+              >
+                <span className="flex items-center justify-center h-9 w-9 rounded-full bg-white border border-blue-200 text-blue-600 shrink-0">
+                  <GraduationCap size={18} />
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[13px] font-bold text-slate-900">Learn. Explore. Apply.</span>
+                  <span className="block text-[11px] text-slate-500 truncate">Master Tolerance with Interactive Learning</span>
+                </span>
+                <span className="flex items-center justify-center h-8 w-8 rounded-full bg-blue-600 text-white shrink-0">
+                  <ArrowRight size={15} />
+                </span>
+              </button>
             </div>
           </div>
         </aside>
 
         {/* Mobile tabs */}
         <div className="lg:hidden flex gap-2 overflow-x-auto pb-2 w-full">
-          {LESSONS.map((l) => (
-            <button
-              key={l.id}
-              onClick={() => setActiveLesson(l.id)}
-              className={`shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border ${
-                activeLesson === l.id ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-white border-slate-200 text-slate-600'
-              }`}
-            >
-              <span>{l.icon}</span>
-              <span>{l.label}</span>
-            </button>
-          ))}
+          {LESSONS.map((l) => {
+            const active = activeLesson === l.id;
+            const Icon = l.icon;
+            return (
+              <button
+                key={l.id}
+                onClick={() => selectLesson(l.id)}
+                className={`shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border ${
+                  active ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-white border-slate-200 text-slate-600'
+                }`}
+              >
+                <Icon size={14} className={active ? 'text-white' : l.color} />
+                <span>{l.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Content */}
