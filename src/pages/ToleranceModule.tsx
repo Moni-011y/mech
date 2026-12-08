@@ -407,36 +407,63 @@ export default function ToleranceModule() {
 
       {/* Main layout */}
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row gap-6 flex-1">
-        {/* Sidebar */}
-        <aside className="hidden lg:block w-60 shrink-0">
-          <div className="sticky top-28 h-[calc(100vh-7rem)] overflow-y-auto space-y-1.5 bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
-            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2 px-2 flex items-center justify-between">
-              <span>Chapter 9 Modules</span>
-              <span className="text-blue-600 font-mono font-bold">{LESSONS.length}</span>
-            </div>
-            {LESSONS.map((l) => (
-              <button
-                key={l.id}
-                onClick={() => setActiveLesson(l.id)}
-                className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-between group ${
-                  activeLesson === l.id
-                    ? 'bg-blue-50 text-blue-700 border border-blue-200 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent'
-                }`}
-              >
-                <div className="flex items-center gap-2 truncate">
-                  <span className="text-sm shrink-0">{l.icon}</span>
-                  <span className="truncate">{l.label}</span>
+        {/* Sidebar — floating two-box card with uplifting 3D effect */}
+        <aside className="hidden lg:block w-64 shrink-0">
+          <div className="sticky top-28 [perspective:1600px]">
+            <div className="relative transition-transform duration-500 ease-out [transform:rotateX(4deg)_rotateY(-4deg)] hover:[transform:rotateX(1deg)_rotateY(-1deg)_translateY(-4px)]">
+              {/* floating shadow plinth beneath the card */}
+              <div className="absolute -bottom-5 left-4 right-4 h-10 bg-blue-900/20 blur-2xl rounded-full" />
+
+              {/* card: box 1 (header) + box 2 (body) */}
+              <div className="relative rounded-[20px] shadow-[0_30px_55px_-18px_rgba(37,99,235,0.45)] overflow-visible">
+                {/* BOX 1 — header */}
+                <div className="relative bg-gradient-to-br from-blue-600 to-blue-500 rounded-t-[20px] px-4 pt-4 pb-7 overflow-hidden">
+                  <div className="absolute -left-2.5 top-3 h-9 w-5 bg-blue-700 rounded-r-md" />
+                  <div className="text-[10px] font-bold text-blue-100 uppercase tracking-[0.18em]">Chapter 09</div>
+                  <div className="text-white font-extrabold text-lg leading-tight mt-0.5">Tolerance Modules</div>
+                  <div className="text-blue-100/80 text-[11px] mt-0.5">{LESSONS.length} interactive sections</div>
                 </div>
-                {l.badge && (
-                  <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0 ${
-                    activeLesson === l.id ? 'bg-blue-600 text-white font-bold' : 'bg-slate-100 text-slate-500 border border-slate-200'
-                  }`}>
-                    {l.badge}
-                  </span>
-                )}
-              </button>
-            ))}
+
+                {/* floating circular badge, overlapping header/body seam */}
+                <div className="absolute -right-3.5 top-[4.1rem] h-10 w-10 rounded-full bg-white shadow-lg border border-blue-100 flex items-center justify-center text-blue-600 text-base font-bold">
+                  ↗
+                </div>
+
+                {/* BOX 2 — body (menu list) */}
+                <div className="relative bg-white -mt-3 rounded-[18px] p-3 max-h-[calc(100vh-14rem)] overflow-y-auto space-y-1.5 border border-blue-100/70">
+                  {LESSONS.map((l) => {
+                    const active = activeLesson === l.id;
+                    return (
+                      <button
+                        key={l.id}
+                        onClick={() => setActiveLesson(l.id)}
+                        className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-between group ${
+                          active
+                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-sm'
+                            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          <span className={`flex items-center justify-center h-5 w-5 rounded-full text-[10px] shrink-0 ${
+                            active ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400'
+                          }`}>
+                            {active ? '✓' : l.icon}
+                          </span>
+                          <span className="truncate">{l.label}</span>
+                        </div>
+                        {l.badge && (
+                          <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0 ${
+                            active ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-100 text-slate-500 border border-slate-200'
+                          }`}>
+                            {l.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
           </div>
         </aside>
 
