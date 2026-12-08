@@ -26,6 +26,11 @@ html, body, #root {
   overflow-x: hidden;
 }
 
+@keyframes tz-sweep {
+  0%, 100% { left: 2%; }
+  50% { left: 98%; }
+}
+
 .font-tech {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   letter-spacing: -0.02em;

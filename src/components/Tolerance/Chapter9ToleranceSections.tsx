@@ -2,6 +2,7 @@ import { useState, useRef, Suspense } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { ContactShadows, Environment, Html, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
+import { DimensionalToleranceSection } from './DimensionalToleranceSection';
 
 const IMPORTANCE_CARDS: { icon: string; title: string; desc: string }[] = [
   { icon: '🔧', title: 'Assembly Accuracy', desc: 'Ensures that individual components fit together correctly.' },
@@ -229,6 +230,8 @@ export function DimensionalToleranceTypesSection() {
 
   return (
     <div className="space-y-6">
+      <DimensionalToleranceSection />
+
       <div className="flex items-center gap-2">
         <span className="text-cyan-400 font-mono text-sm font-bold">SECTION 4</span>
         <span className="text-text-secondary">|</span>
