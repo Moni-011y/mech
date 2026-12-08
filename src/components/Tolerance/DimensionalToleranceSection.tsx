@@ -9,6 +9,8 @@ import {
   Target,
   Gauge,
   Sparkles,
+  AlertTriangle,
+  CheckCircle2,
 } from 'lucide-react';
 
 interface ToleranceValues {
@@ -17,7 +19,24 @@ interface ToleranceValues {
   lowerDev: number;
 }
 
+type ToleranceStatus = 'over' | 'under' | 'ok' | null;
+
 const DEFAULTS: ToleranceValues = { nominal: 50, upperDev: 0.05, lowerDev: 0.05 };
+
+function getStatus(values: ToleranceValues, actual: number | null): ToleranceStatus {
+  if (actual === null) return null;
+  const max = values.nominal + values.upperDev;
+  const min = values.nominal - values.lowerDev;
+  if (actual > max) return 'over';
+  if (actual < min) return 'under';
+  return 'ok';
+}
+
+const STATUS_COLOR: Record<Exclude<ToleranceStatus, null>, string> = {
+  over: '#F04444',
+  under: '#FFC928',
+  ok: '#16C66A',
+};
 
 // ═════════════════════════════════════════════════════════════════
 // 3D MODEL — precision-machined flange with a raised hollow boss
@@ -57,7 +76,7 @@ function HollowBoss({
   );
 }
 
-function FlangeAssembly() {
+function FlangeAssembly({ ringColor }: { ringColor: string }) {
   const groupRef = useRef<THREE.Group>(null!);
   const glowRef = useRef<THREE.Mesh>(null!);
 
@@ -119,23 +138,49 @@ function FlangeAssembly() {
         {/* cyan glow ring marking the inspected diameter */}
         <mesh ref={glowRef} position={[0, bossHeight / 2 + 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[innerRadius + 0.02, outerRadius + 0.06, 72]} />
-          <meshBasicMaterial color="#22c8f5" transparent opacity={0.6} side={THREE.DoubleSide} />
+          <meshBasicMaterial color={ringColor} transparent opacity={0.6} side={THREE.DoubleSide} />
         </mesh>
       </group>
     </group>
   );
 }
 
-function DimensionalToleranceModel({ nominal, upperDev, lowerDev }: ToleranceValues) {
+const STATUS_LABEL: Record<Exclude<ToleranceStatus, null>, string> = {
+  over: 'OVER THE LIMIT',
+  under: 'BELOW THE LIMIT',
+  ok: 'WITHIN LIMIT',
+};
+
+function DimensionalToleranceModel({
+  nominal,
+  upperDev,
+  lowerDev,
+  actual,
+  status,
+}: ToleranceValues & { actual: number | null; status: ToleranceStatus }) {
   const maxVal = nominal + upperDev;
   const minVal = nominal - lowerDev;
+  const ringColor = status ? STATUS_COLOR[status] : '#22c8f5';
 
   return (
     <div className="relative bg-gradient-to-br from-sky-50 via-white to-blue-100 border border-blue-100 rounded-2xl overflow-hidden shadow-lg">
-      <div className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-lg bg-white/90 border border-blue-200 backdrop-blur shadow-sm">
-        <span className="text-[10px] font-mono font-bold text-blue-700 uppercase tracking-wider">
+      <div className="absolute top-3 left-3 z-10 flex flex-col items-start gap-1.5">
+        <span className="px-2.5 py-1 rounded-lg bg-white/90 border border-blue-200 backdrop-blur shadow-sm text-[10px] font-mono font-bold text-blue-700 uppercase tracking-wider">
           Live 3D · Dimensional Inspection
         </span>
+        {status && (
+          <span
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border shadow-sm text-[10px] font-mono font-bold uppercase tracking-wider"
+            style={{
+              color: STATUS_COLOR[status],
+              borderColor: STATUS_COLOR[status],
+              background: `${STATUS_COLOR[status]}1A`,
+            }}
+          >
+            {status === 'ok' ? <CheckCircle2 size={12} /> : <AlertTriangle size={12} />}
+            {STATUS_LABEL[status]}
+          </span>
+        )}
       </div>
 
       <div className="absolute top-3 right-3 z-10 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs sm:text-sm font-bold font-mono shadow-md">
@@ -151,7 +196,7 @@ function DimensionalToleranceModel({ nominal, upperDev, lowerDev }: ToleranceVal
           <directionalLight position={[-5, 3, -3]} intensity={0.45} color="#dbeafe" />
           <Suspense fallback={null}>
             <Environment preset="studio" />
-            <FlangeAssembly />
+            <FlangeAssembly ringColor={ringColor} />
             <ContactShadows position={[0, -1.35, 0]} opacity={0.35} blur={2.2} far={3} scale={9} />
           </Suspense>
           <OrbitControls
@@ -182,10 +227,21 @@ function DimensionalToleranceModel({ nominal, upperDev, lowerDev }: ToleranceVal
             Min : {minVal.toFixed(2)} mm
           </span>
         </div>
+        {actual !== null && (
+          <div className="flex items-center gap-2 justify-end">
+            <span className="h-px w-6 border-t border-dashed" style={{ borderColor: `${ringColor}b3` }} />
+            <span
+              className="px-2.5 py-1 rounded-md text-white text-[11px] font-bold font-mono shadow whitespace-nowrap"
+              style={{ background: ringColor }}
+            >
+              Measured : {actual.toFixed(2)} mm
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[9px] font-mono text-blue-700/80 z-10">
-        <span>Cyan ring marks the measured bore diameter</span>
+        <span>{status ? `Ring color reflects inspection result` : 'Cyan ring marks the measured bore diameter'}</span>
         <span>DRAG TO ORBIT</span>
       </div>
     </div>
@@ -200,11 +256,18 @@ function ToleranceCalculator({
   nominal,
   upperDev,
   lowerDev,
+  actual,
+  status,
   onCalculate,
-}: ToleranceValues & { onCalculate: (values: ToleranceValues) => void }) {
+}: ToleranceValues & {
+  actual: number | null;
+  status: ToleranceStatus;
+  onCalculate: (values: ToleranceValues, actual: number | null) => void;
+}) {
   const [nominalInput, setNominalInput] = useState(String(DEFAULTS.nominal));
   const [upperInput, setUpperInput] = useState(String(DEFAULTS.upperDev));
   const [lowerInput, setLowerInput] = useState(String(DEFAULTS.lowerDev));
+  const [actualInput, setActualInput] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const handleCalculate = () => {
@@ -224,16 +287,27 @@ function ToleranceCalculator({
       setError('Nominal size must be greater than zero.');
       return;
     }
+
+    let a: number | null = null;
+    if (actualInput.trim() !== '') {
+      a = parseFloat(actualInput);
+      if (Number.isNaN(a)) {
+        setError('Enter a valid measured size, or leave it blank.');
+        return;
+      }
+    }
+
     setError(null);
-    onCalculate({ nominal: n, upperDev: u, lowerDev: l });
+    onCalculate({ nominal: n, upperDev: u, lowerDev: l }, a);
   };
 
   const handleTryExample = () => {
     setNominalInput(String(DEFAULTS.nominal));
     setUpperInput(String(DEFAULTS.upperDev));
     setLowerInput(String(DEFAULTS.lowerDev));
+    setActualInput('');
     setError(null);
-    onCalculate(DEFAULTS);
+    onCalculate(DEFAULTS, null);
   };
 
   return (
@@ -281,6 +355,17 @@ function ToleranceCalculator({
             className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-400"
           />
         </label>
+        <label className="block">
+          <span className="text-xs font-semibold text-slate-600">Measured Size (mm) · optional</span>
+          <input
+            type="number"
+            step="0.01"
+            placeholder="e.g. 50.08"
+            value={actualInput}
+            onChange={(e) => setActualInput(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-400 placeholder:font-normal placeholder:text-slate-400"
+          />
+        </label>
 
         {error && (
           <div className="text-[11px] font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
@@ -319,6 +404,24 @@ function ToleranceCalculator({
               </div>
             </div>
           </div>
+
+          {status && actual !== null && (
+            <div
+              className="flex items-center gap-2 rounded-lg border px-3 py-2 text-[11px] font-bold"
+              style={{
+                color: STATUS_COLOR[status],
+                borderColor: `${STATUS_COLOR[status]}55`,
+                background: `${STATUS_COLOR[status]}14`,
+              }}
+            >
+              {status === 'ok' ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
+              {status === 'ok' && `${actual.toFixed(2)} mm is within tolerance.`}
+              {status === 'over' &&
+                `${actual.toFixed(2)} mm is OVER the limit by ${(actual - (nominal + upperDev)).toFixed(2)} mm.`}
+              {status === 'under' &&
+                `${actual.toFixed(2)} mm is BELOW the limit by ${(nominal - lowerDev - actual).toFixed(2)} mm.`}
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -329,23 +432,40 @@ function ToleranceCalculator({
 // TOLERANCE ZONE DIAGRAM
 // ═════════════════════════════════════════════════════════════════
 
-function ToleranceZoneDiagram({ nominal, upperDev, lowerDev }: ToleranceValues) {
+const ZONE_GRADIENT: Record<'steel' | 'red' | 'yellow' | 'green', string> = {
+  steel: 'linear-gradient(to bottom, #f1f5f9 0%, #cbd5e1 28%, #94a3b8 55%, #64748b 85%, #475569 100%)',
+  red: 'linear-gradient(to bottom, #ffb3b3 0%, #F04444 32%, #c62f2f 60%, #8f2020 100%)',
+  yellow: 'linear-gradient(to bottom, #ffeab0 0%, #FFC928 32%, #d19e0a 60%, #8f6a05 100%)',
+  green: 'linear-gradient(to bottom, #86edb0 0%, #16C66A 32%, #0f9d52 60%, #0a6e39 100%)',
+};
+
+function ToleranceZoneDiagram({
+  nominal,
+  upperDev,
+  lowerDev,
+  actual,
+  status,
+}: ToleranceValues & { actual: number | null; status: ToleranceStatus }) {
   const min = nominal - lowerDev;
   const max = nominal + upperDev;
   const total = Math.max(max - min, 0.0001);
   const pad = total * 1.1;
-  const barMin = min - pad;
-  const barMax = max + pad;
+  const capPad = total * 0.7;
+  const barMin = min - pad - capPad;
+  const barMax = max + pad + capPad;
   const barRange = barMax - barMin;
   const yellowBand = total * 0.3;
 
-  const pct = (v: number) => ((v - barMin) / barRange) * 100;
+  const pct = (v: number) => Math.min(100, Math.max(0, ((v - barMin) / barRange) * 100));
 
   const minPct = pct(min);
   const maxPct = pct(max);
   const yellowLeftPct = pct(min + yellowBand);
   const yellowRightPct = pct(max - yellowBand);
   const nominalPct = pct(nominal);
+  const capLeftPct = pct(barMin + capPad);
+  const capRightPct = pct(barMax - capPad);
+  const actualPct = actual !== null ? pct(actual) : null;
 
   return (
     <div className="bg-white border border-blue-100 rounded-2xl shadow-lg p-5 sm:p-6 space-y-5">
@@ -354,52 +474,91 @@ function ToleranceZoneDiagram({ nominal, upperDev, lowerDev }: ToleranceValues) 
         <h4 className="text-sm sm:text-base font-extrabold text-slate-900">Tolerance Zone</h4>
       </div>
 
-      <div className="relative pt-8 pb-14 px-2">
+      <div className="relative pt-14 pb-20 px-2">
         <span
-          className="absolute -top-1 px-2 py-0.5 rounded-md bg-emerald-100 border border-emerald-300 text-emerald-700 text-[11px] font-bold font-mono -translate-x-1/2 whitespace-nowrap"
+          className="absolute top-7 px-2 py-0.5 rounded-md bg-emerald-100 border border-emerald-300 text-emerald-700 text-[11px] font-bold font-mono -translate-x-1/2 whitespace-nowrap"
           style={{ left: `${nominalPct}%` }}
         >
           Nominal {nominal.toFixed(2)} mm
         </span>
 
-        <div
-          className="relative h-5 rounded-full overflow-hidden border border-slate-300 shadow-inner"
-          style={{ background: 'linear-gradient(to bottom, #94a3b8, #e2e8f0 45%, #64748b)' }}
-        >
-          <div className="absolute inset-y-0" style={{ left: '0%', width: `${minPct}%`, background: '#F04444', opacity: 0.85 }} />
+        {actualPct !== null && status && (
+          <div
+            className="absolute top-0 flex flex-col items-center -translate-x-1/2"
+            style={{ left: `${actualPct}%` }}
+          >
+            <span
+              className="px-2 py-0.5 rounded-md text-white text-[11px] font-bold font-mono whitespace-nowrap shadow"
+              style={{ background: STATUS_COLOR[status] }}
+            >
+              {actual!.toFixed(2)} mm · {status === 'ok' ? 'OK' : status === 'over' ? 'OVER' : 'UNDER'}
+            </span>
+            <span
+              className="mt-0.5 h-0 w-0 border-l-[5px] border-r-[5px] border-t-[6px] border-l-transparent border-r-transparent"
+              style={{ borderTopColor: STATUS_COLOR[status] }}
+            />
+          </div>
+        )}
+
+        {/* ground shadow beneath the shaft for a grounded, 3D feel */}
+        <div className="absolute left-2 right-2 top-[2.6rem] h-7 rounded-full bg-slate-900/15 blur-md" />
+
+        <div className="relative h-7">
+          <div
+            className="absolute inset-0 rounded-full overflow-hidden border border-slate-400/60"
+            style={{ boxShadow: 'inset 0 2px 3px rgba(255,255,255,0.6), inset 0 -3px 4px rgba(0,0,0,0.35), 0 3px 6px rgba(15,23,42,0.18)' }}
+          >
+          <div className="absolute inset-y-0" style={{ left: '0%', width: `${capLeftPct}%`, background: ZONE_GRADIENT.steel }} />
           <div
             className="absolute inset-y-0"
-            style={{ left: `${minPct}%`, width: `${yellowLeftPct - minPct}%`, background: '#FFC928', opacity: 0.85 }}
+            style={{ left: `${capLeftPct}%`, width: `${minPct - capLeftPct}%`, background: ZONE_GRADIENT.red }}
           />
           <div
             className="absolute inset-y-0"
-            style={{ left: `${yellowLeftPct}%`, width: `${yellowRightPct - yellowLeftPct}%`, background: '#16C66A', opacity: 0.85 }}
+            style={{ left: `${minPct}%`, width: `${yellowLeftPct - minPct}%`, background: ZONE_GRADIENT.yellow }}
           />
           <div
             className="absolute inset-y-0"
-            style={{ left: `${yellowRightPct}%`, width: `${maxPct - yellowRightPct}%`, background: '#FFC928', opacity: 0.85 }}
+            style={{ left: `${yellowLeftPct}%`, width: `${yellowRightPct - yellowLeftPct}%`, background: ZONE_GRADIENT.green }}
           />
-          <div className="absolute inset-y-0" style={{ left: `${maxPct}%`, right: 0, background: '#F04444', opacity: 0.85 }} />
+          <div
+            className="absolute inset-y-0"
+            style={{ left: `${yellowRightPct}%`, width: `${maxPct - yellowRightPct}%`, background: ZONE_GRADIENT.yellow }}
+          />
+          <div
+            className="absolute inset-y-0"
+            style={{ left: `${maxPct}%`, width: `${capRightPct - maxPct}%`, background: ZONE_GRADIENT.red }}
+          />
+          <div className="absolute inset-y-0" style={{ left: `${capRightPct}%`, right: 0, background: ZONE_GRADIENT.steel }} />
+
+          {/* specular highlight running the full length, unifying the cylinder's sheen across zones */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-[40%] bg-gradient-to-b from-white/80 to-transparent mix-blend-overlay" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[30%] bg-gradient-to-t from-black/30 to-transparent" />
+
+          {/* thin limit markers at the exact min/max boundary */}
+          <div className="absolute inset-y-0 w-px bg-slate-900/40" style={{ left: `${minPct}%` }} />
+          <div className="absolute inset-y-0 w-px bg-slate-900/40" style={{ left: `${maxPct}%` }} />
 
           <div
-            className="absolute top-1/2 h-3.5 w-3.5 rounded-full border-2 border-white -translate-y-1/2 bg-[#22C8F5] shadow-[0_0_10px_2px_rgba(34,200,245,0.85)]"
+            className="absolute top-1/2 h-4 w-4 rounded-full border-2 border-white -translate-y-1/2 bg-[#22C8F5] shadow-[0_0_10px_2px_rgba(34,200,245,0.85)]"
             style={{ animation: 'tz-sweep 5s ease-in-out infinite' }}
           />
-        </div>
+          </div>
 
-        <div className="absolute top-full mt-1 -translate-x-1/2 flex flex-col items-center" style={{ left: `${minPct}%` }}>
-          <span className="h-2 w-px bg-red-400" />
-          <span className="text-[10px] font-bold text-red-600 font-mono whitespace-nowrap">{min.toFixed(2)} mm</span>
-          <span className="text-[9px] text-red-500 whitespace-nowrap">(Min Limit)</span>
-        </div>
-        <div className="absolute top-full mt-1 -translate-x-1/2 flex flex-col items-center" style={{ left: `${maxPct}%` }}>
-          <span className="h-2 w-px bg-red-400" />
-          <span className="text-[10px] font-bold text-red-600 font-mono whitespace-nowrap">{max.toFixed(2)} mm</span>
-          <span className="text-[9px] text-red-500 whitespace-nowrap">(Max Limit)</span>
+          <div className="absolute top-full mt-1 -translate-x-1/2 flex flex-col items-center" style={{ left: `${minPct}%` }}>
+            <span className="h-2 w-px bg-red-400" />
+            <span className="text-[10px] font-bold text-red-600 font-mono whitespace-nowrap">{min.toFixed(2)} mm</span>
+            <span className="text-[9px] text-red-500 whitespace-nowrap">(Min Limit)</span>
+          </div>
+          <div className="absolute top-full mt-1 -translate-x-1/2 flex flex-col items-center" style={{ left: `${maxPct}%` }}>
+            <span className="h-2 w-px bg-red-400" />
+            <span className="text-[10px] font-bold text-red-600 font-mono whitespace-nowrap">{max.toFixed(2)} mm</span>
+            <span className="text-[9px] text-red-500 whitespace-nowrap">(Max Limit)</span>
+          </div>
         </div>
       </div>
 
-      <div className="flex items-center justify-center gap-4 pt-3 flex-wrap">
+      <div className="flex items-center justify-center gap-4 pt-1 flex-wrap">
         <span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
           <span className="h-2.5 w-2.5 rounded-full bg-[#16C66A]" /> Acceptable Range
         </span>
@@ -473,6 +632,13 @@ function ToleranceInsightCards({ nominal, upperDev, lowerDev }: ToleranceValues)
 
 export function DimensionalToleranceSection() {
   const [values, setValues] = useState<ToleranceValues>(DEFAULTS);
+  const [actual, setActual] = useState<number | null>(null);
+  const status = getStatus(values, actual);
+
+  const handleCalculate = (next: ToleranceValues, nextActual: number | null) => {
+    setValues(next);
+    setActual(nextActual);
+  };
 
   return (
     <div className="space-y-6">
@@ -498,7 +664,13 @@ export function DimensionalToleranceSection() {
 
         <div className="relative grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-5">
           <div className="space-y-4">
-            <DimensionalToleranceModel nominal={values.nominal} upperDev={values.upperDev} lowerDev={values.lowerDev} />
+            <DimensionalToleranceModel
+              nominal={values.nominal}
+              upperDev={values.upperDev}
+              lowerDev={values.lowerDev}
+              actual={actual}
+              status={status}
+            />
             <div className="flex items-start gap-3 bg-white border border-blue-100 rounded-2xl p-4 shadow-sm">
               <div className="h-8 w-8 shrink-0 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600">
                 <Lightbulb size={16} />
@@ -514,12 +686,20 @@ export function DimensionalToleranceSection() {
             nominal={values.nominal}
             upperDev={values.upperDev}
             lowerDev={values.lowerDev}
-            onCalculate={setValues}
+            actual={actual}
+            status={status}
+            onCalculate={handleCalculate}
           />
         </div>
 
         <div className="relative grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-5 mt-5">
-          <ToleranceZoneDiagram nominal={values.nominal} upperDev={values.upperDev} lowerDev={values.lowerDev} />
+          <ToleranceZoneDiagram
+            nominal={values.nominal}
+            upperDev={values.upperDev}
+            lowerDev={values.lowerDev}
+            actual={actual}
+            status={status}
+          />
           <ToleranceInsightCards nominal={values.nominal} upperDev={values.upperDev} lowerDev={values.lowerDev} />
         </div>
       </div>
