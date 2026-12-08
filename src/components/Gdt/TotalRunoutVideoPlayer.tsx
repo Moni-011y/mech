@@ -21,7 +21,7 @@ export default function TotalRunoutVideoPlayer({
   const [showControls, setShowControls] = useState<boolean>(true);
   const controlsTimeoutRef = useRef<number | null>(null);
 
-  const videoSrc = '/gemini_generated_video_a9aaf9a6.mp4';
+  const videoSrc = '/total_runout_industrial_simulation.mp4';
 
   useEffect(() => {
     const video = videoRef.current;
