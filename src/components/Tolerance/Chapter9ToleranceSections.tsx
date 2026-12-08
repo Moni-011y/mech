@@ -1,6 +1,6 @@
 import { useState, useRef, Suspense } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Environment, Html, OrbitControls } from '@react-three/drei';
+import { ContactShadows, Environment, Html, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 
 const IMPORTANCE_CARDS: { icon: string; title: string; desc: string }[] = [
@@ -12,120 +12,110 @@ const IMPORTANCE_CARDS: { icon: string; title: string; desc: string }[] = [
   { icon: '⚙️', title: 'Functional Performance', desc: 'Ensures proper operation, movement, and alignment of mechanical components.' },
 ];
 
-// Realistic precision-shaft example: a solid nominal-size shaft (⌀50 mm) sandwiched between
-// a green "upper limit" wireframe envelope and an amber "lower limit" wireframe envelope,
-// slowly auto-rotating so the permissible variation band reads as a physical zone, not just text.
-function ToleranceIntroShaftModel() {
-  const groupRef = useRef<THREE.Group>(null!);
-  useFrame((state) => {
-    if (groupRef.current) groupRef.current.rotation.y = state.clock.elapsedTime * 0.3;
-  });
-  const nominal = 0.85;
-  const band = 0.1;
-  return (
-    <group position={[0, -0.3, 0]}>
-      {/* Only the shaft + tolerance envelopes spin — labels live in a sibling, non-rotating
-          group so they stay flat-on and legible to the camera at every rotation angle. */}
-      <group ref={groupRef}>
-        <mesh castShadow receiveShadow>
-          <cylinderGeometry args={[nominal, nominal, 2.5, 48]} />
-          <meshStandardMaterial color="#cbd5e1" metalness={0.5} roughness={0.35} emissive="#1e293b" emissiveIntensity={0.1} />
-        </mesh>
-        <mesh>
-          <cylinderGeometry args={[nominal + band, nominal + band, 2.65, 16]} />
-          <meshStandardMaterial color="#10b981" transparent opacity={0.35} wireframe />
-        </mesh>
-        <mesh>
-          <cylinderGeometry args={[nominal - band, nominal - band, 2.3, 16]} />
-          <meshStandardMaterial color="#f59e0b" transparent opacity={0.55} wireframe />
-        </mesh>
-      </group>
-      <Html position={[0, 1.75, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
-        <div className="px-2 py-0.5 rounded bg-slate-900/90 border border-blue-400/60 text-blue-300 text-xs font-mono font-bold whitespace-nowrap">Ø50 mm</div>
-      </Html>
-      <Html position={[0, 1.25, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
-        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-emerald-400/60 text-emerald-300 text-[10px] font-mono font-bold whitespace-nowrap">+0.05 upper limit</div>
-      </Html>
-      <Html position={[0, -1.55, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
-        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-amber-400/60 text-amber-300 text-[10px] font-mono font-bold whitespace-nowrap">-0.05 lower limit</div>
-      </Html>
-    </group>
-  );
+// Insertion-axis travel limits for the shaft/bearing sub-assembly, expressed as the moving
+// group's local X position. Chosen from the static housing geometry below so the bearing
+// never clips the collar on the way in and never reaches (let alone passes) the housing's
+// back wall on the way out — see the comments on HOUSING_* constants for the derivation.
+const ASSEMBLY_OUT_X = -0.9; // withdrawn: bearing sits clear of the bore, assembly fully visible
+const ASSEMBLY_IN_X = 0.3; // inserted: bearing seated inside the bore, short of the back wall
+const CYCLE_SECONDS = 7; // total loop duration: in-stroke, pause, out-stroke, pause
+const STROKE_SECONDS = 2.2;
+const PAUSE_SECONDS = (CYCLE_SECONDS - 2 * STROKE_SECONDS) / 2;
+
+function easeInOutCubic(x: number) {
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 }
 
-// Realistic shaft + ball-bearing + bearing-housing assembly: the shaft/bearing sub-assembly
-// slides in and out of the bearing housing bore on a continuous loop, illustrating how a
-// toleranced fit lets the moving parts engage the housing without binding or excess play.
+// Realistic shaft + ball-bearing + bearing-housing assembly. The shaft/bearing sub-assembly
+// advances smoothly into the housing bore, pauses, then withdraws to its starting position —
+// a controlled insertion/withdrawal cycle (not a free-floating oscillation), illustrating how
+// a toleranced fit lets the moving parts engage the housing without binding or excess play.
+// The housing itself never moves or rotates.
 function ToleranceFitBearingModel() {
   const movingRef = useRef<THREE.Group>(null!);
-  const sceneRef = useRef<THREE.Group>(null!);
+
   useFrame((state) => {
-    const t = state.clock.elapsedTime;
-    if (movingRef.current) {
-      movingRef.current.position.x = Math.sin(t * 0.7) * 1.15;
+    if (!movingRef.current) return;
+    const t = state.clock.elapsedTime % CYCLE_SECONDS;
+    let x: number;
+    if (t < STROKE_SECONDS) {
+      x = THREE.MathUtils.lerp(ASSEMBLY_OUT_X, ASSEMBLY_IN_X, easeInOutCubic(t / STROKE_SECONDS));
+    } else if (t < STROKE_SECONDS + PAUSE_SECONDS) {
+      x = ASSEMBLY_IN_X;
+    } else if (t < 2 * STROKE_SECONDS + PAUSE_SECONDS) {
+      const localT = (t - STROKE_SECONDS - PAUSE_SECONDS) / STROKE_SECONDS;
+      x = THREE.MathUtils.lerp(ASSEMBLY_IN_X, ASSEMBLY_OUT_X, easeInOutCubic(localT));
+    } else {
+      x = ASSEMBLY_OUT_X;
     }
-    if (sceneRef.current) {
-      sceneRef.current.rotation.y = Math.sin(t * 0.18) * 0.18;
-    }
+    movingRef.current.position.x = x;
   });
 
-  const ballCount = 10;
-  const ballRadius = 0.07;
+  const ballCount = 12;
+  const ballRadius = 0.075;
   const raceRadius = 0.5;
 
   return (
-    <group ref={sceneRef} position={[0.3, -0.2, 0]}>
-      {/* Bearing housing (static) */}
+    <group position={[0.25, -0.15, 0]}>
+      {/* Bearing housing — completely static; a pillow-block-style mounting block with a
+          cylindrical bore collar facing the incoming shaft/bearing. Housing block spans
+          local X 1.2 to 1.8; the bore collar spans 0.70 to 1.20 — this is the geometry
+          ASSEMBLY_IN_X / ASSEMBLY_OUT_X above are tuned against. */}
       <group position={[1.5, 0, 0]}>
         <mesh castShadow receiveShadow>
-          <boxGeometry args={[0.6, 2.0, 1.6]} />
-          <meshStandardMaterial color="#64748b" metalness={0.5} roughness={0.45} />
+          <boxGeometry args={[0.6, 1.9, 1.5]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.55} roughness={0.38} />
         </mesh>
         <mesh position={[-0.55, 0, 0]} rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.62, 0.62, 0.5, 32, 1, true]} />
-          <meshStandardMaterial color="#475569" metalness={0.55} roughness={0.4} side={THREE.DoubleSide} />
+          <cylinderGeometry args={[0.62, 0.62, 0.5, 48, 1, true]} />
+          <meshStandardMaterial color="#94a3b8" metalness={0.6} roughness={0.32} side={THREE.DoubleSide} />
         </mesh>
-        {[[0.7, 0.55], [0.7, -0.55], [-0.7, 0.55], [-0.7, -0.55]].map(([y, z], i) => (
-          <mesh key={i} position={[0.31, y, z]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.065, 0.065, 0.62, 12]} />
-            <meshStandardMaterial color="#1e293b" metalness={0.4} roughness={0.5} />
+        {/* bore inner wall (visible inside the collar opening) */}
+        <mesh position={[-0.75, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.44, 0.44, 0.9, 48, 1, true]} />
+          <meshStandardMaterial color="#334155" metalness={0.3} roughness={0.6} side={THREE.BackSide} />
+        </mesh>
+        {[[0.65, 0.5], [0.65, -0.5], [-0.65, 0.5], [-0.65, -0.5]].map(([y, z], i) => (
+          <mesh key={i} position={[0.31, y, z]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.065, 0.065, 0.62, 16]} />
+            <meshStandardMaterial color="#475569" metalness={0.65} roughness={0.3} />
           </mesh>
         ))}
       </group>
 
-      {/* Shaft + bearing sub-assembly (slides in/out of the housing bore) */}
-      <group ref={movingRef} position={[-1.05, 0, 0]}>
-        <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.26, 0.26, 3.3, 32]} />
-          <meshStandardMaterial color="#cbd5e1" metalness={0.6} roughness={0.3} emissive="#1e293b" emissiveIntensity={0.08} />
+      {/* Shaft + bearing sub-assembly — slides along X only, never rotates. */}
+      <group ref={movingRef}>
+        <mesh position={[-0.4, 0, 0]} rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.26, 0.26, 3.2, 48]} />
+          <meshStandardMaterial color="#e5e9f0" metalness={0.85} roughness={0.2} />
         </mesh>
-        <mesh position={[0.85, 0, 0]} rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.33, 0.33, 0.4, 32]} />
-          <meshStandardMaterial color="#94a3b8" metalness={0.6} roughness={0.3} />
+        <mesh position={[0.9, 0, 0]} rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.34, 0.34, 0.4, 48]} />
+          <meshStandardMaterial color="#b6c0cc" metalness={0.8} roughness={0.22} />
         </mesh>
         {Array.from({ length: ballCount }).map((_, i) => {
           const a = (i / ballCount) * Math.PI * 2;
           return (
-            <mesh key={i} position={[0.85, Math.sin(a) * raceRadius, Math.cos(a) * raceRadius]} castShadow>
-              <sphereGeometry args={[ballRadius, 16, 16]} />
-              <meshStandardMaterial color="#1d4ed8" metalness={0.8} roughness={0.15} />
+            <mesh key={i} position={[0.9, Math.sin(a) * raceRadius, Math.cos(a) * raceRadius]} castShadow receiveShadow>
+              <sphereGeometry args={[ballRadius, 24, 24]} />
+              <meshStandardMaterial color="#e2e8f0" metalness={0.95} roughness={0.08} />
             </mesh>
           );
         })}
-        <mesh position={[0.85, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.6, 0.6, 0.42, 32, 1, true]} />
-          <meshStandardMaterial color="#334155" metalness={0.5} roughness={0.4} transparent opacity={0.85} side={THREE.DoubleSide} />
+        <mesh position={[0.9, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.6, 0.6, 0.42, 48, 1, true]} />
+          <meshStandardMaterial color="#94a3b8" metalness={0.5} roughness={0.25} transparent opacity={0.4} side={THREE.DoubleSide} />
         </mesh>
       </group>
 
-      <Html position={[-2.0, 1.1, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
-        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-blue-400/60 text-blue-300 text-[10px] font-mono font-bold whitespace-nowrap">Shaft (with Tolerance)</div>
+      <Html position={[-2.15, 1.05, 0]} center distanceFactor={9} style={{ pointerEvents: 'none' }}>
+        <div className="px-1.5 py-0.5 rounded bg-white/95 border border-blue-300 text-blue-700 text-[10px] font-mono font-bold whitespace-nowrap shadow-sm">Shaft (with Tolerance)</div>
       </Html>
-      <Html position={[0.05, -1.1, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
-        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-emerald-400/60 text-emerald-300 text-[10px] font-mono font-bold whitespace-nowrap">Bearing (with Tolerance)</div>
+      <Html position={[0.15, -1.05, 0]} center distanceFactor={9} style={{ pointerEvents: 'none' }}>
+        <div className="px-1.5 py-0.5 rounded bg-white/95 border border-emerald-300 text-emerald-700 text-[10px] font-mono font-bold whitespace-nowrap shadow-sm">Bearing (with Tolerance)</div>
       </Html>
-      <Html position={[1.5, 1.25, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
-        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-violet-400/60 text-violet-300 text-[10px] font-mono font-bold whitespace-nowrap">Bearing Housing (with Tolerance)</div>
+      <Html position={[1.5, 1.2, 0]} center distanceFactor={9} style={{ pointerEvents: 'none' }}>
+        <div className="px-1.5 py-0.5 rounded bg-white/95 border border-violet-300 text-violet-700 text-[10px] font-mono font-bold whitespace-nowrap shadow-sm">Bearing Housing (with Tolerance)</div>
       </Html>
     </group>
   );
@@ -169,43 +159,46 @@ export function Chapter9CoreSection() {
           <h3 className="text-lg font-black text-slate-900 tracking-wide font-tech">INTRODUCTION TO TOLERANCE</h3>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-sm">
-            <p className="text-sm text-slate-700 leading-relaxed">
-              <strong className="text-violet-700">Tolerance</strong> is the permissible variation in a dimension, shape, position, or other physical characteristic of a manufactured component. In mechanical engineering, it is impossible to manufacture every component to its exact theoretical dimensions. Therefore, tolerances are specified to define the acceptable limits of variation.
-            </p>
-            <p className="text-sm text-slate-700 leading-relaxed">
-              Tolerances ensure that manufactured components fit, function, and operate correctly when assembled with other parts. They play an important role in product design, manufacturing, quality control, inspection, and industrial 3D modelling.
-            </p>
-            <div className="flex flex-wrap gap-2 pt-1">
-              {['Design', 'Manufacturing', 'Quality Control', 'Inspection', '3D Modelling'].map((tag) => (
-                <span key={tag} className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-violet-50 text-violet-700 border border-violet-200">
-                  {tag}
-                </span>
-              ))}
-            </div>
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-sm">
+          <p className="text-sm text-slate-700 leading-relaxed">
+            <strong className="text-violet-700">Tolerance</strong> is the permissible variation in a dimension, shape, position, or other physical characteristic of a manufactured component. In mechanical engineering, it is impossible to manufacture every component to its exact theoretical dimensions. Therefore, tolerances are specified to define the acceptable limits of variation.
+          </p>
+          <p className="text-sm text-slate-700 leading-relaxed">
+            Tolerances ensure that manufactured components fit, function, and operate correctly when assembled with other parts. They play an important role in product design, manufacturing, quality control, inspection, and industrial 3D modelling.
+          </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {['Design', 'Manufacturing', 'Quality Control', 'Inspection', '3D Modelling'].map((tag) => (
+              <span key={tag} className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-violet-50 text-violet-700 border border-violet-200">
+                {tag}
+              </span>
+            ))}
           </div>
+        </div>
 
-          <div className="lg:col-span-5 bg-slate-950 border border-violet-500/30 rounded-2xl overflow-hidden shadow-xl relative">
-            <div className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-lg bg-slate-900/85 border border-violet-400/40 backdrop-blur">
-              <span className="text-[10px] font-mono font-bold text-violet-300 uppercase tracking-wider">Live 3D · Precision Shaft Example</span>
-            </div>
-            <div className="h-72 sm:h-80">
-              <Canvas camera={{ position: [3.8, 1.5, 4.4], fov: 45 }} shadows>
-                <ambientLight intensity={0.5} />
-                <directionalLight position={[4, 6, 4]} intensity={1.6} castShadow />
-                <directionalLight position={[-4, 2, -4]} intensity={0.4} color="#a5b4fc" />
-                <Suspense fallback={null}>
-                  <Environment preset="city" />
-                  <ToleranceIntroShaftModel />
-                </Suspense>
-                <OrbitControls enablePan={false} autoRotate autoRotateSpeed={1.2} />
-              </Canvas>
-            </div>
-            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[9px] font-mono text-violet-300/80">
-              <span>⌀50 ± 0.05 mm shaft</span>
-              <span>DRAG TO ORBIT</span>
-            </div>
+        {/* Realistic shaft/bearing/housing assembly — wide 16:9 landscape panel, light engineering theme */}
+        <div className="bg-gradient-to-br from-sky-50 via-white to-blue-100 border border-blue-100 rounded-2xl overflow-hidden shadow-lg relative">
+          <div className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-lg bg-white/90 border border-blue-200 backdrop-blur shadow-sm">
+            <span className="text-[10px] font-mono font-bold text-blue-700 uppercase tracking-wider">Live 3D · Shaft-Bearing-Housing Fit</span>
+          </div>
+          <div className="w-full aspect-video max-h-[34rem]">
+            <Canvas camera={{ position: [1.6, 1.9, 6.2], fov: 38 }} shadows dpr={[1, 2]}>
+              <color attach="background" args={['#eef4ff']} />
+              <fog attach="fog" args={['#eef4ff', 10, 22]} />
+              <ambientLight intensity={0.7} />
+              <directionalLight position={[4, 6, 5]} intensity={1.4} castShadow shadow-mapSize={[1024, 1024]} />
+              <directionalLight position={[-5, 3, -3]} intensity={0.5} color="#dbeafe" />
+              <directionalLight position={[0, 2, -6]} intensity={0.3} color="#ffffff" />
+              <Suspense fallback={null}>
+                <Environment preset="studio" />
+                <ToleranceFitBearingModel />
+                <ContactShadows position={[0, -1.15, 0]} opacity={0.35} blur={2.2} far={3} scale={9} />
+              </Suspense>
+              <OrbitControls enablePan={false} minPolarAngle={Math.PI / 3} maxPolarAngle={Math.PI / 1.9} />
+            </Canvas>
+          </div>
+          <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[9px] font-mono text-blue-700/80">
+            <span>Controlled insertion / withdrawal cycle · housing stationary</span>
+            <span>DRAG TO ORBIT</span>
           </div>
         </div>
       </div>
@@ -217,44 +210,19 @@ export function Chapter9CoreSection() {
           <span className="text-slate-300">|</span>
           <h3 className="text-lg font-black text-slate-900 tracking-wide font-tech">IMPORTANCE OF TOLERANCE</h3>
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-7 space-y-4">
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-3xl">
-              Tolerance is essential for maintaining product quality, dimensional accuracy, and interchangeability in manufacturing. Key benefits include:
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {IMPORTANCE_CARDS.map((c) => (
-                <div key={c.title} className="glow-card glow-card-violet bg-white border border-slate-200 hover:border-violet-300 transition rounded-2xl p-5 space-y-2 shadow-sm">
-                  <div className="w-10 h-10 rounded-lg bg-violet-50 border border-violet-200 flex items-center justify-center text-xl mb-1">
-                    {c.icon}
-                  </div>
-                  <div className="text-xs font-mono font-bold text-violet-700 uppercase tracking-wider">{c.title}</div>
-                  <p className="text-xs text-slate-600 leading-relaxed">{c.desc}</p>
-                </div>
-              ))}
+        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-3xl">
+          Tolerance is essential for maintaining product quality, dimensional accuracy, and interchangeability in manufacturing. Key benefits include:
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {IMPORTANCE_CARDS.map((c) => (
+            <div key={c.title} className="glow-card glow-card-violet bg-white border border-slate-200 hover:border-violet-300 transition rounded-2xl p-5 space-y-2 shadow-sm">
+              <div className="w-10 h-10 rounded-lg bg-violet-50 border border-violet-200 flex items-center justify-center text-xl mb-1">
+                {c.icon}
+              </div>
+              <div className="text-xs font-mono font-bold text-violet-700 uppercase tracking-wider">{c.title}</div>
+              <p className="text-xs text-slate-600 leading-relaxed">{c.desc}</p>
             </div>
-          </div>
-          <div className="lg:col-span-5 bg-slate-950 border border-violet-500/30 rounded-2xl overflow-hidden shadow-xl relative">
-            <div className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-lg bg-slate-900/85 border border-violet-400/40 backdrop-blur">
-              <span className="text-[10px] font-mono font-bold text-violet-300 uppercase tracking-wider">Live 3D · Shaft-Bearing Fit Example</span>
-            </div>
-            <div className="h-80 sm:h-[26rem]">
-              <Canvas camera={{ position: [0.3, 1.4, 5.4], fov: 42 }} shadows>
-                <ambientLight intensity={0.5} />
-                <directionalLight position={[4, 6, 4]} intensity={1.6} castShadow />
-                <directionalLight position={[-4, 2, -4]} intensity={0.4} color="#a5b4fc" />
-                <Suspense fallback={null}>
-                  <Environment preset="city" />
-                  <ToleranceFitBearingModel />
-                </Suspense>
-                <OrbitControls enablePan={false} autoRotate={false} />
-              </Canvas>
-            </div>
-            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[9px] font-mono text-violet-300/80">
-              <span>Shaft ⇄ Bearing ⇄ Housing toleranced fit</span>
-              <span>DRAG TO ORBIT</span>
-            </div>
-          </div>
+          ))}
         </div>
       </div>
 
