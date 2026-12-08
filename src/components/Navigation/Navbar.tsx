@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import SearchModal from '../Search/SearchModal';
@@ -14,6 +14,18 @@ export default function Navbar() {
   const [activeDropdown, setActiveDropdown] = useState<'workflow' | 'projects' | 'topics' | 'standards' | null>(null);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(0);
+
+  useLayoutEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const update = () => setHeaderHeight(el.offsetHeight);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -107,11 +119,14 @@ export default function Navbar() {
 
   return (
     <>
+      {/* Spacer reserving the header's height in document flow, since the header itself is fixed */}
+      <div style={{ height: headerHeight }} aria-hidden="true" />
       <motion.header
+        ref={headerRef}
         initial={{ y: -12, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.4, ease: JITTER_EASE }}
-        className="sticky top-0 w-full z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm"
+        className="fixed top-0 inset-x-0 w-full z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm"
       >
         {/* Lasak EDU Top Utility Bar */}
         <div className="hidden lg:block bg-slate-50 border-b border-slate-200">
