@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, Suspense } from 'react';
+import { useState, useRef, useCallback, useEffect, Suspense } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Text } from '@react-three/drei';
 import * as THREE from 'three';
@@ -379,6 +379,45 @@ const LESSONS = [
 
 export default function ToleranceModule() {
   const [activeLesson, setActiveLesson] = useState('ch9-core');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const sectionRefs = useRef(new Map<string, HTMLElement>());
+
+  const registerSection = useCallback((id: string) => (el: HTMLElement | null) => {
+    if (el) sectionRefs.current.set(id, el);
+    else sectionRefs.current.delete(id);
+  }, []);
+
+  const scrollToSection = useCallback((id: string) => {
+    const el = sectionRefs.current.get(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setActiveLesson(id);
+    }
+    setMobileNavOpen(false);
+  }, []);
+
+  useEffect(() => {
+    const elements = LESSONS
+      .map((l) => sectionRefs.current.get(l.id))
+      .filter((el): el is HTMLElement => !!el);
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0) {
+          const id = visible[0].target.getAttribute('data-section-id');
+          if (id) setActiveLesson(id);
+        }
+      },
+      { rootMargin: '-120px 0px -65% 0px', threshold: 0 }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
 
   // Hole parameters
   const [holeNominal] = useState(50.00);
@@ -407,89 +446,116 @@ export default function ToleranceModule() {
 
       {/* Main layout */}
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row gap-6 flex-1">
-        {/* Sidebar */}
-        <aside className="hidden lg:block w-60 shrink-0">
-          <div className="sticky top-28 h-[calc(100vh-7rem)] overflow-y-auto space-y-1.5 bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
-            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2 px-2 flex items-center justify-between">
-              <span>Chapter 9 Modules</span>
-              <span className="text-blue-600 font-mono font-bold">{LESSONS.length}</span>
+        {/* Sidebar (desktop + tablet) */}
+        <aside className="hidden md:block md:w-52 lg:w-64 shrink-0">
+          <div className="sticky top-28 h-[calc(100vh-7rem)] overflow-y-auto bg-gradient-to-b from-white to-sky-50/40 p-3 rounded-2xl border border-slate-200 shadow-sm">
+            <div className="flex items-center justify-between px-2 pb-2.5 mb-2 border-b border-slate-200">
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.12em]">Chapter 9 Modules</span>
+              <span className="flex items-center justify-center h-5 w-5 rounded-full bg-blue-600 text-white text-[10px] font-bold">9</span>
             </div>
-            {LESSONS.map((l) => (
-              <button
-                key={l.id}
-                onClick={() => setActiveLesson(l.id)}
-                className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-between group ${
-                  activeLesson === l.id
-                    ? 'bg-blue-50 text-blue-700 border border-blue-200 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent'
-                }`}
-              >
-                <div className="flex items-center gap-2 truncate">
-                  <span className="text-sm shrink-0">{l.icon}</span>
-                  <span className="truncate">{l.label}</span>
-                </div>
-                {l.badge && (
-                  <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0 ${
-                    activeLesson === l.id ? 'bg-blue-600 text-white font-bold' : 'bg-slate-100 text-slate-500 border border-slate-200'
-                  }`}>
-                    {l.badge}
-                  </span>
-                )}
-              </button>
-            ))}
+            <div className="space-y-1.5">
+              {LESSONS.map((l) => {
+                const active = activeLesson === l.id;
+                return (
+                  <button
+                    key={l.id}
+                    onClick={() => scrollToSection(l.id)}
+                    className={`w-full text-left px-2.5 py-2.5 rounded-xl text-xs transition-all flex items-center gap-2.5 border ${
+                      active
+                        ? 'bg-blue-50 text-blue-800 border-blue-200 shadow-sm'
+                        : 'text-slate-600 border-transparent hover:text-slate-900 hover:bg-slate-50'
+                    }`}
+                  >
+                    <span
+                      className={`flex items-center justify-center h-7 w-7 rounded-lg text-sm shrink-0 transition ${
+                        active ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 text-slate-500'
+                      }`}
+                    >
+                      {l.icon}
+                    </span>
+                    <span className={`flex-1 truncate ${active ? 'font-bold' : 'font-semibold'}`}>{l.label}</span>
+                    {l.badge && (
+                      <span className={`text-[8.5px] font-mono px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0 ${
+                        active ? 'bg-blue-600 text-white font-bold' : 'bg-slate-100 text-slate-500 border border-slate-200'
+                      }`}>
+                        {l.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </aside>
 
-        {/* Mobile tabs */}
-        <div className="lg:hidden flex gap-2 overflow-x-auto pb-2 w-full">
-          {LESSONS.map((l) => (
-            <button
-              key={l.id}
-              onClick={() => setActiveLesson(l.id)}
-              className={`shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border ${
-                activeLesson === l.id ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-white border-slate-200 text-slate-600'
-              }`}
-            >
-              <span>{l.icon}</span>
-              <span>{l.label}</span>
-            </button>
-          ))}
+        {/* Mobile nav toggle */}
+        <div className="md:hidden w-full">
+          <button
+            onClick={() => setMobileNavOpen((v) => !v)}
+            className="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-white border border-slate-200 shadow-sm text-sm font-bold text-slate-800"
+          >
+            <span className="flex items-center gap-2">
+              <span className="flex items-center justify-center h-6 w-6 rounded-md bg-blue-600 text-white text-xs">
+                {LESSONS.find((l) => l.id === activeLesson)?.icon}
+              </span>
+              Chapter 9 Modules · {LESSONS.find((l) => l.id === activeLesson)?.label}
+            </span>
+            <span className={`text-slate-400 transition-transform ${mobileNavOpen ? 'rotate-180' : ''}`}>▾</span>
+          </button>
+
+          {mobileNavOpen && (
+            <div className="mt-2 bg-white border border-slate-200 rounded-2xl shadow-lg p-2 space-y-1 max-h-[70vh] overflow-y-auto">
+              {LESSONS.map((l) => {
+                const active = activeLesson === l.id;
+                return (
+                  <button
+                    key={l.id}
+                    onClick={() => scrollToSection(l.id)}
+                    className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-2.5 border ${
+                      active ? 'bg-blue-50 text-blue-800 border-blue-200' : 'text-slate-600 border-transparent hover:bg-slate-50'
+                    }`}
+                  >
+                    <span className={`flex items-center justify-center h-7 w-7 rounded-lg text-sm shrink-0 ${active ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
+                      {l.icon}
+                    </span>
+                    <span className="flex-1 truncate">{l.label}</span>
+                    {l.badge && (
+                      <span className={`text-[8.5px] font-mono px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0 ${active ? 'bg-blue-600 text-white font-bold' : 'bg-slate-100 text-slate-500 border border-slate-200'}`}>
+                        {l.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Content */}
         <main className="flex-1 min-w-0 space-y-8">
 
           {/* ── CHAPTER 9 CORE & INTRODUCTION ── */}
-          {activeLesson === 'ch9-core' && (
-            <section className="space-y-8">
-              <Chapter9CoreSection />
-            </section>
-          )}
+          <section id="ch9-core" ref={registerSection('ch9-core')} data-section-id="ch9-core" className="scroll-mt-28 space-y-8">
+            <Chapter9CoreSection />
+          </section>
 
           {/* ── TYPES OF DIMENSIONAL TOLERANCE ── */}
-          {activeLesson === 'types' && (
-            <section className="space-y-6">
-              <DimensionalToleranceTypesSection />
-            </section>
-          )}
+          <section id="types" ref={registerSection('types')} data-section-id="types" className="scroll-mt-28 space-y-6">
+            <DimensionalToleranceTypesSection />
+          </section>
 
           {/* ── DIMENSIONAL VS GEOMETRIC (GD&T) ── */}
-          {activeLesson === 'dim-vs-geom' && (
-            <section className="space-y-6">
-              <DimVsGeomSection />
-            </section>
-          )}
+          <section id="dim-vs-geom" ref={registerSection('dim-vs-geom')} data-section-id="dim-vs-geom" className="scroll-mt-28 space-y-6">
+            <DimVsGeomSection />
+          </section>
 
           {/* ── GENERAL TOLERANCE (TITLE BLOCK) ── */}
-          {activeLesson === 'general-tol' && (
-            <section className="space-y-6">
-              <GeneralToleranceSection />
-            </section>
-          )}
+          <section id="general-tol" ref={registerSection('general-tol')} data-section-id="general-tol" className="scroll-mt-28 space-y-6">
+            <GeneralToleranceSection />
+          </section>
 
           {/* ── 3D SHAFT / HOLE LAB ── */}
-          {activeLesson === 'lab' && (
-            <section className="space-y-6">
+          <section id="lab" ref={registerSection('lab')} data-section-id="lab" className="scroll-mt-28 space-y-6">
               <div>
                 <h2 className="text-xl font-black text-text-primary tracking-wide">3D SHAFT / HOLE LAB</h2>
                 <p className="text-sm text-text-secondary mt-1">Adjust hole and shaft dimensions to visualize clearance, transition, and interference fits in 3D.</p>
@@ -566,12 +632,10 @@ export default function ToleranceModule() {
                   actualShaft={actualShaft} actualHole={actualHole}
                 />
               </Viewer3D>
-            </section>
-          )}
+          </section>
 
           {/* ── TOLERANCE DIAGRAM ── */}
-          {activeLesson === 'diagram' && (
-            <section className="space-y-6">
+          <section id="diagram" ref={registerSection('diagram')} data-section-id="diagram" className="scroll-mt-28 space-y-6">
               <div>
                 <h2 className="text-xl font-black text-text-primary tracking-wide">TOLERANCE ZONE DIAGRAM</h2>
                 <p className="text-sm text-text-secondary mt-1">Interactive tolerance zone visualization for hole and shaft. Move the "ACTUAL" sliders to see whether the part is in or out of tolerance.</p>
@@ -604,12 +668,10 @@ export default function ToleranceModule() {
                   </div>
                 </div>
               </div>
-            </section>
-          )}
+          </section>
 
           {/* ── FITS ANIMATION ── */}
-          {activeLesson === 'fits' && (
-            <section className="space-y-6">
+          <section id="fits" ref={registerSection('fits')} data-section-id="fits" className="scroll-mt-28 space-y-6">
               <div>
                 <h2 className="text-xl font-black text-text-primary tracking-wide">SHAFT & HOLE FIT ANIMATION</h2>
                 <p className="text-sm text-text-secondary mt-1">Animate shaft entering a hole for each fit condition. Select a fit type:</p>
@@ -650,32 +712,27 @@ export default function ToleranceModule() {
               <Viewer3D height={400}>
                 <ShaftEntryAnimation mode={fitMode} />
               </Viewer3D>
-            </section>
-          )}
+          </section>
 
           {/* ── VIDEOS ── */}
-          {activeLesson === 'videos' && (
-            <section className="space-y-6">
-              <div>
-                <h2 className="text-xl font-black text-slate-900 tracking-wide font-tech">VIDEO LEARNING</h2>
-                <p className="text-sm text-slate-600 mt-1">Six comprehensive lessons covering dimensional tolerance theory and application.</p>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {TOL_VIDEOS.map((v) => <VideoCard key={v.id} v={v} />)}
-              </div>
-            </section>
-          )}
+          <section id="videos" ref={registerSection('videos')} data-section-id="videos" className="scroll-mt-28 space-y-6">
+            <div>
+              <h2 className="text-xl font-black text-slate-900 tracking-wide font-tech">VIDEO LEARNING</h2>
+              <p className="text-sm text-slate-600 mt-1">Six comprehensive lessons covering dimensional tolerance theory and application.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {TOL_VIDEOS.map((v) => <VideoCard key={v.id} v={v} />)}
+            </div>
+          </section>
 
           {/* ── PRACTICE ── */}
-          {activeLesson === 'practice' && (
-            <section className="space-y-6">
-              <div>
-                <h2 className="text-xl font-black text-slate-900 tracking-wide font-tech">PRACTICE EXERCISES</h2>
-                <p className="text-sm text-slate-600 mt-1">Is the measured dimension within tolerance? Work through each engineering scenario.</p>
-              </div>
-              <PracticeSection />
-            </section>
-          )}
+          <section id="practice" ref={registerSection('practice')} data-section-id="practice" className="scroll-mt-28 space-y-6">
+            <div>
+              <h2 className="text-xl font-black text-slate-900 tracking-wide font-tech">PRACTICE EXERCISES</h2>
+              <p className="text-sm text-slate-600 mt-1">Is the measured dimension within tolerance? Work through each engineering scenario.</p>
+            </div>
+            <PracticeSection />
+          </section>
 
         </main>
       </div>
