@@ -1378,7 +1378,7 @@ const SYMBOL_PART_MAP: Record<string, { partId: PartId; feature: string }> = {
   angularity: { partId: 'rodShank', feature: 'Big-end split-line cut at a basic angle to the rod centerline' },
   position: { partId: 'rodCap', feature: 'Rod-cap bolt-hole true position' },
   concentricity: { partId: 'bearingInsert', feature: 'Bearing-insert bore concentric with the big-end bore axis' },
-  symmetry: { partId: 'rodCap', feature: 'Rod cap mass symmetric about the rod center plane' },
+  symmetry: { partId: 'rodCap', feature: 'Keyway slot walls symmetric about the main journal center plane (Datum A)' },
   'circular-runout': { partId: 'wristPin', feature: 'Wrist pin single cross-section runout about its own axis' },
   'total-runout': { partId: 'bigEnd', feature: 'Big-end bore full-length runout about the crank axis' },
 };
@@ -1430,6 +1430,7 @@ const OVERVIEW_CAMERA: { pos: [number, number, number]; look: [number, number, n
 const CRANKSHAFT_CAMERA: { pos: [number, number, number]; look: [number, number, number] } = { pos: [3.6, 1.6, 4.4], look: [0, 0.3, 0] };
 const CRANKSHAFT_PROFILE_CAMERA: { pos: [number, number, number]; look: [number, number, number] } = { pos: [2.6, 1.9, 4.8], look: [-0.6, 1.0, 0.2] };
 const CRANKSHAFT_PARALLEL_CAMERA: { pos: [number, number, number]; look: [number, number, number] } = { pos: [4.0, 1.9, 5.4], look: [-1.3, 0.7, 0] };
+const CRANKSHAFT_SYMMETRY_CAMERA: { pos: [number, number, number]; look: [number, number, number] } = { pos: [3.9, 2.0, 4.6], look: [0, 0.3, 0] };
 
 // Perpendicularity gets a dedicated crankshaft example (Main Bearing Journal axis = Datum A, Flywheel
 // Flange mounting face = controlled feature) instead of the piston/rod assembly, since perpendicularity
@@ -1649,6 +1650,81 @@ function CrankshaftParallelModel({ viewMode }: { viewMode: 'overview' | 'focused
           <Html position={[pinOffset, pinY + pinLength / 2 + 0.9, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
             <div className="px-2 py-1 rounded-md bg-slate-900/90 border border-amber-400/60 text-amber-300 text-[10px] font-mono font-bold whitespace-nowrap">
               ▲ Crank Pin
+            </div>
+          </Html>
+        </>
+      )}
+    </group>
+  );
+}
+
+// Symmetry gets its own crankshaft example too — a keyway slot cut into the main bearing journal,
+// whose two side walls must be symmetric about the journal's own center plane (Datum A). This is the
+// textbook symmetry case (equal-and-opposite features about a datum center plane) and reads far more
+// clearly than a generic part, since the datum plane and the two controlled walls are all visible at once.
+function CrankshaftKeywayModel({ viewMode }: { viewMode: 'overview' | 'focused' | 'isolated' }) {
+  const journalLength = 1.6;
+  const journalRadius = 0.42;
+  const slotWidth = 0.46; // distance between the two slot side walls
+  const slotDepth = 0.22; // how far the slot cuts into the journal, radially
+  const slotLength = 0.9; // slot length along the shaft axis
+
+  // Axis convention (matches the other crankshaft models): local X is radial (renders as "up/down"
+  // once the whole group is rotated 90° about Z below), local Y runs along the shaft's length, and
+  // local Z is the transverse direction across the top of the shaft — the axis the two slot walls
+  // are separated along, symmetric about the Z = 0 datum center plane.
+  const slotX = journalRadius - slotDepth / 2 + 0.03; // radial position of the slot's center
+
+  return (
+    <group position={[0, 0.3, 0]} rotation={[0, 0, Math.PI / 2]}>
+      {/* Main Bearing Journal — hosts both the datum feature (its own OD) and the controlled keyway */}
+      <mesh castShadow receiveShadow>
+        <cylinderGeometry args={[journalRadius, journalRadius, journalLength, 48]} />
+        <RealisticMetal color="#3b82f6" roughness={0.25} metalness={0.85} />
+      </mesh>
+
+      {/* Keyway slot — a notch machined into the journal's top, running along the shaft axis */}
+      <mesh position={[slotX, 0, 0]} castShadow receiveShadow>
+        <boxGeometry args={[slotDepth + 0.06, slotLength, slotWidth]} />
+        <meshStandardMaterial color="#0f172a" roughness={0.6} metalness={0.3} />
+      </mesh>
+      <Html position={[journalRadius + 0.25, slotLength / 2 + 0.15, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
+        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-amber-400/60 text-amber-300 text-[9px] font-mono font-bold whitespace-nowrap">⌯ 0.03</div>
+      </Html>
+
+      {/* Datum center plane A — slices lengthwise through the journal's axis; the two slot walls must
+          be symmetric (equidistant) about this plane */}
+      <mesh>
+        <planeGeometry args={[journalRadius * 2 + 0.5, journalLength + 0.5]} />
+        <meshStandardMaterial color="#ec4899" transparent opacity={0.28} side={THREE.DoubleSide} />
+      </mesh>
+      <Line points={[[-journalRadius - 0.3, 0, 0], [journalRadius + 0.3, 0, 0]]} color="#f472b6" lineWidth={2} dashed dashScale={6} />
+      <Html position={[-journalRadius - 0.5, 0, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
+        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-pink-400/60 text-pink-300 text-[9px] font-mono font-bold whitespace-nowrap">DATUM A — CENTER PLANE</div>
+      </Html>
+
+      {/* The two slot side walls — dashed, equidistant from the datum center plane */}
+      <Line points={[[slotX - slotDepth / 2 - 0.02, -slotLength / 2 - 0.1, -slotWidth / 2], [slotX - slotDepth / 2 - 0.02, slotLength / 2 + 0.1, -slotWidth / 2]]} color="#facc15" lineWidth={1.5} dashed dashScale={6} />
+      <Line points={[[slotX - slotDepth / 2 - 0.02, -slotLength / 2 - 0.1, slotWidth / 2], [slotX - slotDepth / 2 - 0.02, slotLength / 2 + 0.1, slotWidth / 2]]} color="#facc15" lineWidth={1.5} dashed dashScale={6} />
+
+      {/* Tolerance zone — two thin cyan slabs, 0.03 mm either side of the ideal symmetric wall location */}
+      {[-slotWidth / 2, slotWidth / 2].map((z, i) => (
+        <mesh key={i} position={[slotX, 0, z]}>
+          <boxGeometry args={[slotDepth + 0.12, slotLength + 0.1, 0.03]} />
+          <meshStandardMaterial color="#22d3ee" transparent opacity={0.45} />
+        </mesh>
+      ))}
+
+      {viewMode !== 'isolated' && (
+        <>
+          <Line points={[[journalRadius + 0.1, 0, 0], [journalRadius + 0.5, 0, 0]]} color="#facc15" lineWidth={1.5} />
+          <mesh position={[journalRadius + 0.5, 0, 0]}>
+            <sphereGeometry args={[0.025, 12, 12]} />
+            <meshBasicMaterial color="#facc15" />
+          </mesh>
+          <Html position={[journalRadius + 0.62, 0, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
+            <div className="px-2 py-1 rounded-md bg-slate-900/90 border border-amber-400/60 text-amber-300 text-[10px] font-mono font-bold whitespace-nowrap">
+              ▲ Keyway Slot
             </div>
           </Html>
         </>
@@ -2098,6 +2174,10 @@ function AssemblyCameraRig({ selectedId, viewMode, autoRotate }: { selectedId: s
           ? viewMode === 'isolated'
             ? { pos: [-1.3, 0.7, 4.2] as [number, number, number], look: [-1.3, 0.7, 0] as [number, number, number] }
             : CRANKSHAFT_PARALLEL_CAMERA
+        : selectedId === 'symmetry'
+          ? viewMode === 'isolated'
+            ? { pos: [0, 0.3, 5.2] as [number, number, number], look: [0, 0.3, 0] as [number, number, number] }
+            : CRANKSHAFT_SYMMETRY_CAMERA
         : viewMode === 'overview' || !mapping
           ? OVERVIEW_CAMERA
           : viewMode === 'isolated'
@@ -2140,7 +2220,7 @@ function GdtAssemblyViewer({ selectedId, tolCellText }: { selectedId: string; to
       <div className="absolute bottom-12 right-3 z-10 max-w-[230px]">
         <div className="bg-slate-900/85 border border-amber-400/40 rounded-xl px-3 py-2 text-left">
           <div className="text-[9px] font-mono font-bold tracking-widest text-amber-300/80 uppercase">Tolerance Zone</div>
-          <div className="text-[10px] font-mono text-amber-300 mt-0.5">{selectedId === 'perpendicularity' ? 'Flywheel Flange' : selectedId === 'profile-line' ? 'Crank Web' : selectedId === 'parallelism' ? 'Crank Pin' : mapping ? PART_LABELS[mapping.partId] : ''} · {tolCellText}</div>
+          <div className="text-[10px] font-mono text-amber-300 mt-0.5">{selectedId === 'perpendicularity' ? 'Flywheel Flange' : selectedId === 'profile-line' ? 'Crank Web' : selectedId === 'parallelism' ? 'Crank Pin' : selectedId === 'symmetry' ? 'Keyway Slot' : mapping ? PART_LABELS[mapping.partId] : ''} · {tolCellText}</div>
           <div className="text-[9px] font-mono text-slate-300 mt-1 leading-relaxed">{card.deepDive.toleranceZone}</div>
         </div>
       </div>
@@ -2166,6 +2246,8 @@ function GdtAssemblyViewer({ selectedId, tolCellText }: { selectedId: string; to
             <CrankshaftProfileModel viewMode={viewMode} />
           ) : selectedId === 'parallelism' ? (
             <CrankshaftParallelModel viewMode={viewMode} />
+          ) : selectedId === 'symmetry' ? (
+            <CrankshaftKeywayModel viewMode={viewMode} />
           ) : (
             <>
               {ALL_PART_IDS.map((id) => <AssemblyPart key={id} id={id} selectedId={selectedId} viewMode={viewMode} />)}
@@ -2501,7 +2583,7 @@ function FcfBuilder() {
       <div className="lg:sticky lg:top-6 space-y-2">
         <div className="flex items-center justify-between">
           <div className="text-xs font-bold text-text-primary flex items-center gap-2">
-            <GdtSymbolSvg name={card.svgName} size={16} color={catMeta.color} /> {card.name} — {selectedId === 'perpendicularity' || selectedId === 'profile-line' || selectedId === 'parallelism' ? 'Crankshaft Assembly' : 'Piston & Connecting-Rod Assembly'}
+            <GdtSymbolSvg name={card.svgName} size={16} color={catMeta.color} /> {card.name} — {selectedId === 'perpendicularity' || selectedId === 'profile-line' || selectedId === 'parallelism' || selectedId === 'symmetry' ? 'Crankshaft Assembly' : 'Piston & Connecting-Rod Assembly'}
           </div>
           <span className="text-[10px] font-mono px-2 py-0.5 rounded-full" style={{ color: catMeta.color, borderColor: `${catMeta.color}55`, borderWidth: 1 }}>{card.categoryLabel}</span>
         </div>
