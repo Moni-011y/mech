@@ -423,17 +423,9 @@ export default function ToleranceModule() {
     <div className="min-h-screen flex flex-col bg-background text-text-primary">
       <Navbar />
 
-      {/* Main layout */}
-      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row gap-6 flex-1">
-        {/* Sidebar layout spacer — reserves the column width; the real sidebar below is position:fixed */}
-        <aside className="hidden lg:block w-72 shrink-0" aria-hidden="true" />
-
-        {/* Sidebar — truly fixed to the viewport; never scrolls, only the page content scrolls */}
-        <div
-          className="hidden lg:block fixed top-[8.75rem] w-72 z-20"
-          style={{ left: 'max(2rem, calc((100vw - 80rem) / 2 + 2rem))' }}
-        >
-          <div className="max-h-[calc(100vh-9.75rem)] overflow-y-auto rounded-[20px] border border-slate-200 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)] bg-white">
+      {/* Sidebar — truly fixed flush to the left edge of the viewport; never scrolls, only the page content scrolls */}
+      <div className="hidden lg:block fixed top-[8.75rem] left-0 w-72 z-20">
+        <div className="max-h-[calc(100vh-9.75rem)] overflow-y-auto rounded-r-[20px] border border-l-0 border-slate-200 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)] bg-white">
             {/* Header box */}
             <div className="bg-gradient-to-br from-blue-700 to-blue-600 rounded-t-[20px] px-5 pt-5 pb-5">
               <div className="text-[10px] font-bold text-blue-200 uppercase tracking-[0.18em]">Chapter 09</div>
@@ -507,6 +499,9 @@ export default function ToleranceModule() {
           </div>
         </div>
 
+      {/* Page content — offset past the fixed sidebar on desktop */}
+      <div className="lg:pl-72">
+      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row gap-6 flex-1">
         {/* Mobile tabs */}
         <div className="lg:hidden flex gap-2 overflow-x-auto pb-2 w-full">
           {LESSONS.map((l) => {
@@ -749,6 +744,7 @@ export default function ToleranceModule() {
           )}
 
         </main>
+      </div>
       </div>
 
       <Footer />
