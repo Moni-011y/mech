@@ -129,14 +129,17 @@ export function Chapter9CoreSection() {
     <div className="space-y-8">
       {/* Centered page heading */}
       <div className="text-center space-y-4 pb-2">
-        <span className="inline-flex items-center gap-2 rounded-full border border-violet-300/80 bg-white/90 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-violet-800 shadow-sm">
-          <span className="h-2 w-2 rounded-full bg-violet-500 animate-pulse" />
+        <span className="inline-flex items-center gap-2 rounded-full border border-cyan-300/80 bg-white/90 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-cyan-800 shadow-sm">
+          <span className="h-2 w-2 rounded-full bg-cyan-500 animate-pulse" />
           Chapter 09 · Mechanical Industrial Engineering
         </span>
-        <h2 className="text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold tracking-tight text-slate-900 leading-tight font-tech">
-          Tolerance <span className="bg-gradient-to-r from-violet-600 to-blue-600 bg-clip-text text-transparent">Engineering</span>
+        <h2 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 leading-tight font-tech">
+          Tolerance Engineering
         </h2>
-        <div className="mx-auto h-1 w-20 rounded-full bg-gradient-to-r from-violet-500 to-blue-500" />
+        <p className="text-lg sm:text-xl font-medium text-cyan-800">
+          Understanding the Language of Dimensional Precision
+        </p>
+        <div className="mx-auto h-1 w-20 rounded-full bg-gradient-to-r from-cyan-500 to-blue-500" />
       </div>
 
       {/* 1. Introduction to Tolerance */}
