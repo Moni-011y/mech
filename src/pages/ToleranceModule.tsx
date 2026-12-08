@@ -410,12 +410,12 @@ export default function ToleranceModule() {
         {/* Sidebar — floating two-box card with uplifting 3D effect */}
         <aside className="hidden lg:block w-64 shrink-0">
           <div className="sticky top-28 [perspective:1600px]">
-            <div className="relative transition-transform duration-500 ease-out [transform:rotateX(4deg)_rotateY(-4deg)] hover:[transform:rotateX(1deg)_rotateY(-1deg)_translateY(-4px)]">
+            <div className="relative transition-transform duration-500 ease-out [transform-style:preserve-3d] [transform:rotateX(4deg)_rotateY(-4deg)] hover:[transform:rotateX(1deg)_rotateY(-1deg)_translateY(-4px)]">
               {/* floating shadow plinth beneath the card */}
               <div className="absolute -bottom-5 left-4 right-4 h-10 bg-blue-900/20 blur-2xl rounded-full" />
 
               {/* card: box 1 (header) + box 2 (body) */}
-              <div className="relative rounded-[20px] shadow-[0_30px_55px_-18px_rgba(37,99,235,0.45)] overflow-visible">
+              <div className="relative rounded-[20px] shadow-[0_30px_55px_-18px_rgba(37,99,235,0.45)] overflow-visible [transform-style:preserve-3d]">
                 {/* BOX 1 — header */}
                 <div className="relative bg-gradient-to-br from-blue-600 to-blue-500 rounded-t-[20px] px-4 pt-4 pb-7 overflow-hidden">
                   <div className="absolute -left-2.5 top-3 h-9 w-5 bg-blue-700 rounded-r-md" />
@@ -430,16 +430,16 @@ export default function ToleranceModule() {
                 </div>
 
                 {/* BOX 2 — body (menu list) */}
-                <div className="relative bg-white -mt-3 rounded-[18px] p-3 max-h-[calc(100vh-14rem)] overflow-y-auto space-y-1.5 border border-blue-100/70">
+                <div className="relative bg-white -mt-3 rounded-[18px] p-3 max-h-[calc(100vh-14rem)] overflow-y-auto space-y-1.5 border border-blue-100/70 [transform-style:preserve-3d]">
                   {LESSONS.map((l) => {
                     const active = activeLesson === l.id;
                     return (
                       <button
                         key={l.id}
                         onClick={() => setActiveLesson(l.id)}
-                        className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-between group ${
+                        className={`relative w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between group transition-all duration-300 ease-out ${
                           active
-                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-sm'
+                            ? 'z-10 bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-[0_16px_26px_-10px_rgba(16,185,129,0.5)] scale-[1.04] [transform:translateZ(28px)]'
                             : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent'
                         }`}
                       >
