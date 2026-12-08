@@ -128,16 +128,14 @@ export function Chapter9CoreSection() {
   return (
     <div className="space-y-8">
       {/* Centered page heading */}
-      <div className="text-center space-y-3 pb-2">
-        <span className="inline-block px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-violet-50 text-violet-700 border border-violet-200 uppercase tracking-widest">
+      <div className="text-center space-y-4 pb-2">
+        <span className="inline-flex items-center gap-2 rounded-full border border-violet-300/80 bg-white/90 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-violet-800 shadow-sm">
+          <span className="h-2 w-2 rounded-full bg-violet-500 animate-pulse" />
           Chapter 09 · Mechanical Industrial Engineering
         </span>
-        <h2 className="text-4xl sm:text-5xl font-black text-slate-900 tracking-tight font-tech">
+        <h2 className="text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold tracking-tight text-slate-900 leading-tight font-tech">
           Tolerance <span className="bg-gradient-to-r from-violet-600 to-blue-600 bg-clip-text text-transparent">Engineering</span>
         </h2>
-        <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed">
-          Permissible dimensional variation, limits and fits, and the critical link between dimensional limits and real-world mechanical fit.
-        </p>
         <div className="mx-auto h-1 w-20 rounded-full bg-gradient-to-r from-violet-500 to-blue-500" />
       </div>
 
