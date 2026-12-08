@@ -188,3 +188,55 @@ html, body, #root {
     animation: none !important;
   }
 }
+
+/* Shining / glowing 3D content card effect */
+@keyframes cardShineSweep {
+  0% { transform: translateX(-150%) skewX(-20deg); }
+  100% { transform: translateX(260%) skewX(-20deg); }
+}
+.glow-card {
+  --glow-shadow: rgba(124, 58, 237, 0.35);
+  position: relative;
+  z-index: 0;
+  overflow: hidden;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease;
+}
+.glow-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.65) 45%, transparent 90%);
+  transform: translateX(-150%) skewX(-20deg);
+  mix-blend-mode: overlay;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 1;
+}
+.glow-card:hover {
+  transform: translateY(-6px) scale(1.015);
+  box-shadow: 0 20px 34px -14px var(--glow-shadow), 0 0 20px -2px var(--glow-shadow);
+}
+.glow-card:hover::after {
+  opacity: 1;
+  animation: cardShineSweep 1s ease forwards;
+}
+.glow-card-red { --glow-shadow: rgba(220, 38, 38, 0.35); }
+.glow-card-amber { --glow-shadow: rgba(217, 119, 6, 0.35); }
+.glow-card-emerald { --glow-shadow: rgba(5, 150, 105, 0.35); }
+.glow-card-violet { --glow-shadow: rgba(124, 58, 237, 0.35); }
+
+@media (prefers-reduced-motion: reduce) {
+  .glow-card {
+    transition: none;
+  }
+  .glow-card:hover {
+    transform: none;
+  }
+  .glow-card:hover::after {
+    animation: none;
+    opacity: 0;
+  }
+}

@@ -53,6 +53,84 @@ function ToleranceIntroShaftModel() {
   );
 }
 
+// Realistic shaft + ball-bearing + bearing-housing assembly: the shaft/bearing sub-assembly
+// slides in and out of the bearing housing bore on a continuous loop, illustrating how a
+// toleranced fit lets the moving parts engage the housing without binding or excess play.
+function ToleranceFitBearingModel() {
+  const movingRef = useRef<THREE.Group>(null!);
+  const sceneRef = useRef<THREE.Group>(null!);
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    if (movingRef.current) {
+      movingRef.current.position.x = Math.sin(t * 0.7) * 1.15;
+    }
+    if (sceneRef.current) {
+      sceneRef.current.rotation.y = Math.sin(t * 0.18) * 0.18;
+    }
+  });
+
+  const ballCount = 10;
+  const ballRadius = 0.07;
+  const raceRadius = 0.5;
+
+  return (
+    <group ref={sceneRef} position={[0.3, -0.2, 0]}>
+      {/* Bearing housing (static) */}
+      <group position={[1.5, 0, 0]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[0.6, 2.0, 1.6]} />
+          <meshStandardMaterial color="#64748b" metalness={0.5} roughness={0.45} />
+        </mesh>
+        <mesh position={[-0.55, 0, 0]} rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.62, 0.62, 0.5, 32, 1, true]} />
+          <meshStandardMaterial color="#475569" metalness={0.55} roughness={0.4} side={THREE.DoubleSide} />
+        </mesh>
+        {[[0.7, 0.55], [0.7, -0.55], [-0.7, 0.55], [-0.7, -0.55]].map(([y, z], i) => (
+          <mesh key={i} position={[0.31, y, z]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.065, 0.065, 0.62, 12]} />
+            <meshStandardMaterial color="#1e293b" metalness={0.4} roughness={0.5} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* Shaft + bearing sub-assembly (slides in/out of the housing bore) */}
+      <group ref={movingRef} position={[-1.05, 0, 0]}>
+        <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.26, 0.26, 3.3, 32]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.6} roughness={0.3} emissive="#1e293b" emissiveIntensity={0.08} />
+        </mesh>
+        <mesh position={[0.85, 0, 0]} rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.33, 0.33, 0.4, 32]} />
+          <meshStandardMaterial color="#94a3b8" metalness={0.6} roughness={0.3} />
+        </mesh>
+        {Array.from({ length: ballCount }).map((_, i) => {
+          const a = (i / ballCount) * Math.PI * 2;
+          return (
+            <mesh key={i} position={[0.85, Math.sin(a) * raceRadius, Math.cos(a) * raceRadius]} castShadow>
+              <sphereGeometry args={[ballRadius, 16, 16]} />
+              <meshStandardMaterial color="#1d4ed8" metalness={0.8} roughness={0.15} />
+            </mesh>
+          );
+        })}
+        <mesh position={[0.85, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.6, 0.6, 0.42, 32, 1, true]} />
+          <meshStandardMaterial color="#334155" metalness={0.5} roughness={0.4} transparent opacity={0.85} side={THREE.DoubleSide} />
+        </mesh>
+      </group>
+
+      <Html position={[-2.0, 1.1, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
+        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-blue-400/60 text-blue-300 text-[10px] font-mono font-bold whitespace-nowrap">Shaft (with Tolerance)</div>
+      </Html>
+      <Html position={[0.05, -1.1, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
+        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-emerald-400/60 text-emerald-300 text-[10px] font-mono font-bold whitespace-nowrap">Bearing (with Tolerance)</div>
+      </Html>
+      <Html position={[1.5, 1.25, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
+        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-violet-400/60 text-violet-300 text-[10px] font-mono font-bold whitespace-nowrap">Bearing Housing (with Tolerance)</div>
+      </Html>
+    </group>
+  );
+}
+
 // ═════════════════════════════════════════════════════════════════
 // 1. CHAPTER 9 CORE & WHY TOLERANCE MATTERS
 // ═════════════════════════════════════════════════════════════════
@@ -80,9 +158,6 @@ export function Chapter9CoreSection() {
           <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-tech">
             CHAPTER 9 — <span className="text-blue-600">TOLERANCE ENGINEERING</span>
           </h2>
-          <p className="text-sm sm:text-base text-slate-600 max-w-3xl leading-relaxed">
-            The book defines <strong className="text-blue-700">tolerance</strong> as the permissible variation in the size/dimension of a manufactured part. It ensures that parts can be manufactured economically while still fitting and functioning correctly.
-          </p>
         </div>
       </div>
 
@@ -142,19 +217,44 @@ export function Chapter9CoreSection() {
           <span className="text-slate-300">|</span>
           <h3 className="text-lg font-black text-slate-900 tracking-wide font-tech">IMPORTANCE OF TOLERANCE</h3>
         </div>
-        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-3xl">
-          Tolerance is essential for maintaining product quality, dimensional accuracy, and interchangeability in manufacturing. Key benefits include:
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {IMPORTANCE_CARDS.map((c) => (
-            <div key={c.title} className="bg-white border border-slate-200 hover:border-violet-300 transition rounded-2xl p-5 space-y-2 shadow-sm">
-              <div className="w-10 h-10 rounded-lg bg-violet-50 border border-violet-200 flex items-center justify-center text-xl mb-1">
-                {c.icon}
-              </div>
-              <div className="text-xs font-mono font-bold text-violet-700 uppercase tracking-wider">{c.title}</div>
-              <p className="text-xs text-slate-600 leading-relaxed">{c.desc}</p>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div className="lg:col-span-7 space-y-4">
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-3xl">
+              Tolerance is essential for maintaining product quality, dimensional accuracy, and interchangeability in manufacturing. Key benefits include:
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {IMPORTANCE_CARDS.map((c) => (
+                <div key={c.title} className="glow-card glow-card-violet bg-white border border-slate-200 hover:border-violet-300 transition rounded-2xl p-5 space-y-2 shadow-sm">
+                  <div className="w-10 h-10 rounded-lg bg-violet-50 border border-violet-200 flex items-center justify-center text-xl mb-1">
+                    {c.icon}
+                  </div>
+                  <div className="text-xs font-mono font-bold text-violet-700 uppercase tracking-wider">{c.title}</div>
+                  <p className="text-xs text-slate-600 leading-relaxed">{c.desc}</p>
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
+          <div className="lg:col-span-5 bg-slate-950 border border-violet-500/30 rounded-2xl overflow-hidden shadow-xl relative">
+            <div className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-lg bg-slate-900/85 border border-violet-400/40 backdrop-blur">
+              <span className="text-[10px] font-mono font-bold text-violet-300 uppercase tracking-wider">Live 3D · Shaft-Bearing Fit Example</span>
+            </div>
+            <div className="h-80 sm:h-[26rem]">
+              <Canvas camera={{ position: [0.3, 1.4, 5.4], fov: 42 }} shadows>
+                <ambientLight intensity={0.5} />
+                <directionalLight position={[4, 6, 4]} intensity={1.6} castShadow />
+                <directionalLight position={[-4, 2, -4]} intensity={0.4} color="#a5b4fc" />
+                <Suspense fallback={null}>
+                  <Environment preset="city" />
+                  <ToleranceFitBearingModel />
+                </Suspense>
+                <OrbitControls enablePan={false} autoRotate={false} />
+              </Canvas>
+            </div>
+            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[9px] font-mono text-violet-300/80">
+              <span>Shaft ⇄ Bearing ⇄ Housing toleranced fit</span>
+              <span>DRAG TO ORBIT</span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -171,7 +271,7 @@ export function Chapter9CoreSection() {
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white border border-red-200 hover:border-red-300 transition rounded-2xl p-5 space-y-2 shadow-sm">
+          <div className="glow-card glow-card-red bg-white border border-red-200 hover:border-red-300 transition rounded-2xl p-5 space-y-2 shadow-sm">
             <div className="w-10 h-10 rounded-lg bg-red-50 border border-red-200 flex items-center justify-center text-xl text-red-600 mb-2">
               🧩
             </div>
@@ -183,7 +283,7 @@ export function Chapter9CoreSection() {
             </p>
           </div>
 
-          <div className="bg-white border border-amber-200 hover:border-amber-300 transition rounded-2xl p-5 space-y-2 shadow-sm">
+          <div className="glow-card glow-card-amber bg-white border border-amber-200 hover:border-amber-300 transition rounded-2xl p-5 space-y-2 shadow-sm">
             <div className="w-10 h-10 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-xl text-amber-600 mb-2">
               ⚠️
             </div>
@@ -195,7 +295,7 @@ export function Chapter9CoreSection() {
             </p>
           </div>
 
-          <div className="bg-white border border-emerald-200 hover:border-emerald-300 transition rounded-2xl p-5 space-y-2 shadow-sm">
+          <div className="glow-card glow-card-emerald bg-white border border-emerald-200 hover:border-emerald-300 transition rounded-2xl p-5 space-y-2 shadow-sm">
             <div className="w-10 h-10 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-xl text-emerald-600 mb-2">
               📈
             </div>
