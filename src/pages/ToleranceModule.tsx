@@ -2,6 +2,9 @@ import { useState, useRef, useCallback, useEffect, Suspense } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Text } from '@react-three/drei';
 import * as THREE from 'three';
+import {
+  BookOpen, Scale, GitCompare, ClipboardList, Box, BarChart3, Settings2, Video, PenLine, Menu, X,
+} from 'lucide-react';
 import Navbar from '../components/Navigation/Navbar';
 import Footer from '../components/Navigation/Footer';
 import {
@@ -366,16 +369,18 @@ function Viewer3D({ children, height = 360 }: { children: React.ReactNode; heigh
 // MAIN PAGE
 // ─────────────────────────────────────────────
 const LESSONS = [
-  { id: 'ch9-core', label: 'Ch 9: Tolerance Core', icon: '📖', badge: 'BOOK' },
-  { id: 'types', label: 'Bilateral / Unilateral / Limit', icon: '⚖️', badge: 'TYPES' },
-  { id: 'dim-vs-geom', label: 'Dimensional vs GD&T', icon: '🔄', badge: 'MATRIX' },
-  { id: 'general-tol', label: 'General Tolerance (Title Block)', icon: '📋', badge: 'TABLE' },
-  { id: 'lab', label: '3D Shaft/Hole Lab', icon: '🧊', badge: '3D' },
-  { id: 'diagram', label: 'Tolerance Diagram', icon: '📊', badge: 'SVG' },
-  { id: 'fits', label: 'Fits Animation', icon: '⚙️', badge: 'ANIM' },
-  { id: 'videos', label: 'Video Learning', icon: '🎥', badge: 'VIDEOS' },
-  { id: 'practice', label: 'Practice Exercises', icon: '✏️', badge: 'QUIZ' },
+  { id: 'ch9-core', label: 'Tolerance Core', icon: BookOpen, group: 'GROUP 01 — LEARN' },
+  { id: 'types', label: 'Bilateral / Unilateral Tolerance', icon: Scale, group: 'GROUP 01 — LEARN' },
+  { id: 'dim-vs-geom', label: 'Dimensional vs Geometrical', icon: GitCompare, group: 'GROUP 01 — LEARN' },
+  { id: 'general-tol', label: 'General Tolerance Standards', icon: ClipboardList, group: 'GROUP 01 — LEARN' },
+  { id: 'lab', label: '3D Shaft/Hole Lab', icon: Box, group: 'GROUP 02 — EXPLORE' },
+  { id: 'diagram', label: 'Tolerance Diagram', icon: BarChart3, group: 'GROUP 02 — EXPLORE' },
+  { id: 'fits', label: 'Fits Animation', icon: Settings2, group: 'GROUP 02 — EXPLORE' },
+  { id: 'videos', label: 'Video Learning', icon: Video, group: 'GROUP 03 — PRACTICE' },
+  { id: 'practice', label: 'Practice Exercises', icon: PenLine, group: 'GROUP 03 — PRACTICE' },
 ];
+
+const LESSON_GROUPS = ['GROUP 01 — LEARN', 'GROUP 02 — EXPLORE', 'GROUP 03 — PRACTICE'];
 
 export default function ToleranceModule() {
   const [activeLesson, setActiveLesson] = useState('ch9-core');
@@ -440,6 +445,10 @@ export default function ToleranceModule() {
   const fitType = minClearance > 0 ? 'CLEARANCE FIT' : maxClearance < 0 ? 'INTERFERENCE FIT' : 'TRANSITION FIT';
   const fitColor = fitType === 'CLEARANCE FIT' ? '#14b8a6' : fitType === 'INTERFERENCE FIT' ? '#ef4444' : '#f59e0b';
 
+  // Reading progress: based on how far the user has reached through the nine sections
+  const activeIndex = LESSONS.findIndex((l) => l.id === activeLesson);
+  const progressPct = Math.round(((activeIndex + 1) / LESSONS.length) * 100);
+
   return (
     <div className="min-h-screen flex flex-col bg-background text-text-primary">
       <Navbar />
@@ -447,44 +456,54 @@ export default function ToleranceModule() {
       {/* Main layout */}
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row gap-6 flex-1">
         {/* Sidebar (desktop + tablet) */}
-        <aside className="hidden md:block md:w-52 lg:w-64 shrink-0">
-          <div className="sticky top-28 h-[calc(100vh-7rem)] overflow-y-auto bg-gradient-to-b from-white to-sky-50/40 p-3 rounded-2xl border border-slate-200 shadow-sm">
-            <div className="flex items-center justify-between px-2 pb-2.5 mb-2 border-b border-slate-200">
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.12em]">Chapter 9 Modules</span>
-              <span className="flex items-center justify-center h-5 w-5 rounded-full bg-blue-600 text-white text-[10px] font-bold">9</span>
+        <aside className="hidden md:block md:w-[220px] lg:w-[264px] shrink-0">
+          <div className="sticky top-28 max-h-[calc(100vh-7rem)] overflow-y-auto bg-gradient-to-b from-sky-50/70 to-white rounded-[20px] border border-sky-100 shadow-[0_8px_30px_-12px_rgba(37,99,235,0.18)] p-5">
+            {/* Heading */}
+            <div className="mb-5">
+              <div className="text-[10px] font-bold text-blue-600 uppercase tracking-[0.18em]">Chapter 09</div>
+              <h2 className="text-xl font-extrabold text-slate-900 leading-tight mt-0.5">Tolerance</h2>
+              <p className="text-xs text-slate-500 mt-0.5">Engineering Standards</p>
+
+              {/* Progress */}
+              <div className="mt-4">
+                <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500 mb-1.5">
+                  <span>PROGRESS</span>
+                  <span className="text-blue-600">{progressPct}%</span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-sky-100 overflow-hidden">
+                  <div className="h-full rounded-full bg-blue-600 transition-all duration-500" style={{ width: `${progressPct}%` }} />
+                </div>
+              </div>
             </div>
-            <div className="space-y-1.5">
-              {LESSONS.map((l) => {
-                const active = activeLesson === l.id;
-                return (
-                  <button
-                    key={l.id}
-                    onClick={() => scrollToSection(l.id)}
-                    className={`w-full text-left px-2.5 py-2.5 rounded-xl text-xs transition-all flex items-center gap-2.5 border ${
-                      active
-                        ? 'bg-blue-50 text-blue-800 border-blue-200 shadow-sm'
-                        : 'text-slate-600 border-transparent hover:text-slate-900 hover:bg-slate-50'
-                    }`}
-                  >
-                    <span
-                      className={`flex items-center justify-center h-7 w-7 rounded-lg text-sm shrink-0 transition ${
-                        active ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 text-slate-500'
-                      }`}
-                    >
-                      {l.icon}
-                    </span>
-                    <span className={`flex-1 truncate ${active ? 'font-bold' : 'font-semibold'}`}>{l.label}</span>
-                    {l.badge && (
-                      <span className={`text-[8.5px] font-mono px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0 ${
-                        active ? 'bg-blue-600 text-white font-bold' : 'bg-slate-100 text-slate-500 border border-slate-200'
-                      }`}>
-                        {l.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+
+            {/* Grouped navigation */}
+            <nav className="space-y-5">
+              {LESSON_GROUPS.map((group) => (
+                <div key={group}>
+                  <div className="px-1 mb-1.5 text-[9.5px] font-bold text-slate-400 uppercase tracking-[0.1em]">{group}</div>
+                  <div className="space-y-1">
+                    {LESSONS.filter((l) => l.group === group).map((l) => {
+                      const active = activeLesson === l.id;
+                      const Icon = l.icon;
+                      return (
+                        <button
+                          key={l.id}
+                          onClick={() => scrollToSection(l.id)}
+                          className={`w-full text-left px-2.5 py-2.5 rounded-xl text-[13px] transition-all flex items-center gap-2.5 ${
+                            active
+                              ? 'bg-blue-50 text-blue-800 font-semibold'
+                              : 'text-slate-600 font-medium hover:bg-slate-50 hover:text-slate-900'
+                          }`}
+                        >
+                          <Icon size={16} strokeWidth={2} className={`shrink-0 ${active ? 'text-blue-600' : 'text-slate-400'}`} />
+                          <span className="truncate">{l.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </nav>
           </div>
         </aside>
 
@@ -492,41 +511,69 @@ export default function ToleranceModule() {
         <div className="md:hidden w-full">
           <button
             onClick={() => setMobileNavOpen((v) => !v)}
-            className="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-white border border-slate-200 shadow-sm text-sm font-bold text-slate-800"
+            className="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-white border border-sky-100 shadow-sm text-sm font-bold text-slate-800"
           >
             <span className="flex items-center gap-2">
-              <span className="flex items-center justify-center h-6 w-6 rounded-md bg-blue-600 text-white text-xs">
-                {LESSONS.find((l) => l.id === activeLesson)?.icon}
-              </span>
-              Chapter 9 Modules · {LESSONS.find((l) => l.id === activeLesson)?.label}
+              <Menu size={16} className="text-blue-600" />
+              Chapter 09 · {LESSONS.find((l) => l.id === activeLesson)?.label}
             </span>
-            <span className={`text-slate-400 transition-transform ${mobileNavOpen ? 'rotate-180' : ''}`}>▾</span>
+            {mobileNavOpen ? <X size={16} className="text-slate-400" /> : <span className="text-slate-400">▾</span>}
           </button>
 
           {mobileNavOpen && (
-            <div className="mt-2 bg-white border border-slate-200 rounded-2xl shadow-lg p-2 space-y-1 max-h-[70vh] overflow-y-auto">
-              {LESSONS.map((l) => {
-                const active = activeLesson === l.id;
-                return (
-                  <button
-                    key={l.id}
-                    onClick={() => scrollToSection(l.id)}
-                    className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-2.5 border ${
-                      active ? 'bg-blue-50 text-blue-800 border-blue-200' : 'text-slate-600 border-transparent hover:bg-slate-50'
-                    }`}
-                  >
-                    <span className={`flex items-center justify-center h-7 w-7 rounded-lg text-sm shrink-0 ${active ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
-                      {l.icon}
-                    </span>
-                    <span className="flex-1 truncate">{l.label}</span>
-                    {l.badge && (
-                      <span className={`text-[8.5px] font-mono px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0 ${active ? 'bg-blue-600 text-white font-bold' : 'bg-slate-100 text-slate-500 border border-slate-200'}`}>
-                        {l.badge}
-                      </span>
-                    )}
+            <div className="fixed inset-0 z-40" onClick={() => setMobileNavOpen(false)}>
+              <div className="absolute inset-0 bg-slate-900/30" />
+              <div
+                className="absolute left-0 top-0 h-full w-[82%] max-w-xs bg-gradient-to-b from-sky-50/70 to-white shadow-2xl p-5 overflow-y-auto animate-fadeIn"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-start justify-between mb-5">
+                  <div>
+                    <div className="text-[10px] font-bold text-blue-600 uppercase tracking-[0.18em]">Chapter 09</div>
+                    <h2 className="text-xl font-extrabold text-slate-900 leading-tight mt-0.5">Tolerance</h2>
+                    <p className="text-xs text-slate-500 mt-0.5">Engineering Standards</p>
+                  </div>
+                  <button onClick={() => setMobileNavOpen(false)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+                    <X size={18} />
                   </button>
-                );
-              })}
+                </div>
+
+                <div className="mb-5">
+                  <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500 mb-1.5">
+                    <span>PROGRESS</span>
+                    <span className="text-blue-600">{progressPct}%</span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-sky-100 overflow-hidden">
+                    <div className="h-full rounded-full bg-blue-600 transition-all duration-500" style={{ width: `${progressPct}%` }} />
+                  </div>
+                </div>
+
+                <nav className="space-y-5">
+                  {LESSON_GROUPS.map((group) => (
+                    <div key={group}>
+                      <div className="px-1 mb-1.5 text-[9.5px] font-bold text-slate-400 uppercase tracking-[0.1em]">{group}</div>
+                      <div className="space-y-1">
+                        {LESSONS.filter((l) => l.group === group).map((l) => {
+                          const active = activeLesson === l.id;
+                          const Icon = l.icon;
+                          return (
+                            <button
+                              key={l.id}
+                              onClick={() => scrollToSection(l.id)}
+                              className={`w-full text-left px-2.5 py-2.5 rounded-xl text-[13px] transition-all flex items-center gap-2.5 ${
+                                active ? 'bg-blue-50 text-blue-800 font-semibold' : 'text-slate-600 font-medium hover:bg-slate-50'
+                              }`}
+                            >
+                              <Icon size={16} strokeWidth={2} className={`shrink-0 ${active ? 'text-blue-600' : 'text-slate-400'}`} />
+                              <span className="truncate">{l.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </nav>
+              </div>
             </div>
           )}
         </div>
