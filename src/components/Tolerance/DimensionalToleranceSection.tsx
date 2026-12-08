@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, Suspense } from 'react';
+import { useMemo, useRef, useState, Suspense } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -59,12 +59,11 @@ function HollowBoss({
     const hole = new THREE.Path();
     hole.absarc(0, 0, innerRadius, 0, Math.PI * 2, true);
     shape.holes.push(hole);
+    // bevelEnabled stays off: beveling the inner hole contour (along with the outer one)
+    // creates a sloped lip around the bore that reads as a dark, gap-like ring under lighting
     return new THREE.ExtrudeGeometry(shape, {
       depth: height,
-      bevelEnabled: true,
-      bevelThickness: 0.015,
-      bevelSize: 0.015,
-      bevelSegments: 3,
+      bevelEnabled: false,
       curveSegments: 64,
     });
   }, [outerRadius, innerRadius, height]);
@@ -140,6 +139,11 @@ function FlangeAssembly({ ringColor }: { ringColor: string }) {
         <mesh>
           <cylinderGeometry args={[innerRadius, innerRadius, bossHeight - 0.02, 64, 1, true]} />
           <meshStandardMaterial color="#1e293b" metalness={0.2} roughness={0.85} side={THREE.BackSide} />
+        </mesh>
+        {/* small filler collar right at the bore's top rim — closes off any seam between the bore wall and the boss top */}
+        <mesh position={[0, bossHeight / 2 - 0.015, 0]} castShadow>
+          <cylinderGeometry args={[innerRadius + 0.02, innerRadius, 0.03, 64, 1, true]} />
+          <meshStandardMaterial color="#d6dde6" metalness={0.85} roughness={0.3} side={THREE.DoubleSide} />
         </mesh>
         {/* cyan glow ring marking the inspected diameter */}
         <mesh ref={glowRef} position={[0, bossHeight / 2 + 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -472,27 +476,10 @@ function ToleranceZoneDiagram({
   const capLeftPct = pct(barMin + capPad);
   const capRightPct = pct(barMax - capPad);
   const actualPct = actual !== null ? pct(actual) : null;
-
-  const sweepName = `tz-sweep-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  const STEEL = '#94a3b8';
-  const sweepKeyframes = `
-    @keyframes ${sweepName} {
-      0% { left: 0%; background: ${STEEL}; }
-      ${capLeftPct.toFixed(3)}% { left: ${capLeftPct.toFixed(3)}%; background: ${STEEL}; }
-      ${capLeftPct.toFixed(3)}% { left: ${capLeftPct.toFixed(3)}%; background: #F04444; }
-      ${minPct.toFixed(3)}% { left: ${minPct.toFixed(3)}%; background: #F04444; }
-      ${minPct.toFixed(3)}% { left: ${minPct.toFixed(3)}%; background: #FFC928; }
-      ${yellowLeftPct.toFixed(3)}% { left: ${yellowLeftPct.toFixed(3)}%; background: #FFC928; }
-      ${yellowLeftPct.toFixed(3)}% { left: ${yellowLeftPct.toFixed(3)}%; background: #16C66A; }
-      ${yellowRightPct.toFixed(3)}% { left: ${yellowRightPct.toFixed(3)}%; background: #16C66A; }
-      ${yellowRightPct.toFixed(3)}% { left: ${yellowRightPct.toFixed(3)}%; background: #FFC928; }
-      ${maxPct.toFixed(3)}% { left: ${maxPct.toFixed(3)}%; background: #FFC928; }
-      ${maxPct.toFixed(3)}% { left: ${maxPct.toFixed(3)}%; background: #F04444; }
-      ${capRightPct.toFixed(3)}% { left: ${capRightPct.toFixed(3)}%; background: #F04444; }
-      ${capRightPct.toFixed(3)}% { left: ${capRightPct.toFixed(3)}%; background: ${STEEL}; }
-      100% { left: 100%; background: ${STEEL}; }
-    }
-  `;
+  // when no actual measurement is entered, the indicator sits on the nominal value,
+  // which by definition is always acceptable
+  const indicatorPct = actualPct ?? nominalPct;
+  const indicatorColor = status ? STATUS_COLOR[status] : '#16C66A';
 
   return (
     <div className="bg-white border border-blue-100 rounded-2xl shadow-lg p-5 sm:p-6 space-y-5">
@@ -500,8 +487,6 @@ function ToleranceZoneDiagram({
         <Target size={16} className="text-blue-700" />
         <h4 className="text-sm sm:text-base font-extrabold text-slate-900">Tolerance Zone</h4>
       </div>
-
-      <style>{sweepKeyframes}</style>
 
       <div className="relative pt-14 pb-20 px-2">
         <span
@@ -569,8 +554,8 @@ function ToleranceZoneDiagram({
           <div className="absolute inset-y-0 w-px bg-slate-900/40" style={{ left: `${maxPct}%` }} />
 
           <div
-            className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_10px_2px_rgba(15,23,42,0.45)]"
-            style={{ animation: `${sweepName} 6s linear infinite` }}
+            className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_10px_2px_rgba(15,23,42,0.45)] transition-[left,background-color] duration-500"
+            style={{ left: `${indicatorPct}%`, background: indicatorColor }}
           />
           </div>
 
