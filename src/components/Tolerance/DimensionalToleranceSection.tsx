@@ -19,22 +19,28 @@ interface ToleranceValues {
   lowerDev: number;
 }
 
-type ToleranceStatus = 'over' | 'under' | 'ok' | null;
+type ToleranceStatus = 'over' | 'under' | 'warn' | 'ok' | null;
 
 const DEFAULTS: ToleranceValues = { nominal: 50, upperDev: 0.05, lowerDev: 0.05 };
 
+// the "near limit" band mirrors the yellow zone drawn in ToleranceZoneDiagram (30% of the
+// total tolerance band, inset from each edge), so both views agree on where yellow starts
 function getStatus(values: ToleranceValues, actual: number | null): ToleranceStatus {
   if (actual === null) return null;
   const max = values.nominal + values.upperDev;
   const min = values.nominal - values.lowerDev;
   if (actual > max) return 'over';
   if (actual < min) return 'under';
+  const total = Math.max(max - min, 0.0001);
+  const yellowBand = total * 0.3;
+  if (actual > max - yellowBand || actual < min + yellowBand) return 'warn';
   return 'ok';
 }
 
 const STATUS_COLOR: Record<Exclude<ToleranceStatus, null>, string> = {
   over: '#F04444',
-  under: '#FFC928',
+  under: '#F04444',
+  warn: '#FFC928',
   ok: '#16C66A',
 };
 
@@ -121,6 +127,12 @@ function FlangeAssembly({ ringColor }: { ringColor: string }) {
         </mesh>
       ))}
 
+      {/* solid collar straddling the flange/shoulder seam — same texture as the shoulder above it, closing the step between the flange's and shoulder's radii */}
+      <mesh position={[0, flangeHeight, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[flangeRadius * 0.86, flangeRadius * 0.86, 0.1, 72]} />
+        <meshStandardMaterial color="#c7d0dc" metalness={0.88} roughness={0.3} />
+      </mesh>
+
       {/* transition shoulder — top radius matches the boss exactly so the two meet flush, with no gap or step */}
       <mesh position={[0, flangeHeight + 0.22, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[outerRadius, flangeRadius * 0.86, 0.44, 72]} />
@@ -158,6 +170,7 @@ function FlangeAssembly({ ringColor }: { ringColor: string }) {
 const STATUS_LABEL: Record<Exclude<ToleranceStatus, null>, string> = {
   over: 'OVER THE LIMIT',
   under: 'BELOW THE LIMIT',
+  warn: 'NEAR LIMIT',
   ok: 'WITHIN LIMIT',
 };
 
@@ -426,6 +439,7 @@ function ToleranceCalculator({
             >
               {status === 'ok' ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
               {status === 'ok' && `${actual.toFixed(2)} mm is within tolerance.`}
+              {status === 'warn' && `${actual.toFixed(2)} mm is close to the limit — inspect closely.`}
               {status === 'over' &&
                 `${actual.toFixed(2)} mm is OVER the limit by ${(actual - (nominal + upperDev)).toFixed(2)} mm.`}
               {status === 'under' &&
@@ -505,7 +519,8 @@ function ToleranceZoneDiagram({
               className="px-2 py-0.5 rounded-md text-white text-[11px] font-bold font-mono whitespace-nowrap shadow"
               style={{ background: STATUS_COLOR[status] }}
             >
-              {actual!.toFixed(2)} mm · {status === 'ok' ? 'OK' : status === 'over' ? 'OVER' : 'UNDER'}
+              {actual!.toFixed(2)} mm ·{' '}
+              {status === 'ok' ? 'OK' : status === 'warn' ? 'NEAR LIMIT' : status === 'over' ? 'OVER' : 'UNDER'}
             </span>
             <span
               className="mt-0.5 h-0 w-0 border-l-[5px] border-r-[5px] border-t-[6px] border-l-transparent border-r-transparent"
