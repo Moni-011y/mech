@@ -207,12 +207,12 @@ export function Chapter9CoreSection() {
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {IMPORTANCE_CARDS.map((c) => (
-            <div key={c.title} className="glow-card glow-card-violet bg-white border border-slate-200 hover:border-violet-300 transition rounded-2xl p-5 space-y-2 shadow-sm">
-              <div className="w-10 h-10 rounded-lg bg-violet-50 border border-violet-200 flex items-center justify-center text-xl mb-1">
+            <div key={c.title} className="glow-card glow-card-cyan bg-white border border-slate-200 hover:border-cyan-300 transition rounded-2xl p-5 space-y-2 shadow-sm text-left">
+              <div className="w-10 h-10 rounded-lg bg-cyan-50 border border-cyan-200 flex items-center justify-center text-xl mb-1">
                 {c.icon}
               </div>
-              <div className="text-xs font-mono font-bold text-violet-700 uppercase tracking-wider">{c.title}</div>
-              <p className="text-xs text-slate-600 leading-relaxed">{c.desc}</p>
+              <div className="text-sm font-bold text-cyan-800 uppercase tracking-wide">{c.title}</div>
+              <p className="text-sm text-slate-600 leading-relaxed">{c.desc}</p>
             </div>
           ))}
         </div>

@@ -227,6 +227,7 @@ html, body, #root {
 .glow-card-amber { --glow-shadow: rgba(217, 119, 6, 0.35); }
 .glow-card-emerald { --glow-shadow: rgba(5, 150, 105, 0.35); }
 .glow-card-violet { --glow-shadow: rgba(124, 58, 237, 0.35); }
+.glow-card-cyan { --glow-shadow: rgba(8, 145, 178, 0.35); }
 
 @media (prefers-reduced-motion: reduce) {
   .glow-card {
