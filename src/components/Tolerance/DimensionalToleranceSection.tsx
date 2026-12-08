@@ -13,33 +13,35 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 
-interface ToleranceValues {
-  nominal: number;
-  upperDev: number;
-  lowerDev: number;
-}
+// ═════════════════════════════════════════════════════════════════
+// FIXED ENGINEERING SPEC — nominal diameter and allowable deviations
+// never change based on user input; only the two deviation TEST
+// inputs below (Upper Deviation / Lower Deviation) are editable.
+// ═════════════════════════════════════════════════════════════════
 
-type ToleranceStatus = 'exact' | 'within' | 'over' | 'under';
+const FIXED_NOMINAL = 50; // mm
+const FIXED_UPPER_LIMIT = 0.05; // mm, max allowed upper deviation
+const FIXED_LOWER_LIMIT = 0.03; // mm, max allowed lower deviation magnitude
+const FIXED_UPPER_BOUND = FIXED_NOMINAL + FIXED_UPPER_LIMIT; // 50.05 mm
+const FIXED_LOWER_BOUND = FIXED_NOMINAL - FIXED_LOWER_LIMIT; // 49.97 mm
 
-const DEFAULTS: ToleranceValues = { nominal: 50, upperDev: 0.05, lowerDev: 0.05 };
-
-// floating-point guard so e.g. 49.999999999 isn't missed as an exact match on the nominal
+// floating-point guard so e.g. 0.050000001 isn't wrongly flagged NOT OK
 const EPSILON = 1e-6;
 
-function getStatus(values: ToleranceValues, actual: number): ToleranceStatus {
-  const max = values.nominal + values.upperDev;
-  const min = values.nominal - values.lowerDev;
-  if (Math.abs(actual - values.nominal) < EPSILON) return 'exact';
-  if (actual > max + EPSILON) return 'over';
-  if (actual < min - EPSILON) return 'under';
-  return 'within';
+type DeviationStatus = 'ok' | 'not-ok';
+
+function getDeviationStatus(deviation: number, limit: number): DeviationStatus {
+  return deviation <= limit + EPSILON ? 'ok' : 'not-ok';
 }
 
-const STATUS_COLOR: Record<ToleranceStatus, string> = {
-  exact: '#16C66A',
-  within: '#FFC928',
-  over: '#F04444',
-  under: '#F04444',
+const STATUS_COLOR: Record<DeviationStatus, string> = {
+  ok: '#16C66A',
+  'not-ok': '#F04444',
+};
+
+const STATUS_LABEL: Record<DeviationStatus, string> = {
+  ok: 'OK',
+  'not-ok': 'NOT OK',
 };
 
 // ═════════════════════════════════════════════════════════════════
@@ -155,7 +157,7 @@ function FlangeAssembly({ ringColor }: { ringColor: string }) {
           <cylinderGeometry args={[innerRadius + 0.02, innerRadius, 0.03, 64, 1, true]} />
           <meshStandardMaterial color="#d6dde6" metalness={0.85} roughness={0.3} side={THREE.DoubleSide} />
         </mesh>
-        {/* cyan glow ring marking the inspected diameter */}
+        {/* glow ring marking the inspected diameter — colored by combined OK / NOT OK status */}
         <mesh ref={glowRef} position={[0, bossHeight / 2 + 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[innerRadius + 0.02, outerRadius + 0.06, 72]} />
           <meshBasicMaterial color={ringColor} transparent opacity={0.6} side={THREE.DoubleSide} />
@@ -165,23 +167,23 @@ function FlangeAssembly({ ringColor }: { ringColor: string }) {
   );
 }
 
-const STATUS_LABEL: Record<ToleranceStatus, string> = {
-  exact: 'EXACT NOMINAL',
-  within: 'WITHIN TOLERANCE',
-  over: 'OUT OF TOLERANCE',
-  under: 'OUT OF TOLERANCE',
-};
-
 function DimensionalToleranceModel({
-  nominal,
-  upperDev,
-  lowerDev,
-  actual,
-  status,
-}: ToleranceValues & { actual: number; status: ToleranceStatus }) {
-  const maxVal = nominal + upperDev;
-  const minVal = nominal - lowerDev;
-  const ringColor = STATUS_COLOR[status];
+  upperDeviation,
+  lowerDeviation,
+  upperActual,
+  lowerActual,
+  upperStatus,
+  lowerStatus,
+}: {
+  upperDeviation: number;
+  lowerDeviation: number;
+  upperActual: number;
+  lowerActual: number;
+  upperStatus: DeviationStatus;
+  lowerStatus: DeviationStatus;
+}) {
+  const overallOk = upperStatus === 'ok' && lowerStatus === 'ok';
+  const ringColor = overallOk ? STATUS_COLOR.ok : STATUS_COLOR['not-ok'];
 
   return (
     <div className="relative bg-gradient-to-br from-sky-50 via-white to-blue-100 border border-blue-100 rounded-2xl overflow-hidden shadow-lg">
@@ -192,18 +194,29 @@ function DimensionalToleranceModel({
         <span
           className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border shadow-sm text-[10px] font-mono font-bold uppercase tracking-wider"
           style={{
-            color: STATUS_COLOR[status],
-            borderColor: STATUS_COLOR[status],
-            background: `${STATUS_COLOR[status]}1A`,
+            color: STATUS_COLOR[upperStatus],
+            borderColor: STATUS_COLOR[upperStatus],
+            background: `${STATUS_COLOR[upperStatus]}1A`,
           }}
         >
-          {status === 'exact' || status === 'within' ? <CheckCircle2 size={12} /> : <AlertTriangle size={12} />}
-          {STATUS_LABEL[status]}
+          {upperStatus === 'ok' ? <CheckCircle2 size={12} /> : <AlertTriangle size={12} />}
+          UPPER {upperActual.toFixed(2)} mm · {STATUS_LABEL[upperStatus]}
+        </span>
+        <span
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border shadow-sm text-[10px] font-mono font-bold uppercase tracking-wider"
+          style={{
+            color: STATUS_COLOR[lowerStatus],
+            borderColor: STATUS_COLOR[lowerStatus],
+            background: `${STATUS_COLOR[lowerStatus]}1A`,
+          }}
+        >
+          {lowerStatus === 'ok' ? <CheckCircle2 size={12} /> : <AlertTriangle size={12} />}
+          LOWER {lowerActual.toFixed(2)} mm · {STATUS_LABEL[lowerStatus]}
         </span>
       </div>
 
       <div className="absolute top-3 right-3 z-10 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs sm:text-sm font-bold font-mono shadow-md">
-        {nominal.toFixed(2)} ± {Math.max(upperDev, lowerDev).toFixed(2)} mm
+        {FIXED_NOMINAL.toFixed(2)} +{FIXED_UPPER_LIMIT.toFixed(2)} / −{FIXED_LOWER_LIMIT.toFixed(2)} mm
       </div>
 
       <div className="w-full aspect-video max-h-[26rem]">
@@ -231,34 +244,43 @@ function DimensionalToleranceModel({
         <div className="flex items-center gap-2 justify-end">
           <span className="h-px w-6 border-t border-dashed border-blue-400/70" />
           <span className="px-2.5 py-1 rounded-md bg-blue-600 text-white text-[11px] font-bold font-mono shadow whitespace-nowrap">
-            Max : {maxVal.toFixed(2)} mm
+            Upper Limit : {FIXED_UPPER_BOUND.toFixed(2)} mm
           </span>
         </div>
         <div className="flex items-center gap-2 justify-end">
           <span className="h-px w-6 border-t border-dashed border-blue-400/70" />
           <span className="px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-bold font-mono shadow whitespace-nowrap">
-            Nominal : {nominal.toFixed(2)} mm
+            Nominal : {FIXED_NOMINAL.toFixed(2)} mm
           </span>
         </div>
         <div className="flex items-center gap-2 justify-end">
           <span className="h-px w-6 border-t border-dashed border-blue-400/70" />
           <span className="px-2.5 py-1 rounded-md bg-blue-600 text-white text-[11px] font-bold font-mono shadow whitespace-nowrap">
-            Min : {minVal.toFixed(2)} mm
+            Lower Limit : {FIXED_LOWER_BOUND.toFixed(2)} mm
           </span>
         </div>
         <div className="flex items-center gap-2 justify-end">
-          <span className="h-px w-6 border-t border-dashed" style={{ borderColor: `${ringColor}b3` }} />
+          <span className="h-px w-6 border-t border-dashed" style={{ borderColor: `${STATUS_COLOR[upperStatus]}b3` }} />
           <span
             className="px-2.5 py-1 rounded-md text-white text-[11px] font-bold font-mono shadow whitespace-nowrap"
-            style={{ background: ringColor }}
+            style={{ background: STATUS_COLOR[upperStatus] }}
           >
-            Measured : {actual.toFixed(2)} mm
+            Upper Actual : {upperActual.toFixed(2)} mm
+          </span>
+        </div>
+        <div className="flex items-center gap-2 justify-end">
+          <span className="h-px w-6 border-t border-dashed" style={{ borderColor: `${STATUS_COLOR[lowerStatus]}b3` }} />
+          <span
+            className="px-2.5 py-1 rounded-md text-white text-[11px] font-bold font-mono shadow whitespace-nowrap"
+            style={{ background: STATUS_COLOR[lowerStatus] }}
+          >
+            Lower Actual : {lowerActual.toFixed(2)} mm
           </span>
         </div>
       </div>
 
       <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[9px] font-mono text-blue-700/80 z-10">
-        <span>Ring color reflects inspection result</span>
+        <span>Ring color reflects combined inspection result</span>
         <span>DRAG TO ORBIT</span>
       </div>
     </div>
@@ -270,53 +292,70 @@ function DimensionalToleranceModel({
 // ═════════════════════════════════════════════════════════════════
 
 function ToleranceCalculator({
-  nominal,
-  upperDev,
-  lowerDev,
-  actual,
-  status,
-  onCalculate,
-}: ToleranceValues & {
-  actual: number;
-  status: ToleranceStatus;
-  onCalculate: (values: ToleranceValues, actual: number) => void;
+  upperDeviation,
+  lowerDeviation,
+  upperActual,
+  lowerActual,
+  upperStatus,
+  lowerStatus,
+  onChangeDeviations,
+}: {
+  upperDeviation: number;
+  lowerDeviation: number;
+  upperActual: number;
+  lowerActual: number;
+  upperStatus: DeviationStatus;
+  lowerStatus: DeviationStatus;
+  onChangeDeviations: (upperDeviation: number, lowerDeviation: number) => void;
 }) {
-  const [nominalInput, setNominalInput] = useState(String(DEFAULTS.nominal));
-  const [upperInput, setUpperInput] = useState(String(DEFAULTS.upperDev));
-  const [lowerInput, setLowerInput] = useState(String(DEFAULTS.lowerDev));
-  const [actualInput, setActualInput] = useState(String(DEFAULTS.nominal));
+  const [upperInput, setUpperInput] = useState(String(upperDeviation));
+  const [lowerInput, setLowerInput] = useState(String(lowerDeviation));
   const [error, setError] = useState<string | null>(null);
 
+  // live-applies a valid pair of deviations immediately, so the pipe/model update as the
+  // user types — only a genuinely invalid (NaN or negative) value blocks the update
+  const applyIfValid = (upperStr: string, lowerStr: string) => {
+    const u = parseFloat(upperStr);
+    const l = parseFloat(lowerStr);
+    if (Number.isNaN(u) || Number.isNaN(l)) return;
+    if (u < 0 || l < 0) {
+      setError('Deviation values cannot be negative.');
+      return;
+    }
+    setError(null);
+    onChangeDeviations(u, l);
+  };
+
+  const handleUpperChange = (v: string) => {
+    setUpperInput(v);
+    applyIfValid(v, lowerInput);
+  };
+
+  const handleLowerChange = (v: string) => {
+    setLowerInput(v);
+    applyIfValid(upperInput, v);
+  };
+
   const handleCalculate = () => {
-    const n = parseFloat(nominalInput);
     const u = parseFloat(upperInput);
     const l = parseFloat(lowerInput);
-    const a = parseFloat(actualInput);
-
-    if ([n, u, l, a].some((v) => Number.isNaN(v))) {
-      setError('Enter valid numeric values for all fields.');
+    if (Number.isNaN(u) || Number.isNaN(l)) {
+      setError('Enter valid numeric values for both deviations.');
       return;
     }
     if (u < 0 || l < 0) {
-      setError('Upper and lower tolerance values cannot be negative.');
+      setError('Deviation values cannot be negative.');
       return;
     }
-    if (n <= 0) {
-      setError('Nominal size must be greater than zero.');
-      return;
-    }
-
     setError(null);
-    onCalculate({ nominal: n, upperDev: u, lowerDev: l }, a);
+    onChangeDeviations(u, l);
   };
 
-  const handleTryExample = () => {
-    setNominalInput(String(DEFAULTS.nominal));
-    setUpperInput(String(DEFAULTS.upperDev));
-    setLowerInput(String(DEFAULTS.lowerDev));
-    setActualInput(String(DEFAULTS.nominal));
+  const handleReset = () => {
+    setUpperInput(String(FIXED_UPPER_LIMIT));
+    setLowerInput(String(FIXED_LOWER_LIMIT));
     setError(null);
-    onCalculate(DEFAULTS, DEFAULTS.nominal);
+    onChangeDeviations(FIXED_UPPER_LIMIT, FIXED_LOWER_LIMIT);
   };
 
   return (
@@ -327,7 +366,7 @@ function ToleranceCalculator({
           TOLERANCE CALCULATOR
         </div>
         <button
-          onClick={handleTryExample}
+          onClick={handleReset}
           className="text-[11px] font-semibold text-blue-50 bg-white/15 hover:bg-white/25 transition px-2.5 py-1 rounded-full flex items-center gap-1 shrink-0"
         >
           <Sparkles size={12} /> Try Example
@@ -335,49 +374,69 @@ function ToleranceCalculator({
       </div>
 
       <div className="p-5 space-y-4 flex-1 flex flex-col">
-        <label className="block">
-          <span className="text-xs font-semibold text-slate-600">Nominal Dimension (mm)</span>
-          <input
-            type="number"
-            value={nominalInput}
-            onChange={(e) => setNominalInput(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-400"
-          />
-        </label>
-        <label className="block">
-          <span className="text-xs font-semibold text-slate-600">Upper Tolerance (+) (mm)</span>
-          <input
-            type="number"
-            step="0.01"
-            value={upperInput}
-            onChange={(e) => setUpperInput(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-400"
-          />
-        </label>
+        <div className="grid grid-cols-3 gap-2 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-center">
+          <div>
+            <div className="text-[9px] font-semibold text-slate-500 uppercase">Nominal</div>
+            <div className="text-xs font-extrabold text-slate-900 font-mono">{FIXED_NOMINAL.toFixed(2)} mm</div>
+          </div>
+          <div>
+            <div className="text-[9px] font-semibold text-slate-500 uppercase">Upper Limit</div>
+            <div className="text-xs font-extrabold text-blue-700 font-mono">{FIXED_UPPER_BOUND.toFixed(2)} mm</div>
+          </div>
+          <div>
+            <div className="text-[9px] font-semibold text-slate-500 uppercase">Lower Limit</div>
+            <div className="text-xs font-extrabold text-blue-700 font-mono">{FIXED_LOWER_BOUND.toFixed(2)} mm</div>
+          </div>
+        </div>
+
         <label className="block">
           <span className="text-xs font-semibold text-slate-600">
-            Lower Tolerance (−) (mm) <span className="font-normal text-slate-400">· enter as a positive value</span>
+            Upper Deviation (+) (mm) <span className="font-normal text-slate-400">· allowed ≤ {FIXED_UPPER_LIMIT.toFixed(2)} mm</span>
           </span>
-          <input
-            type="number"
-            step="0.01"
-            value={lowerInput}
-            onChange={(e) => setLowerInput(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-400"
-          />
+          <div className="mt-1 flex items-center gap-2">
+            <input
+              type="number"
+              step="0.01"
+              value={upperInput}
+              onChange={(e) => handleUpperChange(e.target.value)}
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-400"
+            />
+            <span
+              className="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold font-mono shrink-0"
+              style={{ color: STATUS_COLOR[upperStatus], background: `${STATUS_COLOR[upperStatus]}1A` }}
+            >
+              {upperStatus === 'ok' ? <CheckCircle2 size={12} /> : <AlertTriangle size={12} />}
+              {STATUS_LABEL[upperStatus]}
+            </span>
+          </div>
+        </label>
+
+        <label className="block">
+          <span className="text-xs font-semibold text-slate-600">
+            Lower Deviation (−) (mm){' '}
+            <span className="font-normal text-slate-400">
+              · enter as a positive value · allowed ≤ {FIXED_LOWER_LIMIT.toFixed(2)} mm
+            </span>
+          </span>
+          <div className="mt-1 flex items-center gap-2">
+            <input
+              type="number"
+              step="0.01"
+              value={lowerInput}
+              onChange={(e) => handleLowerChange(e.target.value)}
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-400"
+            />
+            <span
+              className="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold font-mono shrink-0"
+              style={{ color: STATUS_COLOR[lowerStatus], background: `${STATUS_COLOR[lowerStatus]}1A` }}
+            >
+              {lowerStatus === 'ok' ? <CheckCircle2 size={12} /> : <AlertTriangle size={12} />}
+              {STATUS_LABEL[lowerStatus]}
+            </span>
+          </div>
           <span className="mt-1 block text-[11px] font-mono text-slate-400">
             Displayed as −{(Number.isNaN(parseFloat(lowerInput)) ? 0 : parseFloat(lowerInput)).toFixed(2)} mm
           </span>
-        </label>
-        <label className="block">
-          <span className="text-xs font-semibold text-slate-600">Actual Product Measurement (mm)</span>
-          <input
-            type="number"
-            step="0.01"
-            value={actualInput}
-            onChange={(e) => setActualInput(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-400"
-          />
         </label>
 
         {error && (
@@ -397,23 +456,17 @@ function ToleranceCalculator({
           <div className="flex items-center gap-2 text-emerald-600 text-xs font-bold">
             <ShieldCheck size={14} /> Result
           </div>
-          <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="grid grid-cols-2 gap-2 text-center">
             <div>
-              <div className="text-[10px] font-semibold text-slate-500">Minimum Size</div>
+              <div className="text-[10px] font-semibold text-slate-500">Upper Actual Diameter</div>
               <div className="text-sm sm:text-base font-extrabold text-blue-700 font-mono">
-                {(nominal - lowerDev).toFixed(2)} mm
+                {upperActual.toFixed(2)} mm
               </div>
             </div>
             <div>
-              <div className="text-[10px] font-semibold text-slate-500">Maximum Size</div>
+              <div className="text-[10px] font-semibold text-slate-500">Lower Actual Diameter</div>
               <div className="text-sm sm:text-base font-extrabold text-blue-700 font-mono">
-                {(nominal + upperDev).toFixed(2)} mm
-              </div>
-            </div>
-            <div>
-              <div className="text-[10px] font-semibold text-slate-500">Total Tolerance</div>
-              <div className="text-sm sm:text-base font-extrabold text-blue-700 font-mono">
-                {(upperDev + lowerDev).toFixed(2)} mm
+                {lowerActual.toFixed(2)} mm
               </div>
             </div>
           </div>
@@ -421,18 +474,28 @@ function ToleranceCalculator({
           <div
             className="flex items-center gap-2 rounded-lg border px-3 py-2 text-[11px] font-bold"
             style={{
-              color: STATUS_COLOR[status],
-              borderColor: `${STATUS_COLOR[status]}55`,
-              background: `${STATUS_COLOR[status]}14`,
+              color: STATUS_COLOR[upperStatus],
+              borderColor: `${STATUS_COLOR[upperStatus]}55`,
+              background: `${STATUS_COLOR[upperStatus]}14`,
             }}
           >
-            {status === 'exact' || status === 'within' ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
-            {status === 'exact' && `${actual.toFixed(2)} mm matches the nominal dimension exactly.`}
-            {status === 'within' && `${actual.toFixed(2)} mm is within tolerance.`}
-            {status === 'over' &&
-              `${actual.toFixed(2)} mm is OVER the limit by ${(actual - (nominal + upperDev)).toFixed(2)} mm.`}
-            {status === 'under' &&
-              `${actual.toFixed(2)} mm is BELOW the limit by ${(nominal - lowerDev - actual).toFixed(2)} mm.`}
+            {upperStatus === 'ok' ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
+            {upperStatus === 'ok'
+              ? `Upper deviation ${upperDeviation.toFixed(2)} mm (${upperActual.toFixed(2)} mm) is OK.`
+              : `Upper deviation ${upperDeviation.toFixed(2)} mm (${upperActual.toFixed(2)} mm) exceeds the +${FIXED_UPPER_LIMIT.toFixed(2)} mm limit — NOT OK.`}
+          </div>
+          <div
+            className="flex items-center gap-2 rounded-lg border px-3 py-2 text-[11px] font-bold"
+            style={{
+              color: STATUS_COLOR[lowerStatus],
+              borderColor: `${STATUS_COLOR[lowerStatus]}55`,
+              background: `${STATUS_COLOR[lowerStatus]}14`,
+            }}
+          >
+            {lowerStatus === 'ok' ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
+            {lowerStatus === 'ok'
+              ? `Lower deviation −${lowerDeviation.toFixed(2)} mm (${lowerActual.toFixed(2)} mm) is OK.`
+              : `Lower deviation −${lowerDeviation.toFixed(2)} mm (${lowerActual.toFixed(2)} mm) exceeds the −${FIXED_LOWER_LIMIT.toFixed(2)} mm limit — NOT OK.`}
           </div>
         </div>
       </div>
@@ -444,38 +507,46 @@ function ToleranceCalculator({
 // TOLERANCE ZONE DIAGRAM
 // ═════════════════════════════════════════════════════════════════
 
-const ZONE_GRADIENT: Record<'steel' | 'red' | 'yellow', string> = {
+const ZONE_GRADIENT: Record<'steel' | 'red' | 'green', string> = {
   steel: 'linear-gradient(to bottom, #f1f5f9 0%, #cbd5e1 28%, #94a3b8 55%, #64748b 85%, #475569 100%)',
   red: 'linear-gradient(to bottom, #ffb3b3 0%, #F04444 32%, #c62f2f 60%, #8f2020 100%)',
-  yellow: 'linear-gradient(to bottom, #ffeab0 0%, #FFC928 32%, #d19e0a 60%, #8f6a05 100%)',
+  green: 'linear-gradient(to bottom, #86edb0 0%, #16C66A 32%, #0f9d52 60%, #0a6e39 100%)',
 };
 
+// the fixed spec never changes, so the bar's geometry (boundaries, caps, nominal
+// position) is computed once from constants — only the two indicator dots move
+const ZONE_MIN = FIXED_LOWER_BOUND;
+const ZONE_MAX = FIXED_UPPER_BOUND;
+const ZONE_TOTAL = Math.max(ZONE_MAX - ZONE_MIN, 0.0001);
+const ZONE_PAD = ZONE_TOTAL * 1.1;
+const ZONE_CAP_PAD = ZONE_TOTAL * 0.7;
+const ZONE_BAR_MIN = ZONE_MIN - ZONE_PAD - ZONE_CAP_PAD;
+const ZONE_BAR_MAX = ZONE_MAX + ZONE_PAD + ZONE_CAP_PAD;
+const ZONE_BAR_RANGE = ZONE_BAR_MAX - ZONE_BAR_MIN;
+
+function zonePct(v: number) {
+  return Math.min(100, Math.max(0, ((v - ZONE_BAR_MIN) / ZONE_BAR_RANGE) * 100));
+}
+
+const MIN_PCT = zonePct(ZONE_MIN);
+const MAX_PCT = zonePct(ZONE_MAX);
+const NOMINAL_PCT = zonePct(FIXED_NOMINAL);
+const CAP_LEFT_PCT = zonePct(ZONE_BAR_MIN + ZONE_CAP_PAD);
+const CAP_RIGHT_PCT = zonePct(ZONE_BAR_MAX - ZONE_CAP_PAD);
+
 function ToleranceZoneDiagram({
-  nominal,
-  upperDev,
-  lowerDev,
-  actual,
-  status,
-}: ToleranceValues & { actual: number; status: ToleranceStatus }) {
-  const min = nominal - lowerDev;
-  const max = nominal + upperDev;
-  const total = Math.max(max - min, 0.0001);
-  const pad = total * 1.1;
-  const capPad = total * 0.7;
-  const barMin = min - pad - capPad;
-  const barMax = max + pad + capPad;
-  const barRange = barMax - barMin;
-
-  const pct = (v: number) => Math.min(100, Math.max(0, ((v - barMin) / barRange) * 100));
-
-  const minPct = pct(min);
-  const maxPct = pct(max);
-  const nominalPct = pct(nominal);
-  const capLeftPct = pct(barMin + capPad);
-  const capRightPct = pct(barMax - capPad);
-  const actualPct = pct(actual);
-  const indicatorPct = actualPct;
-  const indicatorColor = STATUS_COLOR[status];
+  upperActual,
+  lowerActual,
+  upperStatus,
+  lowerStatus,
+}: {
+  upperActual: number;
+  lowerActual: number;
+  upperStatus: DeviationStatus;
+  lowerStatus: DeviationStatus;
+}) {
+  const upperPct = zonePct(upperActual);
+  const lowerPct = zonePct(lowerActual);
 
   return (
     <div className="bg-white border border-blue-100 rounded-2xl shadow-lg p-5 sm:p-6 space-y-5">
@@ -486,23 +557,23 @@ function ToleranceZoneDiagram({
 
       <div className="relative pt-14 pb-20 px-2">
         <span
-          className="absolute top-7 px-2 py-0.5 rounded-md bg-emerald-100 border border-emerald-300 text-emerald-700 text-[11px] font-bold font-mono -translate-x-1/2 whitespace-nowrap"
-          style={{ left: `${nominalPct}%` }}
+          className="absolute top-7 px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-white text-[11px] font-bold font-mono -translate-x-1/2 whitespace-nowrap"
+          style={{ left: `${NOMINAL_PCT}%` }}
         >
-          Nominal {nominal.toFixed(2)} mm
+          Nominal {FIXED_NOMINAL.toFixed(2)} mm
         </span>
 
-        <div className="absolute top-0 flex flex-col items-center -translate-x-1/2" style={{ left: `${actualPct}%` }}>
+        {/* upper deviation callout — sits above the bar, on the nominal-or-right side */}
+        <div className="absolute top-0 flex flex-col items-center -translate-x-1/2" style={{ left: `${upperPct}%` }}>
           <span
             className="px-2 py-0.5 rounded-md text-white text-[11px] font-bold font-mono whitespace-nowrap shadow"
-            style={{ background: STATUS_COLOR[status] }}
+            style={{ background: STATUS_COLOR[upperStatus] }}
           >
-            {actual.toFixed(2)} mm ·{' '}
-            {status === 'exact' ? 'EXACT' : status === 'within' ? 'WITHIN TOLERANCE' : status === 'over' ? 'OVER' : 'UNDER'}
+            Upper {upperActual.toFixed(2)} mm · {STATUS_LABEL[upperStatus]}
           </span>
           <span
             className="mt-0.5 h-0 w-0 border-l-[5px] border-r-[5px] border-t-[6px] border-l-transparent border-r-transparent"
-            style={{ borderTopColor: STATUS_COLOR[status] }}
+            style={{ borderTopColor: STATUS_COLOR[upperStatus] }}
           />
         </div>
 
@@ -514,65 +585,78 @@ function ToleranceZoneDiagram({
             className="absolute inset-0 rounded-full overflow-hidden border border-slate-400/60"
             style={{ boxShadow: 'inset 0 2px 3px rgba(255,255,255,0.6), inset 0 -3px 4px rgba(0,0,0,0.35), 0 3px 6px rgba(15,23,42,0.18)' }}
           >
-          <div className="absolute inset-y-0" style={{ left: '0%', width: `${capLeftPct}%`, background: ZONE_GRADIENT.steel }} />
+          <div className="absolute inset-y-0" style={{ left: '0%', width: `${CAP_LEFT_PCT}%`, background: ZONE_GRADIENT.steel }} />
           <div
             className="absolute inset-y-0"
-            style={{ left: `${capLeftPct}%`, width: `${minPct - capLeftPct}%`, background: ZONE_GRADIENT.red }}
+            style={{ left: `${CAP_LEFT_PCT}%`, width: `${MIN_PCT - CAP_LEFT_PCT}%`, background: ZONE_GRADIENT.red }}
           />
-          {/* yellow fills the entire acceptable band between the limits — any value in here that */}
-          {/* isn't exactly nominal reads WITHIN TOLERANCE; only the nominal point itself is green */}
+          {/* the allowed tolerance region — fixed between the lower and upper limits, never resizes */}
           <div
             className="absolute inset-y-0"
-            style={{ left: `${minPct}%`, width: `${maxPct - minPct}%`, background: ZONE_GRADIENT.yellow }}
+            style={{ left: `${MIN_PCT}%`, width: `${MAX_PCT - MIN_PCT}%`, background: ZONE_GRADIENT.green }}
           />
           <div
             className="absolute inset-y-0"
-            style={{ left: `${maxPct}%`, width: `${capRightPct - maxPct}%`, background: ZONE_GRADIENT.red }}
+            style={{ left: `${MAX_PCT}%`, width: `${CAP_RIGHT_PCT - MAX_PCT}%`, background: ZONE_GRADIENT.red }}
           />
-          <div className="absolute inset-y-0" style={{ left: `${capRightPct}%`, right: 0, background: ZONE_GRADIENT.steel }} />
+          <div className="absolute inset-y-0" style={{ left: `${CAP_RIGHT_PCT}%`, right: 0, background: ZONE_GRADIENT.steel }} />
 
           {/* specular highlight running the full length, unifying the cylinder's sheen across zones */}
           <div className="pointer-events-none absolute inset-x-0 top-0 h-[40%] bg-gradient-to-b from-white/80 to-transparent mix-blend-overlay" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[30%] bg-gradient-to-t from-black/30 to-transparent" />
 
-          {/* thin limit markers at the exact min/max boundary */}
-          <div className="absolute inset-y-0 w-px bg-slate-900/40" style={{ left: `${minPct}%` }} />
-          <div className="absolute inset-y-0 w-px bg-slate-900/40" style={{ left: `${maxPct}%` }} />
+          {/* thin limit markers at the fixed min/max boundary */}
+          <div className="absolute inset-y-0 w-px bg-slate-900/40" style={{ left: `${MIN_PCT}%` }} />
+          <div className="absolute inset-y-0 w-px bg-slate-900/40" style={{ left: `${MAX_PCT}%` }} />
 
-          {/* green marker pin at the exact nominal position */}
+          {/* fixed nominal reference pin — never moves */}
+          <div className="absolute inset-y-0 w-0.5 bg-slate-900/60" style={{ left: `${NOMINAL_PCT}%` }} />
+
+          {/* upper deviation indicator */}
           <div
-            className="absolute inset-y-0 w-0.5 shadow-[0_0_4px_rgba(22,198,106,0.9)]"
-            style={{ left: `${nominalPct}%`, background: '#16C66A' }}
+            className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_10px_2px_rgba(15,23,42,0.45)] transition-[left,background-color] duration-300"
+            style={{ left: `${upperPct}%`, background: STATUS_COLOR[upperStatus] }}
           />
-
+          {/* lower deviation indicator */}
           <div
-            className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_10px_2px_rgba(15,23,42,0.45)] transition-[left,background-color] duration-500"
-            style={{ left: `${indicatorPct}%`, background: indicatorColor }}
+            className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_10px_2px_rgba(15,23,42,0.45)] transition-[left,background-color] duration-300"
+            style={{ left: `${lowerPct}%`, background: STATUS_COLOR[lowerStatus] }}
           />
           </div>
 
-          <div className="absolute top-full mt-1 -translate-x-1/2 flex flex-col items-center" style={{ left: `${minPct}%` }}>
+          <div className="absolute top-full mt-1 -translate-x-1/2 flex flex-col items-center" style={{ left: `${MIN_PCT}%` }}>
             <span className="h-2 w-px bg-red-400" />
-            <span className="text-[10px] font-bold text-red-600 font-mono whitespace-nowrap">{min.toFixed(2)} mm</span>
-            <span className="text-[9px] text-red-500 whitespace-nowrap">(Min Limit)</span>
+            <span className="text-[10px] font-bold text-red-600 font-mono whitespace-nowrap">{ZONE_MIN.toFixed(2)} mm</span>
+            <span className="text-[9px] text-red-500 whitespace-nowrap">(Lower Limit)</span>
           </div>
-          <div className="absolute top-full mt-1 -translate-x-1/2 flex flex-col items-center" style={{ left: `${maxPct}%` }}>
+          <div className="absolute top-full mt-1 -translate-x-1/2 flex flex-col items-center" style={{ left: `${MAX_PCT}%` }}>
             <span className="h-2 w-px bg-red-400" />
-            <span className="text-[10px] font-bold text-red-600 font-mono whitespace-nowrap">{max.toFixed(2)} mm</span>
-            <span className="text-[9px] text-red-500 whitespace-nowrap">(Max Limit)</span>
+            <span className="text-[10px] font-bold text-red-600 font-mono whitespace-nowrap">{ZONE_MAX.toFixed(2)} mm</span>
+            <span className="text-[9px] text-red-500 whitespace-nowrap">(Upper Limit)</span>
+          </div>
+
+          {/* lower deviation callout — sits below the lower-limit labels */}
+          <div className="absolute top-full mt-9 flex flex-col items-center -translate-x-1/2" style={{ left: `${lowerPct}%` }}>
+            <span
+              className="mb-0.5 h-0 w-0 border-l-[5px] border-r-[5px] border-b-[6px] border-l-transparent border-r-transparent"
+              style={{ borderBottomColor: STATUS_COLOR[lowerStatus] }}
+            />
+            <span
+              className="px-2 py-0.5 rounded-md text-white text-[11px] font-bold font-mono whitespace-nowrap shadow"
+              style={{ background: STATUS_COLOR[lowerStatus] }}
+            >
+              Lower {lowerActual.toFixed(2)} mm · {STATUS_LABEL[lowerStatus]}
+            </span>
           </div>
         </div>
       </div>
 
       <div className="flex items-center justify-center gap-4 pt-1 flex-wrap">
         <span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#16C66A]" /> Exact Nominal
+          <span className="h-2.5 w-2.5 rounded-full bg-[#16C66A]" /> Within Allowed Deviation
         </span>
         <span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#FFC928]" /> Within Tolerance
-        </span>
-        <span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#F04444]" /> Out of Tolerance
+          <span className="h-2.5 w-2.5 rounded-full bg-[#F04444]" /> Exceeds Allowed Deviation
         </span>
       </div>
     </div>
@@ -583,17 +667,15 @@ function ToleranceZoneDiagram({
 // KEY INSIGHTS
 // ═════════════════════════════════════════════════════════════════
 
-function ToleranceInsightCards({ nominal, upperDev, lowerDev }: ToleranceValues) {
-  const min = nominal - lowerDev;
-  const max = nominal + upperDev;
-  const total = upperDev + lowerDev;
-  const precision = (upperDev + lowerDev) / 2;
+function ToleranceInsightCards() {
+  const total = FIXED_UPPER_LIMIT + FIXED_LOWER_LIMIT;
+  const precision = total / 2;
 
   const cards = [
     {
       icon: ShieldCheck,
       label: 'Fits Perfectly',
-      value: `Within ${min.toFixed(2)} – ${max.toFixed(2)} mm`,
+      value: `Within ${FIXED_LOWER_BOUND.toFixed(2)} – ${FIXED_UPPER_BOUND.toFixed(2)} mm`,
       accent: 'text-emerald-600 bg-emerald-50 border-emerald-200',
       bar: 'bg-emerald-500',
     },
@@ -637,13 +719,17 @@ function ToleranceInsightCards({ nominal, upperDev, lowerDev }: ToleranceValues)
 // ═════════════════════════════════════════════════════════════════
 
 export function DimensionalToleranceSection() {
-  const [values, setValues] = useState<ToleranceValues>(DEFAULTS);
-  const [actual, setActual] = useState<number>(DEFAULTS.nominal);
-  const status = getStatus(values, actual);
+  const [upperDeviation, setUpperDeviation] = useState(FIXED_UPPER_LIMIT);
+  const [lowerDeviation, setLowerDeviation] = useState(FIXED_LOWER_LIMIT);
 
-  const handleCalculate = (next: ToleranceValues, nextActual: number) => {
-    setValues(next);
-    setActual(nextActual);
+  const upperActual = FIXED_NOMINAL + upperDeviation;
+  const lowerActual = FIXED_NOMINAL - lowerDeviation;
+  const upperStatus = getDeviationStatus(upperDeviation, FIXED_UPPER_LIMIT);
+  const lowerStatus = getDeviationStatus(lowerDeviation, FIXED_LOWER_LIMIT);
+
+  const handleChangeDeviations = (nextUpper: number, nextLower: number) => {
+    setUpperDeviation(nextUpper);
+    setLowerDeviation(nextLower);
   };
 
   return (
@@ -655,8 +741,8 @@ export function DimensionalToleranceSection() {
       </div>
       <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-3xl">
         Dimensional tolerance is the permissible variation in the size of a part — it controls the size and ensures
-        a correct, interchangeable fit. Adjust the nominal size and deviations below to see every reading update
-        live.
+        a correct, interchangeable fit. The nominal diameter (50.00 mm) and its allowable deviations (+0.05 / −0.03
+        mm) are fixed by the drawing spec; enter a measured upper or lower deviation below to check it against them.
       </p>
 
       <div className="relative overflow-hidden rounded-3xl border border-blue-100 bg-gradient-to-br from-sky-50 via-white to-blue-50 p-4 sm:p-6">
@@ -671,11 +757,12 @@ export function DimensionalToleranceSection() {
         <div className="relative grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-5">
           <div className="space-y-4">
             <DimensionalToleranceModel
-              nominal={values.nominal}
-              upperDev={values.upperDev}
-              lowerDev={values.lowerDev}
-              actual={actual}
-              status={status}
+              upperDeviation={upperDeviation}
+              lowerDeviation={lowerDeviation}
+              upperActual={upperActual}
+              lowerActual={lowerActual}
+              upperStatus={upperStatus}
+              lowerStatus={lowerStatus}
             />
             <div className="flex items-start gap-3 bg-white border border-blue-100 rounded-2xl p-4 shadow-sm">
               <div className="h-8 w-8 shrink-0 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600">
@@ -689,24 +776,24 @@ export function DimensionalToleranceSection() {
           </div>
 
           <ToleranceCalculator
-            nominal={values.nominal}
-            upperDev={values.upperDev}
-            lowerDev={values.lowerDev}
-            actual={actual}
-            status={status}
-            onCalculate={handleCalculate}
+            upperDeviation={upperDeviation}
+            lowerDeviation={lowerDeviation}
+            upperActual={upperActual}
+            lowerActual={lowerActual}
+            upperStatus={upperStatus}
+            lowerStatus={lowerStatus}
+            onChangeDeviations={handleChangeDeviations}
           />
         </div>
 
         <div className="relative grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-5 mt-5">
           <ToleranceZoneDiagram
-            nominal={values.nominal}
-            upperDev={values.upperDev}
-            lowerDev={values.lowerDev}
-            actual={actual}
-            status={status}
+            upperActual={upperActual}
+            lowerActual={lowerActual}
+            upperStatus={upperStatus}
+            lowerStatus={lowerStatus}
           />
-          <ToleranceInsightCards nominal={values.nominal} upperDev={values.upperDev} lowerDev={values.lowerDev} />
+          <ToleranceInsightCards />
         </div>
       </div>
     </div>
