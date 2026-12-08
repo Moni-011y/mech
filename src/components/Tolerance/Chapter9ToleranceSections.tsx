@@ -128,15 +128,22 @@ export function Chapter9CoreSection() {
   return (
     <div className="space-y-8">
       {/* Centered page heading */}
-      <div className="text-center">
-        <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight font-tech">
-          Tolerance
+      <div className="text-center space-y-3 pb-2">
+        <span className="inline-block px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-violet-50 text-violet-700 border border-violet-200 uppercase tracking-widest">
+          Chapter 09 · Mechanical Industrial Engineering
+        </span>
+        <h2 className="text-4xl sm:text-5xl font-black text-slate-900 tracking-tight font-tech">
+          Tolerance <span className="bg-gradient-to-r from-violet-600 to-blue-600 bg-clip-text text-transparent">Engineering</span>
         </h2>
+        <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed">
+          Permissible dimensional variation, limits and fits, and the critical link between dimensional limits and real-world mechanical fit.
+        </p>
+        <div className="mx-auto h-1 w-20 rounded-full bg-gradient-to-r from-violet-500 to-blue-500" />
       </div>
 
       {/* 1. Introduction to Tolerance */}
       <div className="space-y-4">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-center gap-2">
           <span className="text-violet-600 font-mono text-sm font-bold">SECTION 1</span>
           <span className="text-slate-300">|</span>
           <h3 className="text-lg font-black text-slate-900 tracking-wide font-tech">INTRODUCTION TO TOLERANCE</h3>
@@ -187,13 +194,13 @@ export function Chapter9CoreSection() {
       </div>
 
       {/* 2. Importance of Tolerance */}
-      <div className="space-y-4">
-        <div className="flex items-center gap-2">
+      <div className="space-y-4 text-center">
+        <div className="flex items-center justify-center gap-2">
           <span className="text-violet-600 font-mono text-sm font-bold">SECTION 2</span>
           <span className="text-slate-300">|</span>
           <h3 className="text-lg font-black text-slate-900 tracking-wide font-tech">IMPORTANCE OF TOLERANCE</h3>
         </div>
-        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-3xl">
+        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl mx-auto">
           Tolerance is essential for maintaining product quality, dimensional accuracy, and interchangeability in manufacturing. Key benefits include:
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

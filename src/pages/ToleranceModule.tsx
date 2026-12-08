@@ -405,45 +405,6 @@ export default function ToleranceModule() {
     <div className="min-h-screen flex flex-col bg-background text-text-primary">
       <Navbar />
 
-      {/* Hero Banner */}
-      <div className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-b from-white via-white to-blue-50/50">
-        <div className="absolute inset-0 lasak-dot-grid opacity-20 pointer-events-none" />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="flex items-start justify-between flex-wrap gap-4">
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-xs font-bold text-blue-600 uppercase tracking-wider">Chapter 09</span>
-                <span className="text-slate-300">›</span>
-                <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Tolerance Engineering</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-900 font-tech">
-                Tolerance <span className="text-blue-600">Engineering</span>
-              </h1>
-              <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-                Permissible dimensional variation, limits and fits, general tolerances, and the critical link between dimensional limits and GD&amp;T geometric controls.
-              </p>
-              <p className="text-[11px] font-mono text-slate-500 mt-2">
-                Mechanical Industrial Book Reference: Chapter 9 • Tolerance = Maximum Limit − Minimum Limit • Final Gate: “Tolerances Checked”
-              </p>
-            </div>
-            <div className="flex gap-2 flex-wrap max-w-md justify-start sm:justify-end">
-              {[
-                'Ch 9 Core',
-                '50 ± 0.05 mm Example',
-                'Bilateral & Unilateral',
-                'Dim vs Geometric',
-                'Title Block ±0.1~0.3',
-                'Tolerances Checked Gate',
-              ].map((tag) => (
-                <span key={tag} className="text-[11px] font-mono font-semibold px-2.5 py-1 rounded-full border border-blue-200 text-blue-700 bg-blue-50">
-                  {tag}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* Main layout */}
       <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row gap-6 flex-1">
         {/* Sidebar */}
