@@ -1,4 +1,57 @@
-import { useState } from 'react';
+import { useState, useRef, Suspense } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { Environment, Html, OrbitControls } from '@react-three/drei';
+import * as THREE from 'three';
+
+const IMPORTANCE_CARDS: { icon: string; title: string; desc: string }[] = [
+  { icon: '🔧', title: 'Assembly Accuracy', desc: 'Ensures that individual components fit together correctly.' },
+  { icon: '🔄', title: 'Interchangeability', desc: 'Allows replacement parts to be assembled without additional modifications.' },
+  { icon: '✅', title: 'Product Quality', desc: 'Maintains consistency in manufactured components.' },
+  { icon: '🛠️', title: 'Manufacturing Control', desc: 'Defines acceptable manufacturing variations.' },
+  { icon: '💰', title: 'Cost Optimization', desc: 'Helps balance manufacturing accuracy and production costs.' },
+  { icon: '⚙️', title: 'Functional Performance', desc: 'Ensures proper operation, movement, and alignment of mechanical components.' },
+];
+
+// Realistic precision-shaft example: a solid nominal-size shaft (⌀50 mm) sandwiched between
+// a green "upper limit" wireframe envelope and an amber "lower limit" wireframe envelope,
+// slowly auto-rotating so the permissible variation band reads as a physical zone, not just text.
+function ToleranceIntroShaftModel() {
+  const groupRef = useRef<THREE.Group>(null!);
+  useFrame((state) => {
+    if (groupRef.current) groupRef.current.rotation.y = state.clock.elapsedTime * 0.3;
+  });
+  const nominal = 0.85;
+  const band = 0.1;
+  return (
+    <group position={[0, -0.3, 0]}>
+      {/* Only the shaft + tolerance envelopes spin — labels live in a sibling, non-rotating
+          group so they stay flat-on and legible to the camera at every rotation angle. */}
+      <group ref={groupRef}>
+        <mesh castShadow receiveShadow>
+          <cylinderGeometry args={[nominal, nominal, 2.5, 48]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.5} roughness={0.35} emissive="#1e293b" emissiveIntensity={0.1} />
+        </mesh>
+        <mesh>
+          <cylinderGeometry args={[nominal + band, nominal + band, 2.65, 16]} />
+          <meshStandardMaterial color="#10b981" transparent opacity={0.35} wireframe />
+        </mesh>
+        <mesh>
+          <cylinderGeometry args={[nominal - band, nominal - band, 2.3, 16]} />
+          <meshStandardMaterial color="#f59e0b" transparent opacity={0.55} wireframe />
+        </mesh>
+      </group>
+      <Html position={[0, 1.75, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
+        <div className="px-2 py-0.5 rounded bg-slate-900/90 border border-blue-400/60 text-blue-300 text-xs font-mono font-bold whitespace-nowrap">Ø50 mm</div>
+      </Html>
+      <Html position={[0, 1.25, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
+        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-emerald-400/60 text-emerald-300 text-[10px] font-mono font-bold whitespace-nowrap">+0.05 upper limit</div>
+      </Html>
+      <Html position={[0, -1.55, 0]} center distanceFactor={8} style={{ pointerEvents: 'none' }}>
+        <div className="px-1.5 py-0.5 rounded bg-slate-900/90 border border-amber-400/60 text-amber-300 text-[10px] font-mono font-bold whitespace-nowrap">-0.05 lower limit</div>
+      </Html>
+    </group>
+  );
+}
 
 // ═════════════════════════════════════════════════════════════════
 // 1. CHAPTER 9 CORE & WHY TOLERANCE MATTERS
@@ -33,10 +86,82 @@ export function Chapter9CoreSection() {
         </div>
       </div>
 
-      {/* 1. Why Tolerance Matters */}
+      {/* 1. Introduction to Tolerance */}
       <div className="space-y-4">
         <div className="flex items-center gap-2">
-          <span className="text-blue-600 font-mono text-sm font-bold">SECTION 1</span>
+          <span className="text-violet-600 font-mono text-sm font-bold">SECTION 1</span>
+          <span className="text-slate-300">|</span>
+          <h3 className="text-lg font-black text-slate-900 tracking-wide font-tech">INTRODUCTION TO TOLERANCE</h3>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-sm">
+            <p className="text-sm text-slate-700 leading-relaxed">
+              <strong className="text-violet-700">Tolerance</strong> is the permissible variation in a dimension, shape, position, or other physical characteristic of a manufactured component. In mechanical engineering, it is impossible to manufacture every component to its exact theoretical dimensions. Therefore, tolerances are specified to define the acceptable limits of variation.
+            </p>
+            <p className="text-sm text-slate-700 leading-relaxed">
+              Tolerances ensure that manufactured components fit, function, and operate correctly when assembled with other parts. They play an important role in product design, manufacturing, quality control, inspection, and industrial 3D modelling.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {['Design', 'Manufacturing', 'Quality Control', 'Inspection', '3D Modelling'].map((tag) => (
+                <span key={tag} className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-violet-50 text-violet-700 border border-violet-200">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 bg-slate-950 border border-violet-500/30 rounded-2xl overflow-hidden shadow-xl relative">
+            <div className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-lg bg-slate-900/85 border border-violet-400/40 backdrop-blur">
+              <span className="text-[10px] font-mono font-bold text-violet-300 uppercase tracking-wider">Live 3D · Precision Shaft Example</span>
+            </div>
+            <div className="h-72 sm:h-80">
+              <Canvas camera={{ position: [3.8, 1.5, 4.4], fov: 45 }} shadows>
+                <ambientLight intensity={0.5} />
+                <directionalLight position={[4, 6, 4]} intensity={1.6} castShadow />
+                <directionalLight position={[-4, 2, -4]} intensity={0.4} color="#a5b4fc" />
+                <Suspense fallback={null}>
+                  <Environment preset="city" />
+                  <ToleranceIntroShaftModel />
+                </Suspense>
+                <OrbitControls enablePan={false} autoRotate autoRotateSpeed={1.2} />
+              </Canvas>
+            </div>
+            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[9px] font-mono text-violet-300/80">
+              <span>⌀50 ± 0.05 mm shaft</span>
+              <span>DRAG TO ORBIT</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Importance of Tolerance */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <span className="text-violet-600 font-mono text-sm font-bold">SECTION 2</span>
+          <span className="text-slate-300">|</span>
+          <h3 className="text-lg font-black text-slate-900 tracking-wide font-tech">IMPORTANCE OF TOLERANCE</h3>
+        </div>
+        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-3xl">
+          Tolerance is essential for maintaining product quality, dimensional accuracy, and interchangeability in manufacturing. Key benefits include:
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {IMPORTANCE_CARDS.map((c) => (
+            <div key={c.title} className="bg-white border border-slate-200 hover:border-violet-300 transition rounded-2xl p-5 space-y-2 shadow-sm">
+              <div className="w-10 h-10 rounded-lg bg-violet-50 border border-violet-200 flex items-center justify-center text-xl mb-1">
+                {c.icon}
+              </div>
+              <div className="text-xs font-mono font-bold text-violet-700 uppercase tracking-wider">{c.title}</div>
+              <p className="text-xs text-slate-600 leading-relaxed">{c.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 3. Why Tolerance Matters */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <span className="text-blue-600 font-mono text-sm font-bold">SECTION 3</span>
           <span className="text-slate-300">|</span>
           <h3 className="text-lg font-black text-slate-900 tracking-wide font-tech">WHY TOLERANCE MATTERS</h3>
         </div>
@@ -219,7 +344,7 @@ export function DimensionalToleranceTypesSection() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2">
-        <span className="text-cyan-400 font-mono text-sm font-bold">SECTION 2</span>
+        <span className="text-cyan-400 font-mono text-sm font-bold">SECTION 4</span>
         <span className="text-text-secondary">|</span>
         <h3 className="text-lg font-black text-text-primary tracking-wide">
           TYPES OF DIMENSIONAL TOLERANCE
@@ -495,7 +620,7 @@ export function DimVsGeomSection() {
   return (
     <div className="space-y-8">
       <div className="flex items-center gap-2">
-        <span className="text-cyan-400 font-mono text-sm font-bold">SECTION 3</span>
+        <span className="text-cyan-400 font-mono text-sm font-bold">SECTION 5</span>
         <span className="text-text-secondary">|</span>
         <h3 className="text-lg font-black text-text-primary tracking-wide">
           DIMENSIONAL TOLERANCE VS GEOMETRIC TOLERANCE
@@ -568,10 +693,10 @@ export function DimVsGeomSection() {
         </table>
       </div>
 
-      {/* Section 4: Important GD&T Connection Callout */}
+      {/* Section 6: Important GD&T Connection Callout */}
       <div className="bg-[#0b1525] border border-indigo-500/40 rounded-2xl p-6 space-y-4">
         <div className="flex items-center gap-2">
-          <span className="text-indigo-400 font-mono text-sm font-bold">SECTION 4</span>
+          <span className="text-indigo-400 font-mono text-sm font-bold">SECTION 6</span>
           <span className="text-text-secondary">|</span>
           <h4 className="text-lg font-black text-text-primary tracking-wide">
             IMPORTANT GD&T CONNECTION
@@ -660,7 +785,7 @@ export function GeneralToleranceSection() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2">
-        <span className="text-cyan-400 font-mono text-sm font-bold">SECTION 5</span>
+        <span className="text-cyan-400 font-mono text-sm font-bold">SECTION 7</span>
         <span className="text-text-secondary">|</span>
         <h3 className="text-lg font-black text-text-primary tracking-wide">
           GENERAL TOLERANCE (TITLE BLOCK STANDARD)
@@ -769,10 +894,10 @@ export function GeneralToleranceSection() {
 export function ChecklistAndSummarySection() {
   return (
     <div className="space-y-8">
-      {/* 6. Key Points to Remember */}
+      {/* 8. Key Points to Remember */}
       <div className="space-y-4">
         <div className="flex items-center gap-2">
-          <span className="text-cyan-400 font-mono text-sm font-bold">SECTION 6</span>
+          <span className="text-cyan-400 font-mono text-sm font-bold">SECTION 8</span>
           <span className="text-text-secondary">|</span>
           <h3 className="text-lg font-black text-text-primary tracking-wide">
             KEY POINTS TO REMEMBER
