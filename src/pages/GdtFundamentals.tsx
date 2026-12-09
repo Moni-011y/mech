@@ -20,7 +20,7 @@ function RealisticMetal({ color, roughness = 0.28, metalness = 0.92 }: { color: 
 }
 import Navbar from '../components/Navigation/Navbar';
 import Footer from '../components/Navigation/Footer';
-import { FadeIn, TextReveal, SectionTransition, JITTER_EASE } from '../components/Motion/MotionPrimitives';
+import { TextReveal, SectionTransition, JITTER_EASE } from '../components/Motion/MotionPrimitives';
 import GdtSymbolStudio from '../components/Gdt/GdtSymbolStudio';
 import GdtCardsSection from '../components/Gdt/GdtCardsSection';
 import GdtTheorySection from '../components/Gdt/GdtTheorySection';
@@ -2667,14 +2667,6 @@ export default function GdtFundamentals() {
                   stagger={0.06}
                 />
               </h1>
-              <FadeIn delay={0.18} yOffset={8}>
-                <p className="text-sm text-slate-600 mt-2 max-w-lg leading-relaxed">
-                  Every GD&amp;T symbol — animated in real Three.js WebGL. Click any symbol to see its live 3D visualization, tolerance zone, and engineering explanation.
-                </p>
-                <p className="text-[11px] font-mono text-slate-500 mt-2">
-                  Educational visualization — verify against applicable engineering drawing &amp; standard for production use.
-                </p>
-              </FadeIn>
             </div>
             <div className="flex gap-2 flex-wrap">
               {['ISO 1101', 'ASME Y14.5', '14 Symbols', 'Live WebGL', '3D Animated'].map((tag) => (
