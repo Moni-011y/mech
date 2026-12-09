@@ -199,7 +199,7 @@ function DimensionalToleranceModel({
   const ringColor = overallOk ? STATUS_COLOR.ok : STATUS_COLOR['not-ok'];
 
   return (
-    <div className="relative bg-gradient-to-br from-sky-50 via-white to-blue-100 border border-blue-100 rounded-2xl overflow-hidden shadow-lg">
+    <div className="relative flex flex-col flex-1 min-h-[26rem] bg-gradient-to-br from-sky-50 via-white to-blue-100 border border-blue-100 rounded-2xl overflow-hidden shadow-lg">
       <div className="absolute top-3 left-3 z-10 flex flex-col items-start gap-1.5">
         <span className="px-2.5 py-1 rounded-lg bg-white/90 border border-blue-200 backdrop-blur shadow-sm text-[10px] font-mono font-bold text-blue-700 uppercase tracking-wider">
           Live 3D · Dimensional Inspection
@@ -232,8 +232,9 @@ function DimensionalToleranceModel({
         {FIXED_NOMINAL.toFixed(2)} +{FIXED_UPPER_LIMIT.toFixed(2)} / −{FIXED_LOWER_LIMIT.toFixed(2)} mm
       </div>
 
-      <div className="w-full aspect-video max-h-[26rem]">
-        <Canvas camera={{ position: [2.4, 1.6, 5.4], fov: 36 }} shadows dpr={[1, 2]}>
+      <div className="relative w-full flex-1 min-h-[26rem]">
+       <div className="absolute inset-0">
+        <Canvas camera={{ position: [2.5, 2.1, 6.4], fov: 36 }} shadows dpr={[1, 2]}>
           <color attach="background" args={['#eef2f6']} />
           <fog attach="fog" args={['#eef2f6', 9, 20]} />
           <ambientLight intensity={0.6} />
@@ -251,6 +252,7 @@ function DimensionalToleranceModel({
             maxPolarAngle={Math.PI / 1.95}
           />
         </Canvas>
+       </div>
       </div>
 
       <div className="absolute right-3 top-1/2 -translate-y-1/2 flex flex-col gap-3 z-10">
@@ -768,7 +770,7 @@ export function DimensionalToleranceSection() {
         />
 
         <div className="relative grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-5">
-          <div className="space-y-4">
+          <div className="flex flex-col gap-4">
             <DimensionalToleranceModel
               upperDeviation={upperDeviation}
               lowerDeviation={lowerDeviation}
