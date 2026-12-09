@@ -25,22 +25,38 @@ const FIXED_LOWER_LIMIT = 0.03; // mm, max allowed lower deviation magnitude
 const FIXED_UPPER_BOUND = FIXED_NOMINAL + FIXED_UPPER_LIMIT; // 50.05 mm
 const FIXED_LOWER_BOUND = FIXED_NOMINAL - FIXED_LOWER_LIMIT; // 49.97 mm
 
+// acceptable (yellow) band: just beyond the allowed limit, still usable but flagged as marginal
+const ACCEPT_UPPER_LIMIT = 0.07; // mm, max acceptable upper deviation
+const ACCEPT_LOWER_LIMIT = 0.05; // mm, max acceptable lower deviation magnitude
+const ACCEPT_UPPER_BOUND = FIXED_NOMINAL + ACCEPT_UPPER_LIMIT; // 50.07 mm
+const ACCEPT_LOWER_BOUND = FIXED_NOMINAL - ACCEPT_LOWER_LIMIT; // 49.95 mm
+
 // floating-point guard so e.g. 0.050000001 isn't wrongly flagged NOT OK
 const EPSILON = 1e-6;
 
-type DeviationStatus = 'ok' | 'not-ok';
+type DeviationStatus = 'ok' | 'acceptable' | 'not-ok';
 
-function getDeviationStatus(deviation: number, limit: number): DeviationStatus {
-  return deviation <= limit + EPSILON ? 'ok' : 'not-ok';
+function getDeviationStatus(deviation: number, limit: number, acceptableLimit: number): DeviationStatus {
+  if (deviation <= limit + EPSILON) return 'ok';
+  if (deviation <= acceptableLimit + EPSILON) return 'acceptable';
+  return 'not-ok';
+}
+
+function combineStatus(a: DeviationStatus, b: DeviationStatus): DeviationStatus {
+  if (a === 'not-ok' || b === 'not-ok') return 'not-ok';
+  if (a === 'acceptable' || b === 'acceptable') return 'acceptable';
+  return 'ok';
 }
 
 const STATUS_COLOR: Record<DeviationStatus, string> = {
   ok: '#16C66A',
+  acceptable: '#E8A800',
   'not-ok': '#F04444',
 };
 
 const STATUS_LABEL: Record<DeviationStatus, string> = {
   ok: 'OK',
+  acceptable: 'ACCEPTABLE',
   'not-ok': 'NOT OK',
 };
 
@@ -195,8 +211,7 @@ function DimensionalToleranceModel({
   upperStatus: DeviationStatus;
   lowerStatus: DeviationStatus;
 }) {
-  const overallOk = upperStatus === 'ok' && lowerStatus === 'ok';
-  const ringColor = overallOk ? STATUS_COLOR.ok : STATUS_COLOR['not-ok'];
+  const ringColor = STATUS_COLOR[combineStatus(upperStatus, lowerStatus)];
 
   return (
     <div className="relative flex flex-col flex-1 min-h-[26rem] bg-gradient-to-br from-sky-50 via-white to-blue-100 border border-blue-100 rounded-2xl overflow-hidden shadow-lg">
@@ -327,28 +342,13 @@ function ToleranceCalculator({
   const [lowerInput, setLowerInput] = useState(String(lowerDeviation));
   const [error, setError] = useState<string | null>(null);
 
-  // live-applies a valid pair of deviations immediately, so the pipe/model update as the
-  // user types — only a genuinely invalid (NaN or negative) value blocks the update
-  const applyIfValid = (upperStr: string, lowerStr: string) => {
-    const u = parseFloat(upperStr);
-    const l = parseFloat(lowerStr);
-    if (Number.isNaN(u) || Number.isNaN(l)) return;
-    if (u < 0 || l < 0) {
-      setError('Deviation values cannot be negative.');
-      return;
-    }
-    setError(null);
-    onChangeDeviations(u, l);
-  };
-
+  // typing only edits the local inputs — the model, zone and result update when Calculate is clicked
   const handleUpperChange = (v: string) => {
     setUpperInput(v);
-    applyIfValid(v, lowerInput);
   };
 
   const handleLowerChange = (v: string) => {
     setLowerInput(v);
-    applyIfValid(upperInput, v);
   };
 
   const handleCalculate = () => {
@@ -406,23 +406,18 @@ function ToleranceCalculator({
 
         <label className="block">
           <span className="text-xs font-semibold text-slate-600">
-            Upper Deviation (+) (mm) <span className="font-normal text-slate-400">· allowed ≤ {FIXED_UPPER_LIMIT.toFixed(2)} mm</span>
+            Upper Deviation (+) (mm) <span className="font-normal text-slate-400">· allowed ≤ {FIXED_UPPER_LIMIT.toFixed(2)} · acceptable ≤ {ACCEPT_UPPER_LIMIT.toFixed(2)} mm</span>
           </span>
           <div className="mt-1 flex items-center gap-2">
             <input
               type="number"
               step="0.01"
+              min="0"
+              onWheel={(e) => e.currentTarget.blur()}
               value={upperInput}
               onChange={(e) => handleUpperChange(e.target.value)}
               className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-400"
             />
-            <span
-              className="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold font-mono shrink-0"
-              style={{ color: STATUS_COLOR[upperStatus], background: `${STATUS_COLOR[upperStatus]}1A` }}
-            >
-              {upperStatus === 'ok' ? <CheckCircle2 size={12} /> : <AlertTriangle size={12} />}
-              {STATUS_LABEL[upperStatus]}
-            </span>
           </div>
         </label>
 
@@ -430,24 +425,19 @@ function ToleranceCalculator({
           <span className="text-xs font-semibold text-slate-600">
             Lower Deviation (−) (mm){' '}
             <span className="font-normal text-slate-400">
-              · enter as a positive value · allowed ≤ {FIXED_LOWER_LIMIT.toFixed(2)} mm
+              · positive value · allowed ≤ {FIXED_LOWER_LIMIT.toFixed(2)} · acceptable ≤ {ACCEPT_LOWER_LIMIT.toFixed(2)} mm
             </span>
           </span>
           <div className="mt-1 flex items-center gap-2">
             <input
               type="number"
               step="0.01"
+              min="0"
+              onWheel={(e) => e.currentTarget.blur()}
               value={lowerInput}
               onChange={(e) => handleLowerChange(e.target.value)}
               className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-400"
             />
-            <span
-              className="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold font-mono shrink-0"
-              style={{ color: STATUS_COLOR[lowerStatus], background: `${STATUS_COLOR[lowerStatus]}1A` }}
-            >
-              {lowerStatus === 'ok' ? <CheckCircle2 size={12} /> : <AlertTriangle size={12} />}
-              {STATUS_LABEL[lowerStatus]}
-            </span>
           </div>
           <span className="mt-1 block text-[11px] font-mono text-slate-400">
             Displayed as −{(Number.isNaN(parseFloat(lowerInput)) ? 0 : parseFloat(lowerInput)).toFixed(2)} mm
@@ -497,7 +487,9 @@ function ToleranceCalculator({
             {upperStatus === 'ok' ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
             {upperStatus === 'ok'
               ? `Upper deviation ${upperDeviation.toFixed(2)} mm (${upperActual.toFixed(2)} mm) is OK.`
-              : `Upper deviation ${upperDeviation.toFixed(2)} mm (${upperActual.toFixed(2)} mm) exceeds the +${FIXED_UPPER_LIMIT.toFixed(2)} mm limit — NOT OK.`}
+              : upperStatus === 'acceptable'
+                ? `Upper deviation ${upperDeviation.toFixed(2)} mm (${upperActual.toFixed(2)} mm) is above +${FIXED_UPPER_LIMIT.toFixed(2)} mm but within the +${ACCEPT_UPPER_LIMIT.toFixed(2)} mm acceptable range — ACCEPTABLE.`
+                : `Upper deviation ${upperDeviation.toFixed(2)} mm (${upperActual.toFixed(2)} mm) exceeds the +${ACCEPT_UPPER_LIMIT.toFixed(2)} mm acceptable limit — NOT OK.`}
           </div>
           <div
             className="flex items-center gap-2 rounded-lg border px-3 py-2 text-[11px] font-bold"
@@ -510,7 +502,9 @@ function ToleranceCalculator({
             {lowerStatus === 'ok' ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
             {lowerStatus === 'ok'
               ? `Lower deviation −${lowerDeviation.toFixed(2)} mm (${lowerActual.toFixed(2)} mm) is OK.`
-              : `Lower deviation −${lowerDeviation.toFixed(2)} mm (${lowerActual.toFixed(2)} mm) exceeds the −${FIXED_LOWER_LIMIT.toFixed(2)} mm limit — NOT OK.`}
+              : lowerStatus === 'acceptable'
+                ? `Lower deviation −${lowerDeviation.toFixed(2)} mm (${lowerActual.toFixed(2)} mm) is beyond −${FIXED_LOWER_LIMIT.toFixed(2)} mm but within the −${ACCEPT_LOWER_LIMIT.toFixed(2)} mm acceptable range — ACCEPTABLE.`
+                : `Lower deviation −${lowerDeviation.toFixed(2)} mm (${lowerActual.toFixed(2)} mm) exceeds the −${ACCEPT_LOWER_LIMIT.toFixed(2)} mm acceptable limit — NOT OK.`}
           </div>
         </div>
       </div>
@@ -522,9 +516,10 @@ function ToleranceCalculator({
 // TOLERANCE ZONE DIAGRAM
 // ═════════════════════════════════════════════════════════════════
 
-const ZONE_GRADIENT: Record<'steel' | 'red' | 'green', string> = {
+const ZONE_GRADIENT: Record<'steel' | 'red' | 'yellow' | 'green', string> = {
   steel: 'linear-gradient(to bottom, #f1f5f9 0%, #cbd5e1 28%, #94a3b8 55%, #64748b 85%, #475569 100%)',
   red: 'linear-gradient(to bottom, #ffb3b3 0%, #F04444 32%, #c62f2f 60%, #8f2020 100%)',
+  yellow: 'linear-gradient(to bottom, #fff0a8 0%, #F5C518 32%, #D9A300 60%, #9a7300 100%)',
   green: 'linear-gradient(to bottom, #86edb0 0%, #16C66A 32%, #0f9d52 60%, #0a6e39 100%)',
 };
 
@@ -543,6 +538,8 @@ function zonePct(v: number) {
   return Math.min(100, Math.max(0, ((v - ZONE_BAR_MIN) / ZONE_BAR_RANGE) * 100));
 }
 
+const ACCEPT_MIN_PCT = zonePct(ACCEPT_LOWER_BOUND);
+const ACCEPT_MAX_PCT = zonePct(ACCEPT_UPPER_BOUND);
 const MIN_PCT = zonePct(ZONE_MIN);
 const MAX_PCT = zonePct(ZONE_MAX);
 const NOMINAL_PCT = zonePct(FIXED_NOMINAL);
@@ -603,7 +600,12 @@ function ToleranceZoneDiagram({
           <div className="absolute inset-y-0" style={{ left: '0%', width: `${CAP_LEFT_PCT}%`, background: ZONE_GRADIENT.steel }} />
           <div
             className="absolute inset-y-0"
-            style={{ left: `${CAP_LEFT_PCT}%`, width: `${MIN_PCT - CAP_LEFT_PCT}%`, background: ZONE_GRADIENT.red }}
+            style={{ left: `${CAP_LEFT_PCT}%`, width: `${ACCEPT_MIN_PCT - CAP_LEFT_PCT}%`, background: ZONE_GRADIENT.red }}
+          />
+          {/* acceptable (marginal) band just outside the lower limit */}
+          <div
+            className="absolute inset-y-0"
+            style={{ left: `${ACCEPT_MIN_PCT}%`, width: `${MIN_PCT - ACCEPT_MIN_PCT}%`, background: ZONE_GRADIENT.yellow }}
           />
           {/* the allowed tolerance region — fixed between the lower and upper limits, never resizes */}
           <div
@@ -612,7 +614,12 @@ function ToleranceZoneDiagram({
           />
           <div
             className="absolute inset-y-0"
-            style={{ left: `${MAX_PCT}%`, width: `${CAP_RIGHT_PCT - MAX_PCT}%`, background: ZONE_GRADIENT.red }}
+            style={{ left: `${MAX_PCT}%`, width: `${ACCEPT_MAX_PCT - MAX_PCT}%`, background: ZONE_GRADIENT.yellow }}
+          />
+          {/* beyond the acceptable band is out of tolerance */}
+          <div
+            className="absolute inset-y-0"
+            style={{ left: `${ACCEPT_MAX_PCT}%`, width: `${CAP_RIGHT_PCT - ACCEPT_MAX_PCT}%`, background: ZONE_GRADIENT.red }}
           />
           <div className="absolute inset-y-0" style={{ left: `${CAP_RIGHT_PCT}%`, right: 0, background: ZONE_GRADIENT.steel }} />
 
@@ -671,7 +678,10 @@ function ToleranceZoneDiagram({
           <span className="h-2.5 w-2.5 rounded-full bg-[#16C66A]" /> Within Allowed Deviation
         </span>
         <span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#F04444]" /> Exceeds Allowed Deviation
+          <span className="h-2.5 w-2.5 rounded-full bg-[#F5C518]" /> Acceptable Deviation
+        </span>
+        <span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#F04444]" /> Exceeds Acceptable Deviation
         </span>
       </div>
     </div>
@@ -739,8 +749,8 @@ export function DimensionalToleranceSection() {
 
   const upperActual = FIXED_NOMINAL + upperDeviation;
   const lowerActual = FIXED_NOMINAL - lowerDeviation;
-  const upperStatus = getDeviationStatus(upperDeviation, FIXED_UPPER_LIMIT);
-  const lowerStatus = getDeviationStatus(lowerDeviation, FIXED_LOWER_LIMIT);
+  const upperStatus = getDeviationStatus(upperDeviation, FIXED_UPPER_LIMIT, ACCEPT_UPPER_LIMIT);
+  const lowerStatus = getDeviationStatus(lowerDeviation, FIXED_LOWER_LIMIT, ACCEPT_LOWER_LIMIT);
 
   const handleChangeDeviations = (nextUpper: number, nextLower: number) => {
     setUpperDeviation(nextUpper);
