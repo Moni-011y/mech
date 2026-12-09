@@ -25,3 +25,29 @@ export const UNEQUAL_STEP_CAPTIONS = [
   '8 · The maximum and minimum limits are marked.',
   '9 · Total tolerance = upper deviation + lower deviation.',
 ];
+
+export const UNILATERAL_POSITIVE_CAPTIONS = [
+  'Press Play to start the animation.',
+  '1 · Draw the nominal dimension line.',
+  '2 · Mark the nominal value — this is also the minimum limit.',
+  '3 · The upper deviation arrow rises to the positive deviation.',
+  '4 · The lower deviation is zero — there is no downward arrow.',
+  '5 · All of the variation lies on the positive side of the nominal line.',
+  '6 · The tolerance zone grows upward only.',
+  '7 · The permitted zone is highlighted; anything below nominal or above the upper limit is out of tolerance.',
+  '8 · The maximum limit is above nominal; the minimum limit equals nominal.',
+  '9 · Total tolerance = the upper deviation (lower deviation is 0).',
+];
+
+export const UNILATERAL_NEGATIVE_CAPTIONS = [
+  'Press Play to start the animation.',
+  '1 · Draw the nominal dimension line.',
+  '2 · Mark the nominal value — this is also the maximum limit.',
+  '3 · The upper deviation is zero — there is no upward arrow.',
+  '4 · The lower deviation arrow drops to the negative deviation.',
+  '5 · All of the variation lies on the negative side of the nominal line.',
+  '6 · The tolerance zone grows downward only.',
+  '7 · The permitted zone is highlighted; anything above nominal or below the lower limit is out of tolerance.',
+  '8 · The maximum limit equals nominal; the minimum limit is below nominal.',
+  '9 · Total tolerance = the lower deviation (upper deviation is 0).',
+];

@@ -14,6 +14,9 @@ import ToleranceModule from './pages/ToleranceModule';
 import BilateralIntroductionPage from './pages/BilateralIntroductionPage';
 import EqualBilateralPage from './pages/EqualBilateralPage';
 import UnequalBilateralPage from './pages/UnequalBilateralPage';
+import UnilateralIntroductionPage from './pages/UnilateralIntroductionPage';
+import PositiveUnilateralPage from './pages/PositiveUnilateralPage';
+import NegativeUnilateralPage from './pages/NegativeUnilateralPage';
 import ErrorBoundary from './components/ErrorBoundary';
 
 function App() {
@@ -36,6 +39,9 @@ function App() {
           <Route path="/standards/tolerance/bilateral" element={<BilateralIntroductionPage />} />
           <Route path="/standards/tolerance/bilateral/equal" element={<EqualBilateralPage />} />
           <Route path="/standards/tolerance/bilateral/unequal" element={<UnequalBilateralPage />} />
+          <Route path="/standards/tolerance/unilateral" element={<UnilateralIntroductionPage />} />
+          <Route path="/standards/tolerance/unilateral/positive" element={<PositiveUnilateralPage />} />
+          <Route path="/standards/tolerance/unilateral/negative" element={<NegativeUnilateralPage />} />
           <Route path="/sheet-metal" element={<SheetMetal />} />
           {/* Catch-all route redirects to home */}
           <Route path="*" element={<Navigate to="/" replace />} />

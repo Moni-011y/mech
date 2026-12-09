@@ -84,7 +84,7 @@ function Arrow({ dir, length, x, z }: { dir: 1 | -1; length: number; x: number; 
 interface Props {
   values: ToleranceValues;
   progress: number;
-  variant: 'equal' | 'unequal';
+  variant: 'equal' | 'unequal' | 'unilateral';
 }
 
 function Scene({ values, progress, variant }: Props) {
@@ -192,7 +192,7 @@ function Scene({ values, progress, variant }: Props) {
             <>
               <Line points={[[-ZONE_W / 2 + 0.25, 0, guideZ], [-ZONE_W / 2 + 0.25, upH, guideZ]]} color={NAVY} lineWidth={2} transparent opacity={s5} />
               <Label position={[-ZONE_W / 2 + 0.5, upH / 2, guideZ]} opacity={s5} size={15}>
-                {variant === 'equal' ? 'd' : 'd₁'}
+                {variant === 'unequal' ? 'd₁' : 'd'}
               </Label>
             </>
           )}
@@ -200,7 +200,7 @@ function Scene({ values, progress, variant }: Props) {
             <>
               <Line points={[[-ZONE_W / 2 + 0.25, 0, guideZ], [-ZONE_W / 2 + 0.25, -lowH, guideZ]]} color={NAVY} lineWidth={2} transparent opacity={s5} />
               <Label position={[-ZONE_W / 2 + 0.5, -lowH / 2, guideZ]} opacity={s5} size={15}>
-                {variant === 'equal' ? 'd' : 'd₂'}
+                {variant === 'unequal' ? 'd₂' : 'd'}
               </Label>
             </>
           )}
@@ -209,14 +209,14 @@ function Scene({ values, progress, variant }: Props) {
 
       {/* upper deviation arrow (step 3) */}
       <Arrow dir={1} length={upH * s3} x={arrowUpX} z={0} />
-      <Label position={[arrowUpX + 0.28, (upH * s3) / 2, 0]} opacity={s3} size={16} align="left">
-        +{fmt(upper)} mm
+      <Label position={[arrowUpX + 0.28, upH > 0 ? (upH * s3) / 2 : 0.95, 0]} opacity={s3} size={16} align="left">
+        {upper > 0 ? `+${fmt(upper)} mm` : '0 (no variation)'}
       </Label>
 
       {/* lower deviation arrow (step 4) */}
       <Arrow dir={-1} length={lowH * s4} x={arrowLowX} z={0} />
-      <Label position={[arrowLowX + 0.28, -(lowH * s4) / 2, 0]} opacity={s4} size={16} align="left">
-        −{fmt(lower)} mm
+      <Label position={[arrowLowX + 0.28, lowH > 0 ? -(lowH * s4) / 2 : -0.9, 0]} opacity={s4} size={16} align="left">
+        {lower > 0 ? `−${fmt(lower)} mm` : '0 (no variation)'}
       </Label>
 
       {/* max / min limit planes (step 8) */}
@@ -280,7 +280,13 @@ export default function Tolerance3D({ values, progress, variant }: Props) {
   const s5 = ease(clamp01(progress - 4));
 
   const pill =
-    variant === 'equal' || isEqualValues
+    variant === 'unilateral'
+      ? upper > 0 && lower === 0
+        ? `Positive side only · +${fmt(upper)} / 0`
+        : lower > 0 && upper === 0
+          ? `Negative side only · 0 / −${fmt(lower)}`
+          : `Upper +${fmt(upper)} · Lower −${fmt(lower)}`
+      : variant === 'equal' || isEqualValues
       ? `Upper = Lower = ${fmt(upper)} mm · symmetrical`
       : `Upper ${fmt(upper)} ≠ Lower ${fmt(lower)} mm · asymmetrical`;
 

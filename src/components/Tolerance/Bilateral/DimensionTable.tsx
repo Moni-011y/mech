@@ -2,14 +2,17 @@ import { calcTolerance, fmt, type ToleranceValues } from './bilateralMath';
 
 export default function DimensionTable({ values, equal }: { values: ToleranceValues; equal: boolean }) {
   const { maxLimit, minLimit, total } = calcTolerance(values);
-  const notation = equal
-    ? `${fmt(values.nominal)} ± ${fmt(values.upper)} mm`
-    : `${fmt(values.nominal)} +${fmt(values.upper)} / −${fmt(values.lower)} mm`;
+  const up = values.upper === 0 ? '0' : `+${fmt(values.upper)}`;
+  const lo = values.lower === 0 ? '0' : `−${fmt(values.lower)}`;
+  const notation =
+    equal && values.upper > 0
+      ? `${fmt(values.nominal)} ± ${fmt(values.upper)} mm`
+      : `${fmt(values.nominal)} ${up} / ${lo} mm`;
 
   const rows: { label: string; value: string; tone?: string }[] = [
     { label: 'Nominal Dimension', value: `${fmt(values.nominal)} mm`, tone: 'text-blue-700' },
-    { label: 'Upper Deviation', value: `+${fmt(values.upper)} mm`, tone: 'text-emerald-700' },
-    { label: 'Lower Deviation', value: `−${fmt(values.lower)} mm`, tone: 'text-rose-600' },
+    { label: 'Upper Deviation', value: `${up} mm`, tone: 'text-emerald-700' },
+    { label: 'Lower Deviation', value: `${lo} mm`, tone: 'text-rose-600' },
     { label: 'Maximum Limit', value: `${fmt(maxLimit)} mm`, tone: 'text-slate-900' },
     { label: 'Minimum Limit', value: `${fmt(minLimit)} mm`, tone: 'text-slate-900' },
     { label: 'Total Tolerance', value: `${fmt(total)} mm`, tone: 'text-amber-700' },

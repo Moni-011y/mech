@@ -6,6 +6,7 @@ import Footer from '../../Navigation/Footer';
 
 export const TYPES_HOME = '/standards/tolerance?lesson=types#types-of-dimensional-tolerance';
 export const BILATERAL_HOME = '/standards/tolerance/bilateral';
+export const UNILATERAL_HOME = '/standards/tolerance/unilateral';
 
 export interface Crumb {
   label: string;

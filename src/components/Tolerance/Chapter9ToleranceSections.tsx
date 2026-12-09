@@ -227,7 +227,7 @@ export function Chapter9CoreSection() {
 // 2. TYPES OF DIMENSIONAL TOLERANCE
 // ═════════════════════════════════════════════════════════════════
 export function DimensionalToleranceTypesSection() {
-  const [selectedType, setSelectedType] = useState<'unilateral' | 'limit' | null>(null);
+  const [selectedType, setSelectedType] = useState<'limit' | null>(null);
 
   return (
     <div className="space-y-6">
@@ -263,13 +263,9 @@ export function DimensionalToleranceTypesSection() {
           </div>
         </Link>
 
-        <button
-          onClick={() => setSelectedType('unilateral')}
-          className={`p-4 rounded-xl border text-left transition flex flex-col justify-between ${
-            selectedType === 'unilateral'
-              ? 'bg-cyan-500/15 border-cyan-400 shadow-lg shadow-cyan-500/10'
-              : 'bg-surface border-border hover:border-accent/40'
-          }`}
+        <Link
+          to="/standards/tolerance/unilateral"
+          className="group p-4 rounded-xl border text-left transition flex flex-col justify-between bg-surface border-border hover:border-cyan-400 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-cyan-500/10"
         >
           <div>
             <div className="text-[10px] font-mono text-cyan-400 font-bold mb-1">TYPE 02</div>
@@ -278,8 +274,11 @@ export function DimensionalToleranceTypesSection() {
               Variation permitted ONLY in one direction (+ or −).
             </p>
           </div>
-          <div className="mt-3 text-xs font-mono text-cyan-300 font-bold">e.g. 50.00 +0.10 / 0</div>
-        </button>
+          <div className="mt-3 flex items-center justify-between text-xs font-mono font-bold">
+            <span className="text-cyan-300">e.g. 50.00 +0.10 / 0</span>
+            <span className="text-cyan-400 group-hover:translate-x-0.5 transition-transform">OPEN →</span>
+          </div>
+        </Link>
 
         <button
           onClick={() => setSelectedType('limit')}
@@ -301,63 +300,6 @@ export function DimensionalToleranceTypesSection() {
       </div>
 
       {/* Detailed Type Panels */}
-      {selectedType === 'unilateral' && (
-        <div className="bg-[#09111e] border border-cyan-500/30 rounded-2xl p-6 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-3">
-            <div>
-              <span className="text-[10px] font-mono text-cyan-400 font-bold">TYPE B</span>
-              <h4 className="text-xl font-bold text-text-primary">Unilateral Tolerance</h4>
-            </div>
-            <span className="text-xs font-mono text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-full self-start sm:self-auto">
-              One-Direction Variation
-            </span>
-          </div>
-
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Variation is permitted <strong className="text-cyan-300">only in one direction</strong>, either positive or negative from the basic size. The other deviation is zero.
-          </p>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-surface p-4 rounded-xl border border-border space-y-2">
-              <div className="text-xs font-mono font-bold text-emerald-400">POSITIVE UNILATERAL (BOOK EXAMPLE)</div>
-              <p className="text-xs text-text-secondary">
-                Permitted variation lies completely in the positive direction above nominal size.
-              </p>
-              <div className="p-3 rounded bg-black/40 font-mono text-center text-lg font-bold text-emerald-300 border border-emerald-500/30">
-                50.00 +0.10 / 0
-              </div>
-              <div className="text-xs font-mono text-text-secondary space-y-1 pt-1">
-                <div>• Maximum Limit = <span className="text-emerald-400 font-bold">50.10 mm</span></div>
-                <div>• Minimum Limit = <span className="text-emerald-400 font-bold">50.00 mm</span></div>
-                <div>• Total Tolerance = <span className="text-cyan-300 font-bold">0.10 mm</span></div>
-              </div>
-            </div>
-
-            <div className="bg-surface p-4 rounded-xl border border-border space-y-2">
-              <div className="text-xs font-mono font-bold text-amber-400">NEGATIVE UNILATERAL (BOOK EXAMPLE)</div>
-              <p className="text-xs text-text-secondary">
-                Variation permitted only in the negative direction below nominal size.
-              </p>
-              <div className="p-3 rounded bg-black/40 font-mono text-center text-lg font-bold text-amber-300 border border-amber-500/30">
-                50.00 0 / −0.10
-              </div>
-              <div className="text-xs font-mono text-text-secondary space-y-1 pt-1">
-                <div>• Maximum Limit = <span className="text-amber-400 font-bold">50.00 mm</span></div>
-                <div>• Minimum Limit = <span className="text-amber-400 font-bold">49.90 mm</span></div>
-                <div>• Total Tolerance = <span className="text-cyan-300 font-bold">0.10 mm</span></div>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-xs font-mono text-slate-300 space-y-1">
-            <span className="text-cyan-400 font-bold">💡 WHEN TO USE UNILATERAL TOLERANCES:</span>
-            <p className="text-[11px] text-text-secondary leading-relaxed font-sans">
-              Frequently applied to mating holes or shafts produced by fixed-size cutting tools (drills, reamers, broaches) where tooling wear or standard tool sizing dictates tolerance in only one direction to prevent interference.
-            </p>
-          </div>
-        </div>
-      )}
-
       {selectedType === 'limit' && (
         <div className="bg-[#09111e] border border-cyan-500/30 rounded-2xl p-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-3">

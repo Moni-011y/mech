@@ -8,6 +8,7 @@ interface Props {
   onReset: () => void;
   equalToggle?: { checked: boolean; onChange: (on: boolean) => void };
   note?: string;
+  lockedField?: 'upper' | 'lower';
 }
 
 const inputCls =
@@ -44,7 +45,7 @@ function Field({
   );
 }
 
-export default function ToleranceInputs({ inputs, onChange, error, onReset, equalToggle, note }: Props) {
+export default function ToleranceInputs({ inputs, onChange, error, onReset, equalToggle, note, lockedField }: Props) {
   return (
     <div className="bg-white border border-blue-100 rounded-2xl shadow-md overflow-hidden">
       <div className="px-5 py-3.5 bg-gradient-to-r from-blue-700 to-blue-600 flex items-center justify-between gap-2">
@@ -60,12 +61,18 @@ export default function ToleranceInputs({ inputs, onChange, error, onReset, equa
       <div className="p-5 space-y-4">
         <Field label="Nominal dimension (mm)" value={inputs.nominal} onChange={(v) => onChange('nominal', v)} />
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Positive deviation (+)" hint="mm" value={inputs.upper} onChange={(v) => onChange('upper', v)} />
+          <Field
+            label="Positive deviation (+)"
+            hint={lockedField === 'upper' ? 'fixed at 0' : 'mm'}
+            value={inputs.upper}
+            disabled={lockedField === 'upper'}
+            onChange={(v) => onChange('upper', v)}
+          />
           <Field
             label="Negative deviation (−)"
-            hint="enter as positive"
+            hint={lockedField === 'lower' ? 'fixed at 0' : 'enter as positive'}
             value={inputs.lower}
-            disabled={equalToggle?.checked}
+            disabled={equalToggle?.checked || lockedField === 'lower'}
             onChange={(v) => onChange('lower', v)}
           />
         </div>
