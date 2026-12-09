@@ -402,14 +402,27 @@ export default function ToleranceModule() {
   }, []);
 
   const footerRef = useRef<HTMLDivElement>(null);
-  const [footerVisible, setFooterVisible] = useState(false);
+  // how many px of the footer are currently on screen — the sidebar's bottom edge rises by this
+  // amount so the menu always runs from the header down to the top of the footer, never overlapping it
+  const [footerOverlap, setFooterOverlap] = useState(0);
 
   useEffect(() => {
-    const el = footerRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(([entry]) => setFooterVisible(entry.isIntersecting), { threshold: 0 });
-    observer.observe(el);
-    return () => observer.disconnect();
+    const update = () => {
+      const el = footerRef.current;
+      if (!el) return;
+      const overlap = Math.max(0, window.innerHeight - el.getBoundingClientRect().top);
+      setFooterOverlap((prev) => (prev === overlap ? prev : overlap));
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    const observer = new ResizeObserver(update);
+    observer.observe(document.body);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+      observer.disconnect();
+    };
   }, []);
 
   const [visitedLessons, setVisitedLessons] = useState<Set<string>>(() => new Set(['ch9-core']));
@@ -448,15 +461,10 @@ export default function ToleranceModule() {
 
       {/* Sidebar — truly fixed flush to the left edge of the viewport; never scrolls, only the page content scrolls */}
       <div
-        className={`hidden lg:block fixed left-0 w-72 z-20 transition-opacity duration-300 ${
-          footerVisible ? 'opacity-0 pointer-events-none' : 'opacity-100'
-        }`}
-        style={{ top: navHeight }}
+        className="hidden lg:block fixed left-0 w-72 z-20"
+        style={{ top: navHeight, bottom: footerOverlap }}
       >
-        <div
-          className="overflow-y-auto rounded-r-[20px] border border-l-0 border-slate-200 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)] bg-white"
-          style={{ maxHeight: `calc(100vh - ${navHeight}px)` }}
-        >
+        <div className="h-full overflow-y-auto flex flex-col rounded-r-[20px] border border-l-0 border-slate-200 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)] bg-white">
             {/* Header box */}
             <div className="bg-gradient-to-br from-blue-700 to-blue-600 rounded-t-[20px] px-5 pt-5 pb-5">
               <div className="text-[10px] font-bold text-blue-200 uppercase tracking-[0.18em]">Chapter 09</div>
@@ -475,7 +483,7 @@ export default function ToleranceModule() {
             </div>
 
             {/* Grouped navigation */}
-            <nav className="px-3 pb-3 pt-2 space-y-4">
+            <nav className="px-3 pb-3 pt-2 space-y-4 flex-1">
               {LESSON_GROUPS.map((group) => {
                 const GroupIcon = group.icon;
                 return (
