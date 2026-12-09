@@ -16,9 +16,11 @@ export default function Footer() {
           {/* Col 1: Brand */}
           <StaggerItem className="space-y-4">
             <Link to="/" className="flex items-center space-x-3 group">
-              <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-black text-white text-xl shadow-sm group-hover:scale-105 transition-transform">
-                M
-              </div>
+              <img
+                src="/lasak-logo.png"
+                alt="Lasak Edu"
+                className="h-14 w-auto object-contain rounded-lg bg-white p-1 group-hover:scale-105 transition-transform"
+              />
               <div>
                 <span className="text-lg font-black tracking-tight text-white block leading-none font-tech">
                   MECH INDUSTRIAL

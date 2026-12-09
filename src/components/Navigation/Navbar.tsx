@@ -158,9 +158,11 @@ export default function Navbar() {
           <div className="flex items-center justify-between gap-4">
             {/* Logo & Brand */}
             <Link to="/" className="flex items-center space-x-3 group shrink-0">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center font-black text-white text-xl shadow-sm group-hover:scale-105 transition-transform">
-                M
-              </div>
+              <img
+                src="/lasak-logo.png"
+                alt="Lasak Edu"
+                className="h-12 w-auto object-contain group-hover:scale-105 transition-transform"
+              />
               <div>
                 <span className="text-base sm:text-lg font-black tracking-tight text-slate-900 block leading-none font-tech">
                   MECH INDUSTRIAL
