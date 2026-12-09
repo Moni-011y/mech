@@ -492,8 +492,19 @@ export default function ToleranceModule() {
                           <button
                             key={l.id}
                             onClick={() => selectLesson(l.id)}
-                            className={`relative w-full text-left pl-3 pr-2.5 py-2.5 rounded-lg text-[13px] flex items-center gap-2.5 transition-colors ${
-                              active ? 'bg-blue-50 font-bold text-blue-800' : 'font-medium text-slate-700 hover:bg-slate-50'
+                            style={
+                              active
+                                ? {
+                                    // stacked offset shadows read as a solid slab of thickness — the item looks extruded out of the card
+                                    boxShadow:
+                                      '1px 1px 0 #c7dafc, 2px 2px 0 #b4cdfb, 3px 3px 0 #a0c0f9, 4px 4px 0 #8cb2f7, 7px 9px 16px -4px rgba(37,99,235,0.35)',
+                                  }
+                                : undefined
+                            }
+                            className={`relative w-full text-left pl-3 pr-2.5 py-2.5 rounded-lg text-[13px] flex items-center gap-2.5 border transition-all duration-300 ease-out ${
+                              active
+                                ? 'bg-gradient-to-br from-white to-blue-50 border-blue-300 font-bold text-blue-800 -translate-x-0.5 -translate-y-0.5 scale-[1.02]'
+                                : 'border-transparent font-medium text-slate-700 hover:bg-slate-50 hover:-translate-y-px hover:shadow-md'
                             }`}
                           >
                             {active && <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-blue-600" />}
@@ -542,8 +553,10 @@ export default function ToleranceModule() {
               <button
                 key={l.id}
                 onClick={() => selectLesson(l.id)}
-                className={`shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border ${
-                  active ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-white border-slate-200 text-slate-600'
+                className={`shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition-all duration-300 flex items-center gap-1.5 border ${
+                  active
+                    ? 'bg-blue-600 text-white border-blue-600 -translate-y-0.5 shadow-[0_1px_0_#1d4ed8,0_2px_0_#1d4ed8,0_3px_0_#1e40af,0_4px_0_#1e40af,0_8px_12px_-2px_rgba(37,99,235,0.45)]'
+                    : 'bg-white border-slate-200 text-slate-600'
                 }`}
               >
                 <Icon size={14} className={active ? 'text-white' : l.color} />
