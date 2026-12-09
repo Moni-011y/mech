@@ -48,60 +48,38 @@ const STATUS_LABEL: Record<DeviationStatus, string> = {
 // 3D MODEL — precision-machined flange with a raised hollow boss
 // ═════════════════════════════════════════════════════════════════
 
-function HollowBoss({
-  outerRadius,
-  innerRadius,
-  height,
-  color,
-}: {
-  outerRadius: number;
-  innerRadius: number;
-  height: number;
-  color: string;
-}) {
-  const geometry = useMemo(() => {
-    const shape = new THREE.Shape();
-    shape.absarc(0, 0, outerRadius, 0, Math.PI * 2, false);
-    const hole = new THREE.Path();
-    hole.absarc(0, 0, innerRadius, 0, Math.PI * 2, true);
-    shape.holes.push(hole);
-    // bevelEnabled stays off: beveling the inner hole contour (along with the outer one)
-    // creates a sloped lip around the bore that reads as a dark, gap-like ring under lighting
-    return new THREE.ExtrudeGeometry(shape, {
-      depth: height,
-      bevelEnabled: false,
-      curveSegments: 64,
-    });
-  }, [outerRadius, innerRadius, height]);
-
+// bright polished steel — a pure mirror (roughness ~0.1) reflects the dark parts of the studio
+// map and goes near-black, so keep a little roughness to spread the highlights into soft gradients
+function Chrome({ roughness = 0.26, side = THREE.FrontSide }: { roughness?: number; side?: THREE.Side }) {
   return (
-    <mesh geometry={geometry} rotation={[-Math.PI / 2, 0, 0]} castShadow receiveShadow>
-      <meshStandardMaterial color={color} metalness={0.88} roughness={0.32} envMapIntensity={0.9} />
-    </mesh>
+    <meshStandardMaterial
+      color="#ffffff"
+      metalness={0.92}
+      roughness={roughness}
+      envMapIntensity={2}
+      side={side}
+    />
   );
 }
 
-// unified brushed-silver-steel palette — one neutral family of greys (no blue tint) so the
-// flange, neck and boss all read as a single machined metal part, not stacked discs
-const STEEL = {
-  flange: '#c8ccd1',
-  neck: '#cdd1d5',
-  boss: '#d6dadd',
-  dark: '#4b5158',
-  bore: '#20242b',
-};
+const GLOW_CYAN = '#22c8f5';
 
 function FlangeAssembly({ ringColor }: { ringColor: string }) {
   const groupRef = useRef<THREE.Group>(null!);
-  const glowRef = useRef<THREE.Mesh>(null!);
+  const glowRef = useRef<THREE.MeshBasicMaterial>(null!);
 
-  const outerRadius = 1.35;
-  const innerRadius = 0.78;
-  const bossHeight = 0.9;
-  const flangeRadius = 1.9;
-  const flangeHeight = 0.32;
-  // full span of the neck cylinder between the flange top and the boss bottom
-  const bossBridgeHeight = 0.58;
+  // stacked from the ground up: wide base plate → bolted flange → thick-walled hollow boss
+  const baseRadius = 2.35;
+  const baseHeight = 0.2;
+  const flangeRadius = 1.95;
+  const flangeHeight = 0.36;
+  const outerRadius = 1.3;
+  const innerRadius = 0.98;
+  const bossHeight = 1.25;
+
+  const flangeBottom = baseHeight;
+  const flangeTop = baseHeight + flangeHeight;
+  const bossTop = flangeTop + bossHeight;
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
@@ -109,16 +87,15 @@ function FlangeAssembly({ ringColor }: { ringColor: string }) {
       groupRef.current.rotation.y = Math.sin(t * 0.18) * 0.35 + 0.15;
     }
     if (glowRef.current) {
-      const mat = glowRef.current.material as THREE.MeshBasicMaterial;
-      mat.opacity = 0.45 + Math.sin(t * 2.2) * 0.3;
+      glowRef.current.opacity = 0.75 + Math.sin(t * 2.2) * 0.25;
     }
   });
 
   const boltHoles = useMemo(
     () =>
-      Array.from({ length: 8 }, (_, i) => {
-        const a = (i / 8) * Math.PI * 2;
-        const r = flangeRadius * 0.82;
+      Array.from({ length: 12 }, (_, i) => {
+        const a = (i / 12) * Math.PI * 2;
+        const r = flangeRadius * 0.86;
         return [Math.cos(a) * r, Math.sin(a) * r] as const;
       }),
     [flangeRadius],
@@ -126,47 +103,79 @@ function FlangeAssembly({ ringColor }: { ringColor: string }) {
 
   return (
     <group ref={groupRef} position={[0, -0.55, 0]}>
-      {/* base mounting flange */}
-      <mesh position={[0, flangeHeight / 2, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[flangeRadius, flangeRadius, flangeHeight, 72]} />
-        <meshStandardMaterial color={STEEL.flange} metalness={0.88} roughness={0.32} envMapIntensity={0.9} />
+      {/* wide base plate, slightly chamfered top edge */}
+      <mesh position={[0, baseHeight / 2, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[baseRadius - 0.05, baseRadius, baseHeight, 128]} />
+        <Chrome roughness={0.28} />
+      </mesh>
+
+      {/* bolted flange sitting directly on the base plate */}
+      <mesh position={[0, flangeBottom + flangeHeight / 2, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[flangeRadius - 0.04, flangeRadius, flangeHeight, 128]} />
+        <Chrome roughness={0.28} />
       </mesh>
 
       {boltHoles.map(([x, z], i) => (
-        <mesh key={i} position={[x, flangeHeight / 2 + 0.01, z]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.1, 0.1, 0.08, 20]} />
-          <meshStandardMaterial color={STEEL.dark} metalness={0.85} roughness={0.35} />
+        <mesh key={i} position={[x, flangeTop + 0.003, z]}>
+          <cylinderGeometry args={[0.085, 0.085, 0.01, 24]} />
+          <meshStandardMaterial color="#1c2026" metalness={0.6} roughness={0.5} />
         </mesh>
       ))}
 
-      {/* straight connecting cylinder (neck) — same radius top and bottom, running the full span between
-          the flange top and the boss bottom with no overlap, so the part reads as one continuous machined
-          cylinder. (Earlier versions added separate "collar" meshes straddling each seam, but since this
-          neck is already full-radius and flush at both ends, those collars overlapped it in 3D space and
-          caused z-fighting — a dark flickering band at the exact overlap, which is the "gap" this fixes.) */}
-      <mesh position={[0, flangeHeight + bossBridgeHeight / 2, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[outerRadius, outerRadius, bossBridgeHeight, 72]} />
-        <meshStandardMaterial color={STEEL.neck} metalness={0.88} roughness={0.32} envMapIntensity={0.9} />
+      {/* small fillet where the boss meets the flange — open-ended so it adds no caps that could z-fight */}
+      <mesh position={[0, flangeTop + 0.05, 0]} castShadow>
+        <cylinderGeometry args={[outerRadius, outerRadius + 0.1, 0.1, 128, 1, true]} />
+        <Chrome roughness={0.28} />
       </mesh>
 
-      {/* raised hollow boss (the measured cylindrical bore) */}
-      <group position={[0, flangeHeight + bossBridgeHeight + bossHeight / 2, 0]}>
-        <HollowBoss outerRadius={outerRadius} innerRadius={innerRadius} height={bossHeight} color={STEEL.boss} />
-        <mesh>
-          <cylinderGeometry args={[innerRadius, innerRadius, bossHeight - 0.02, 64, 1, true]} />
-          <meshStandardMaterial color={STEEL.bore} metalness={0.3} roughness={0.8} side={THREE.BackSide} />
-        </mesh>
-        {/* small filler collar right at the bore's top rim — closes off any seam between the bore wall and the boss top */}
-        <mesh position={[0, bossHeight / 2 - 0.015, 0]} castShadow>
-          <cylinderGeometry args={[innerRadius + 0.02, innerRadius, 0.03, 64, 1, true]} />
-          <meshStandardMaterial color={STEEL.boss} metalness={0.88} roughness={0.32} envMapIntensity={0.9} side={THREE.DoubleSide} />
-        </mesh>
-        {/* glow ring marking the inspected diameter — colored by combined OK / NOT OK status */}
-        <mesh ref={glowRef} position={[0, bossHeight / 2 + 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[innerRadius + 0.02, outerRadius + 0.06, 72]} />
-          <meshBasicMaterial color={ringColor} transparent opacity={0.6} side={THREE.DoubleSide} />
-        </mesh>
-      </group>
+      {/* thick-walled hollow boss (the measured bore), sitting directly on the flange — built from
+          smooth cylinder/ring pieces rather than ExtrudeGeometry, whose flat-shaded side faces show
+          up as visible facets in a mirror finish */}
+      <mesh position={[0, flangeTop + bossHeight / 2, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[outerRadius, outerRadius, bossHeight, 128, 1, true]} />
+        <Chrome roughness={0.28} />
+      </mesh>
+      <mesh position={[0, flangeTop + bossHeight / 2, 0]}>
+        <cylinderGeometry args={[innerRadius, innerRadius, bossHeight, 128, 1, true]} />
+        <Chrome roughness={0.28} side={THREE.BackSide} />
+      </mesh>
+      <mesh position={[0, bossTop, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <ringGeometry args={[innerRadius, outerRadius, 128]} />
+        <Chrome roughness={0.28} />
+      </mesh>
+      {/* darker bore floor for depth */}
+      <mesh position={[0, flangeTop + 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[innerRadius, 96]} />
+        <meshStandardMaterial color="#2a3038" metalness={0.7} roughness={0.45} />
+      </mesh>
+
+      {/* status glow ring around the boss rim — colored by combined OK / NOT OK result */}
+      <mesh position={[0, bossTop, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[outerRadius, 0.022, 16, 160]} />
+        <meshBasicMaterial ref={glowRef} color={ringColor} transparent toneMapped={false} />
+      </mesh>
+
+      {/* cyan accent glows along the flange base and the base plate edge */}
+      <mesh position={[0, flangeBottom + 0.01, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[flangeRadius + 0.005, 0.012, 12, 160]} />
+        <meshBasicMaterial color={GLOW_CYAN} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[baseRadius + 0.005, 0.018, 12, 180]} />
+        <meshBasicMaterial color={GLOW_CYAN} toneMapped={false} />
+      </mesh>
+      {/* soft blue light pool on the ground around the base */}
+      <mesh position={[0, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[baseRadius - 0.1, baseRadius + 0.7, 128]} />
+        <meshBasicMaterial
+          color={GLOW_CYAN}
+          transparent
+          opacity={0.18}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+          toneMapped={false}
+        />
+      </mesh>
     </group>
   );
 }
