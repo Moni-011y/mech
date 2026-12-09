@@ -19,7 +19,7 @@ export default function Footer() {
               <img
                 src="/lasak-logo.png"
                 alt="Lasak Edu"
-                className="h-14 w-auto object-contain rounded-lg bg-white p-1 group-hover:scale-105 transition-transform"
+                className="h-11 w-11 object-contain rounded-xl bg-white p-1 group-hover:scale-105 transition-transform"
               />
               <div>
                 <span className="text-lg font-black tracking-tight text-white block leading-none font-tech">

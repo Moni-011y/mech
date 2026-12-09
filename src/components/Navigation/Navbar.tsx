@@ -161,7 +161,7 @@ export default function Navbar() {
               <img
                 src="/lasak-logo.png"
                 alt="Lasak Edu"
-                className="h-12 w-auto object-contain group-hover:scale-105 transition-transform"
+                className="h-11 w-11 object-contain group-hover:scale-105 transition-transform"
               />
               <div>
                 <span className="text-base sm:text-lg font-black tracking-tight text-slate-900 block leading-none font-tech">
