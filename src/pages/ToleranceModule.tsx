@@ -1,3 +1,4 @@
+import GeometricToleranceSection from '../components/Tolerance/Geometric/GeometricToleranceSection';
 import { useState, useRef, useCallback, useLayoutEffect, useEffect, Suspense } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Text } from '@react-three/drei';
@@ -607,7 +608,10 @@ export default function ToleranceModule() {
           {/* ── DIMENSIONAL VS GEOMETRIC (GD&T) ── */}
           {activeLesson === 'dim-vs-geom' && (
             <section className="space-y-6">
-              <DimVsGeomSection />
+              <GeometricToleranceSection />
+              <div className="pt-4">
+                <DimVsGeomSection />
+              </div>
             </section>
           )}
 

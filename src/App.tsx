@@ -18,6 +18,7 @@ import UnilateralIntroductionPage from './pages/UnilateralIntroductionPage';
 import PositiveUnilateralPage from './pages/PositiveUnilateralPage';
 import NegativeUnilateralPage from './pages/NegativeUnilateralPage';
 import LimitIntroductionPage from './pages/LimitIntroductionPage';
+import GdtSymbolPage from './pages/GdtSymbolPage';
 import StackedLimitPage from './pages/StackedLimitPage';
 import SingleLineLimitPage from './pages/SingleLineLimitPage';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -46,6 +47,7 @@ function App() {
           <Route path="/standards/tolerance/unilateral/positive" element={<PositiveUnilateralPage />} />
           <Route path="/standards/tolerance/unilateral/negative" element={<NegativeUnilateralPage />} />
           <Route path="/standards/tolerance/limit" element={<LimitIntroductionPage />} />
+          <Route path="/standards/tolerance/geometrical/:symbolId" element={<GdtSymbolPage />} />
           <Route path="/standards/tolerance/limit/stacked" element={<StackedLimitPage />} />
           <Route path="/standards/tolerance/limit/single-line" element={<SingleLineLimitPage />} />
           <Route path="/sheet-metal" element={<SheetMetal />} />
