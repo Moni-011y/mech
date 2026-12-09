@@ -43,6 +43,21 @@ export default function BilateralIntroductionPage() {
       subtitle="Understanding Dimensional Variation in Both Positive and Negative Directions."
       back={{ to: TYPES_HOME, label: 'Back to Types of Dimensional Tolerance' }}
     >
+      {/* Introduction */}
+      <section className="bg-white border border-blue-100 rounded-3xl shadow-lg p-6 sm:p-8 space-y-3">
+        <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-blue-600">Introduction</div>
+        <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">What is bilateral tolerance?</h2>
+        <p className="text-slate-700 leading-relaxed">
+          A <strong>bilateral tolerance</strong> permits dimensional variation in{' '}
+          <strong>both the positive and the negative directions</strong> from the nominal dimension. The finished part may be slightly larger or
+          slightly smaller than the nominal size, as long as it stays between the maximum and minimum limits.
+        </p>
+        <p className="text-slate-700 leading-relaxed">
+          Because the tolerance zone straddles the nominal size, bilateral tolerances are the most common way of dimensioning features where a part can
+          safely err in either direction — shaft diameters, hole centres, lengths and thicknesses.
+        </p>
+      </section>
+
       <div className="bg-[#09111e] border border-cyan-500/30 rounded-3xl p-6 sm:p-8 space-y-7 shadow-xl">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700/60 pb-4">
           <span className="text-[11px] font-mono font-bold text-cyan-400">TYPE A · INTRODUCTION</span>

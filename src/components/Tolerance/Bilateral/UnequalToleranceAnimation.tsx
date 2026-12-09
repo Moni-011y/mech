@@ -1,5 +1,6 @@
 import AnimationControls from './AnimationControls';
-import ToleranceSvg, { UNEQUAL_STEP_CAPTIONS, TOTAL_STEPS } from './ToleranceSvg';
+import Tolerance3D from './Tolerance3D';
+import { UNEQUAL_STEP_CAPTIONS, TOTAL_STEPS } from './steps';
 import { useStepAnimation } from './useStepAnimation';
 import { useState } from 'react';
 import type { ToleranceValues } from './bilateralMath';
@@ -10,8 +11,8 @@ export default function UnequalToleranceAnimation({ values }: { values: Toleranc
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-blue-100 overflow-hidden bg-white">
-        <ToleranceSvg values={values} progress={anim.progress} variant="unequal" />
+      <div className="rounded-2xl border border-blue-100 overflow-hidden bg-gradient-to-br from-sky-50 via-white to-blue-50">
+        <Tolerance3D values={values} progress={anim.progress} variant="unequal" />
       </div>
       <AnimationControls
         playing={anim.playing}

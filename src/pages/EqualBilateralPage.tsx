@@ -34,7 +34,7 @@ export default function EqualBilateralPage() {
 
       <section className="bg-white border border-blue-100 rounded-3xl shadow-lg p-5 sm:p-7 space-y-4">
         <div>
-          <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-blue-600">2D Animation</div>
+          <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-blue-600">3D Animation</div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">Equal Bilateral Tolerance — step by step</h2>
         </div>
         <EqualToleranceAnimation values={tol.values} />
