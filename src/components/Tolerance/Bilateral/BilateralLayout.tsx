@@ -1,12 +1,13 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, ArrowLeft, ArrowRight } from 'lucide-react';
+import { ChevronRight, ArrowLeft, ArrowRight, X } from 'lucide-react';
 import Navbar from '../../Navigation/Navbar';
 import Footer from '../../Navigation/Footer';
 
 export const TYPES_HOME = '/standards/tolerance?lesson=types#types-of-dimensional-tolerance';
 export const BILATERAL_HOME = '/standards/tolerance/bilateral';
 export const UNILATERAL_HOME = '/standards/tolerance/unilateral';
+export const LIMIT_HOME = '/standards/tolerance/limit';
 
 export interface Crumb {
   label: string;
@@ -79,7 +80,15 @@ export default function BilateralLayout({ crumbs, eyebrow, title, subtitle, back
           ))}
         </nav>
 
-        <header className="space-y-2">
+        <header className="relative space-y-2 pr-14">
+          <Link
+            to={back.to}
+            aria-label={`Close — ${back.label}`}
+            title={back.label}
+            className="absolute right-0 top-0 inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-red-300 hover:bg-red-50 hover:text-red-600"
+          >
+            <X size={20} />
+          </Link>
           <div className="text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-blue-600">{eyebrow}</div>
           <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 font-tech">{title}</h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-3xl">{subtitle}</p>

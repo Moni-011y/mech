@@ -84,12 +84,13 @@ function Arrow({ dir, length, x, z }: { dir: 1 | -1; length: number; x: number; 
 interface Props {
   values: ToleranceValues;
   progress: number;
-  variant: 'equal' | 'unequal' | 'unilateral';
+  variant: 'equal' | 'unequal' | 'unilateral' | 'limit';
 }
 
 function Scene({ values, progress, variant }: Props) {
   const { upper, lower, nominal } = values;
   const { maxLimit, minLimit, total } = calcTolerance(values);
+  const isLimit = variant === 'limit';
 
   // one shared scale for both directions, so +0.08 / −0.03 are built exactly 8 : 3
   const maxDev = Math.max(upper, lower);
@@ -156,7 +157,7 @@ function Scene({ values, progress, variant }: Props) {
         <meshStandardMaterial color={BLUE} metalness={0.3} roughness={0.4} />
       </mesh>
       <Label position={[-ZONE_W / 2 - 0.5, -0.25, 0]} opacity={s1} color={BLUE} size={11} align="left">
-        NOMINAL LINE
+        {isLimit ? 'REFERENCE LINE' : 'NOMINAL LINE'}
       </Label>
 
       {/* exact nominal marker + value (step 2) */}
@@ -174,7 +175,7 @@ function Scene({ values, progress, variant }: Props) {
             {fmt(nominal)} mm
           </Label>
           <Label position={[0, -0.3, 0]} opacity={s2} color="#0d9a52" size={11}>
-            EXACT NOMINAL
+            {isLimit ? 'MID-SIZE' : 'EXACT NOMINAL'}
           </Label>
         </>
       )}
@@ -191,7 +192,7 @@ function Scene({ values, progress, variant }: Props) {
           {upH > 0.02 && (
             <>
               <Line points={[[-ZONE_W / 2 + 0.25, 0, guideZ], [-ZONE_W / 2 + 0.25, upH, guideZ]]} color={NAVY} lineWidth={2} transparent opacity={s5} />
-              <Label position={[-ZONE_W / 2 + 0.5, upH / 2, guideZ]} opacity={s5} size={15}>
+              <Label position={[-ZONE_W / 2 + 0.5, upH / 2, guideZ]} opacity={isLimit ? 0 : s5} size={15}>
                 {variant === 'unequal' ? 'd₁' : 'd'}
               </Label>
             </>
@@ -199,7 +200,7 @@ function Scene({ values, progress, variant }: Props) {
           {lowH > 0.02 && (
             <>
               <Line points={[[-ZONE_W / 2 + 0.25, 0, guideZ], [-ZONE_W / 2 + 0.25, -lowH, guideZ]]} color={NAVY} lineWidth={2} transparent opacity={s5} />
-              <Label position={[-ZONE_W / 2 + 0.5, -lowH / 2, guideZ]} opacity={s5} size={15}>
+              <Label position={[-ZONE_W / 2 + 0.5, -lowH / 2, guideZ]} opacity={isLimit ? 0 : s5} size={15}>
                 {variant === 'unequal' ? 'd₂' : 'd'}
               </Label>
             </>
@@ -209,13 +210,13 @@ function Scene({ values, progress, variant }: Props) {
 
       {/* upper deviation arrow (step 3) */}
       <Arrow dir={1} length={upH * s3} x={arrowUpX} z={0} />
-      <Label position={[arrowUpX + 0.28, upH > 0 ? (upH * s3) / 2 : 0.95, 0]} opacity={s3} size={16} align="left">
+      <Label position={[arrowUpX + 0.28, upH > 0 ? (upH * s3) / 2 : 0.95, 0]} opacity={isLimit ? 0 : s3} size={16} align="left">
         {upper > 0 ? `+${fmt(upper)} mm` : '0 (no variation)'}
       </Label>
 
       {/* lower deviation arrow (step 4) */}
       <Arrow dir={-1} length={lowH * s4} x={arrowLowX} z={0} />
-      <Label position={[arrowLowX + 0.28, lowH > 0 ? -(lowH * s4) / 2 : -0.9, 0]} opacity={s4} size={16} align="left">
+      <Label position={[arrowLowX + 0.28, lowH > 0 ? -(lowH * s4) / 2 : -0.9, 0]} opacity={isLimit ? 0 : s4} size={16} align="left">
         {lower > 0 ? `−${fmt(lower)} mm` : '0 (no variation)'}
       </Label>
 
@@ -231,13 +232,13 @@ function Scene({ values, progress, variant }: Props) {
             <meshBasicMaterial color={YELLOW_DARK} transparent opacity={0.4 * s8} />
           </mesh>
           <Label position={[ZONE_W / 2 + 0.4, upH + 0.3, 0]} opacity={s8} color={YELLOW_DARK} size={11} align="left">
-            MAX LIMIT
+            {isLimit ? 'UPPER LIMIT' : 'MAX LIMIT'}
           </Label>
           <Label position={[ZONE_W / 2 + 0.4, upH + 0.1, 0]} opacity={s8} size={18} align="left">
             {fmt(maxLimit)} mm
           </Label>
           <Label position={[ZONE_W / 2 + 0.4, -lowH - 0.1, 0]} opacity={s8} color={YELLOW_DARK} size={11} align="left">
-            MIN LIMIT
+            {isLimit ? 'LOWER LIMIT' : 'MIN LIMIT'}
           </Label>
           <Label position={[ZONE_W / 2 + 0.4, -lowH - 0.3, 0]} opacity={s8} size={18} align="left">
             {fmt(minLimit)} mm
@@ -280,7 +281,9 @@ export default function Tolerance3D({ values, progress, variant }: Props) {
   const s5 = ease(clamp01(progress - 4));
 
   const pill =
-    variant === 'unilateral'
+    variant === 'limit'
+      ? `Lower limit ${fmt(values.nominal - lower)} · Upper limit ${fmt(values.nominal + upper)}`
+      : variant === 'unilateral'
       ? upper > 0 && lower === 0
         ? `Positive side only · +${fmt(upper)} / 0`
         : lower > 0 && upper === 0

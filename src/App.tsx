@@ -17,6 +17,9 @@ import UnequalBilateralPage from './pages/UnequalBilateralPage';
 import UnilateralIntroductionPage from './pages/UnilateralIntroductionPage';
 import PositiveUnilateralPage from './pages/PositiveUnilateralPage';
 import NegativeUnilateralPage from './pages/NegativeUnilateralPage';
+import LimitIntroductionPage from './pages/LimitIntroductionPage';
+import StackedLimitPage from './pages/StackedLimitPage';
+import SingleLineLimitPage from './pages/SingleLineLimitPage';
 import ErrorBoundary from './components/ErrorBoundary';
 
 function App() {
@@ -42,6 +45,9 @@ function App() {
           <Route path="/standards/tolerance/unilateral" element={<UnilateralIntroductionPage />} />
           <Route path="/standards/tolerance/unilateral/positive" element={<PositiveUnilateralPage />} />
           <Route path="/standards/tolerance/unilateral/negative" element={<NegativeUnilateralPage />} />
+          <Route path="/standards/tolerance/limit" element={<LimitIntroductionPage />} />
+          <Route path="/standards/tolerance/limit/stacked" element={<StackedLimitPage />} />
+          <Route path="/standards/tolerance/limit/single-line" element={<SingleLineLimitPage />} />
           <Route path="/sheet-metal" element={<SheetMetal />} />
           {/* Catch-all route redirects to home */}
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -227,7 +227,6 @@ export function Chapter9CoreSection() {
 // 2. TYPES OF DIMENSIONAL TOLERANCE
 // ═════════════════════════════════════════════════════════════════
 export function DimensionalToleranceTypesSection() {
-  const [selectedType, setSelectedType] = useState<'limit' | null>(null);
 
   return (
     <div className="space-y-6">
@@ -280,13 +279,9 @@ export function DimensionalToleranceTypesSection() {
           </div>
         </Link>
 
-        <button
-          onClick={() => setSelectedType('limit')}
-          className={`p-4 rounded-xl border text-left transition flex flex-col justify-between ${
-            selectedType === 'limit'
-              ? 'bg-cyan-500/15 border-cyan-400 shadow-lg shadow-cyan-500/10'
-              : 'bg-surface border-border hover:border-accent/40'
-          }`}
+        <Link
+          to="/standards/tolerance/limit"
+          className="group p-4 rounded-xl border text-left transition flex flex-col justify-between bg-surface border-border hover:border-cyan-400 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-cyan-500/10"
         >
           <div>
             <div className="text-[10px] font-mono text-cyan-400 font-bold mb-1">TYPE 03</div>
@@ -295,56 +290,12 @@ export function DimensionalToleranceTypesSection() {
               Specifies the maximum and minimum permissible limits directly.
             </p>
           </div>
-          <div className="mt-3 text-xs font-mono text-cyan-300 font-bold">e.g. 49.95 – 50.05 mm</div>
-        </button>
+          <div className="mt-3 flex items-center justify-between text-xs font-mono font-bold">
+            <span className="text-cyan-300">e.g. 49.95 – 50.05 mm</span>
+            <span className="text-cyan-400 group-hover:translate-x-0.5 transition-transform">OPEN →</span>
+          </div>
+        </Link>
       </div>
-
-      {/* Detailed Type Panels */}
-      {selectedType === 'limit' && (
-        <div className="bg-[#09111e] border border-cyan-500/30 rounded-2xl p-6 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-3">
-            <div>
-              <span className="text-[10px] font-mono text-cyan-400 font-bold">TYPE C</span>
-              <h4 className="text-xl font-bold text-text-primary">Limit Tolerance</h4>
-            </div>
-            <span className="text-xs font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2.5 py-1 rounded-full self-start sm:self-auto">
-              Direct Limit Values
-            </span>
-          </div>
-
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            In limit tolerancing, the drawing <strong className="text-cyan-300">specifies the lower and upper limits directly</strong>. The machinist or quality inspector does not need to perform addition or subtraction to determine permissible boundaries.
-          </p>
-
-          <div className="bg-surface p-5 rounded-xl border border-cyan-500/30 space-y-4">
-            <span className="text-xs font-mono font-bold text-accent">📖 BOOK EXAMPLE SPECIFICATION</span>
-            <div className="p-4 rounded bg-black/40 font-mono text-center text-xl sm:text-2xl font-bold text-cyan-300 border border-cyan-500/40">
-              49.95 – 50.05 mm
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center text-xs font-mono">
-              <div className="bg-surface-elevated p-3 rounded-lg border border-border">
-                <div className="text-text-secondary text-[10px]">LOWER LIMIT</div>
-                <div className="text-base font-bold text-amber-400">49.95 mm</div>
-              </div>
-              <div className="bg-surface-elevated p-3 rounded-lg border border-border">
-                <div className="text-text-secondary text-[10px]">UPPER LIMIT</div>
-                <div className="text-base font-bold text-emerald-400">50.05 mm</div>
-              </div>
-              <div className="bg-surface-elevated p-3 rounded-lg border border-cyan-500/30">
-                <div className="text-cyan-300 text-[10px]">TOLERANCE</div>
-                <div className="text-base font-bold text-cyan-400">0.10 mm</div>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-surface border border-border text-xs text-text-secondary space-y-1">
-            <span className="font-bold text-slate-200">Shop Floor Advantage:</span>
-            <p className="text-[11px] leading-relaxed">
-              Eliminates operator calculation errors on the production line. Go / No-Go limit plug or snap gauges are set directly to the numbers printed on the drawing.
-            </p>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

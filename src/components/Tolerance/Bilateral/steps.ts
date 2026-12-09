@@ -51,3 +51,16 @@ export const UNILATERAL_NEGATIVE_CAPTIONS = [
   '8 · The maximum limit equals nominal; the minimum limit is below nominal.',
   '9 · Total tolerance = the lower deviation (upper deviation is 0).',
 ];
+
+export const LIMIT_CAPTIONS = [
+  'Press Play to start the animation.',
+  '1 · Draw a reference line through the middle of the permitted range.',
+  '2 · Mark the mid-size — only a reference, the drawing gives limits directly.',
+  '3 · The upper limit is read straight off the drawing.',
+  '4 · The lower limit is read straight off the drawing.',
+  '5 · No addition or subtraction is needed to find either boundary.',
+  '6 · The tolerance zone fills the space between the two limits.',
+  '7 · The permitted zone is highlighted; any size beyond a limit is rejected.',
+  '8 · The upper and lower limit values are marked.',
+  '9 · Tolerance = upper limit − lower limit.',
+];
