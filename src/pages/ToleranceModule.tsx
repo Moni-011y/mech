@@ -371,7 +371,7 @@ function Viewer3D({ children, height = 360 }: { children: React.ReactNode; heigh
 // ─────────────────────────────────────────────
 const LESSONS = [
   { id: 'ch9-core', label: 'Tolerance Core', icon: BookOpen, color: 'text-blue-600', group: 'LEARN' },
-  { id: 'types', label: 'Bilateral / Unilateral Tolerance', icon: Scale, color: 'text-amber-600', group: 'LEARN' },
+  { id: 'types', label: 'Dimensional Tolerance', icon: Scale, color: 'text-amber-600', group: 'LEARN' },
   { id: 'dim-vs-geom', label: 'Dimensional vs Geometrical', icon: LayoutGrid, color: 'text-blue-600', group: 'LEARN' },
   { id: 'general-tol', label: 'General Tolerance Standards', icon: ClipboardList, color: 'text-slate-500', group: 'LEARN' },
   { id: 'lab', label: '3D Shaft/Hole Lab', icon: Box, color: 'text-blue-600', group: 'EXPLORE' },
