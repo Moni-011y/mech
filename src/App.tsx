@@ -11,6 +11,9 @@ import BomLab from './pages/BomLab';
 import SheetMetal from './pages/SheetMetal';
 import GdtFundamentals from './pages/GdtFundamentals';
 import ToleranceModule from './pages/ToleranceModule';
+import BilateralIntroductionPage from './pages/BilateralIntroductionPage';
+import EqualBilateralPage from './pages/EqualBilateralPage';
+import UnequalBilateralPage from './pages/UnequalBilateralPage';
 import ErrorBoundary from './components/ErrorBoundary';
 
 function App() {
@@ -30,6 +33,9 @@ function App() {
           <Route path="/standards" element={<Navigate to="/standards/gdt" replace />} />
           <Route path="/standards/gdt" element={<GdtFundamentals />} />
           <Route path="/standards/tolerance" element={<ToleranceModule />} />
+          <Route path="/standards/tolerance/bilateral" element={<BilateralIntroductionPage />} />
+          <Route path="/standards/tolerance/bilateral/equal" element={<EqualBilateralPage />} />
+          <Route path="/standards/tolerance/bilateral/unequal" element={<UnequalBilateralPage />} />
           <Route path="/sheet-metal" element={<SheetMetal />} />
           {/* Catch-all route redirects to home */}
           <Route path="*" element={<Navigate to="/" replace />} />
