@@ -1,4 +1,5 @@
 import { useState, useRef, Suspense } from 'react';
+import { Link } from 'react-router-dom';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { ContactShadows, Environment, Html, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -233,7 +234,7 @@ export function DimensionalToleranceTypesSection() {
       <DimensionalToleranceSection />
 
       <div className="flex items-center gap-2">
-        <span className="text-cyan-400 font-mono text-sm font-bold">SECTION 4</span>
+        <span id="types-of-dimensional-tolerance" className="text-cyan-400 font-mono text-sm font-bold scroll-mt-28">SECTION 4</span>
         <span className="text-text-secondary">|</span>
         <h3 className="text-lg font-black text-text-primary tracking-wide">
           TYPES OF DIMENSIONAL TOLERANCE
@@ -319,7 +320,10 @@ export function DimensionalToleranceTypesSection() {
 
           {/* Book Distinction: Equal vs Unequal */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-surface p-4 rounded-xl border border-cyan-500/20 space-y-2">
+            <Link
+              to="/standards/tolerance/bilateral/equal"
+              className="group block bg-surface p-4 rounded-xl border border-cyan-500/20 space-y-2 transition hover:border-cyan-400 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-cyan-500/10"
+            >
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-cyan-400" />
                 <span className="text-xs font-mono font-bold text-cyan-300">BILATERAL – EQUAL</span>
@@ -335,9 +339,15 @@ export function DimensionalToleranceTypesSection() {
                 <span>Max: 50.05 mm</span>
                 <span>Min: 49.95 mm</span>
               </div>
-            </div>
+              <div className="pt-1 text-[11px] font-mono font-bold text-cyan-400 group-hover:text-cyan-300">
+                EXPLORE EQUAL BILATERAL →
+              </div>
+            </Link>
 
-            <div className="bg-surface p-4 rounded-xl border border-cyan-500/20 space-y-2">
+            <Link
+              to="/standards/tolerance/bilateral/unequal"
+              className="group block bg-surface p-4 rounded-xl border border-cyan-500/20 space-y-2 transition hover:border-cyan-400 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-cyan-500/10"
+            >
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-cyan-400" />
                 <span className="text-xs font-mono font-bold text-cyan-300">BILATERAL – UNEQUAL</span>
@@ -346,14 +356,17 @@ export function DimensionalToleranceTypesSection() {
                 Different permissible variation on each side of the basic dimension.
               </p>
               <div className="p-2.5 rounded bg-black/40 font-mono text-center text-sm font-bold text-cyan-200 border border-cyan-500/20">
-                50.00 +0.08 / −0.02 mm
+                50.00 +0.08 / −0.03 mm
               </div>
               <div className="text-[11px] font-mono text-text-secondary flex justify-between pt-1">
                 <span>Basic: 50 mm</span>
                 <span>Max: 50.08 mm</span>
-                <span>Min: 49.98 mm</span>
+                <span>Min: 49.97 mm</span>
               </div>
-            </div>
+              <div className="pt-1 text-[11px] font-mono font-bold text-cyan-400 group-hover:text-cyan-300">
+                EXPLORE UNEQUAL BILATERAL →
+              </div>
+            </Link>
           </div>
 
           {/* Applications Mentioned in the Book */}

@@ -4,9 +4,8 @@ import { OrbitControls, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import {
   BookOpen, Scale, LayoutGrid, ClipboardList, Box, BarChart3, Settings2, PlayCircle, PenLine,
-  FlaskConical, ChevronRight, GraduationCap, ArrowRight, ArrowLeftRight,
+  FlaskConical, ChevronRight, GraduationCap, ArrowRight,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navigation/Navbar';
 import Footer from '../components/Navigation/Footer';
 import {
@@ -370,20 +369,9 @@ function Viewer3D({ children, height = 360 }: { children: React.ReactNode; heigh
 // ─────────────────────────────────────────────
 // MAIN PAGE
 // ─────────────────────────────────────────────
-interface Lesson {
-  id: string;
-  label: string;
-  icon: typeof BookOpen;
-  color: string;
-  group: string;
-  // lessons with a route open their own full page instead of switching content in place
-  to?: string;
-}
-
-const LESSONS: Lesson[] = [
+const LESSONS = [
   { id: 'ch9-core', label: 'Tolerance Core', icon: BookOpen, color: 'text-blue-600', group: 'LEARN' },
   { id: 'types', label: 'Dimensional Tolerance', icon: Scale, color: 'text-amber-600', group: 'LEARN' },
-  { id: 'bilateral', label: 'Bilateral Tolerance', icon: ArrowLeftRight, color: 'text-blue-600', group: 'LEARN', to: '/standards/tolerance/bilateral' },
   { id: 'dim-vs-geom', label: 'Dimensional vs Geometrical', icon: LayoutGrid, color: 'text-blue-600', group: 'LEARN' },
   { id: 'general-tol', label: 'General Tolerance Standards', icon: ClipboardList, color: 'text-slate-500', group: 'LEARN' },
   { id: 'lab', label: '3D Shaft/Hole Lab', icon: Box, color: 'text-blue-600', group: 'EXPLORE' },
@@ -400,7 +388,12 @@ const LESSON_GROUPS = [
 ];
 
 export default function ToleranceModule() {
-  const [activeLesson, setActiveLesson] = useState('ch9-core');
+  // returning from the Equal / Unequal lesson pages lands on the Dimensional Tolerance lesson (?lesson=types)
+  const initialLesson = (() => {
+    const l = new URLSearchParams(window.location.search).get('lesson');
+    return LESSONS.some((x) => x.id === l) ? (l as string) : 'ch9-core';
+  })();
+  const [activeLesson, setActiveLesson] = useState(initialLesson);
   const [navHeight, setNavHeight] = useState(0);
 
   useLayoutEffect(() => {
@@ -437,21 +430,22 @@ export default function ToleranceModule() {
     };
   }, []);
 
-  const [visitedLessons, setVisitedLessons] = useState<Set<string>>(() => new Set(['ch9-core']));
-
-  const navigate = useNavigate();
+  const [visitedLessons, setVisitedLessons] = useState<Set<string>>(() => new Set(['ch9-core', initialLesson]));
 
   const selectLesson = useCallback((id: string) => {
-    const target = LESSONS.find((l) => l.id === id);
-    if (target?.to) {
-      navigate(target.to);
-      return;
-    }
     setActiveLesson(id);
     setVisitedLessons((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
-  }, [navigate]);
+  }, []);
 
-  const progressPct = Math.round((visitedLessons.size / LESSONS.filter((l) => !l.to).length) * 100);
+  // jump to the Types of Dimensional Tolerance section when arriving with a #hash
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (!id) return;
+    const t = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 150);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  const progressPct = Math.round((visitedLessons.size / LESSONS.length) * 100);
 
   // Hole parameters
   const [holeNominal] = useState(50.00);

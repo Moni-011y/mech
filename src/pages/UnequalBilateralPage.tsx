@@ -1,3 +1,4 @@
+import { BILATERAL_HOME } from '../components/Tolerance/Bilateral/BilateralLayout';
 import BilateralLayout from '../components/Tolerance/Bilateral/BilateralLayout';
 import UnequalToleranceAnimation from '../components/Tolerance/Bilateral/UnequalToleranceAnimation';
 import DimensionTable from '../components/Tolerance/Bilateral/DimensionTable';
@@ -13,13 +14,13 @@ export default function UnequalBilateralPage() {
       crumbs={[
         { label: 'Standards', to: '/standards' },
         { label: 'Tolerance', to: '/standards/tolerance' },
-        { label: 'Bilateral Tolerance', to: '/standards/tolerance/bilateral' },
+        { label: 'Bilateral Tolerance', to: BILATERAL_HOME },
         { label: 'Unequal Bilateral' },
       ]}
       eyebrow="Bilateral Tolerance · Type 2"
       title="Unequal Bilateral Tolerance"
       subtitle="Different Dimensional Variation in Positive and Negative Directions."
-      back={{ to: '/standards/tolerance/bilateral', label: 'Back to Bilateral Introduction' }}
+      back={{ to: BILATERAL_HOME, label: 'Back to Bilateral Introduction' }}
       prev={{ to: '/standards/tolerance/bilateral/equal', label: 'Previous: Equal Bilateral' }}
     >
       <section className="bg-white border border-blue-100 rounded-3xl shadow-lg p-6 sm:p-8 space-y-3">
