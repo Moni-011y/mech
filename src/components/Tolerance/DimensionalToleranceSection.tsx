@@ -82,11 +82,10 @@ function HollowBoss({
 }
 
 // unified brushed-silver-steel palette — one neutral family of greys (no blue tint) so the
-// flange, neck, collars and boss all read as a single machined metal part, not stacked discs
+// flange, neck and boss all read as a single machined metal part, not stacked discs
 const STEEL = {
   flange: '#c8ccd1',
   neck: '#cdd1d5',
-  collar: '#d1d5d9',
   boss: '#d6dadd',
   dark: '#4b5158',
   bore: '#20242b',
@@ -101,6 +100,8 @@ function FlangeAssembly({ ringColor }: { ringColor: string }) {
   const bossHeight = 0.9;
   const flangeRadius = 1.9;
   const flangeHeight = 0.32;
+  // full span of the neck cylinder between the flange top and the boss bottom
+  const bossBridgeHeight = 0.58;
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
@@ -138,27 +139,18 @@ function FlangeAssembly({ ringColor }: { ringColor: string }) {
         </mesh>
       ))}
 
-      {/* solid collar straddling the flange/shoulder seam — same texture as the neck above it, closing the step between the flange's and neck's radii */}
-      <mesh position={[0, flangeHeight, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[flangeRadius * 0.86, flangeRadius * 0.86, 0.1, 72]} />
-        <meshStandardMaterial color={STEEL.neck} metalness={0.88} roughness={0.32} envMapIntensity={0.9} />
-      </mesh>
-
       {/* straight connecting cylinder (neck) — same radius top and bottom, running the full span between
-          the flange and the boss, so the part reads as one continuous machined cylinder, not stacked discs */}
-      <mesh position={[0, flangeHeight + 0.22, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[outerRadius, outerRadius, 0.44, 72]} />
+          the flange top and the boss bottom with no overlap, so the part reads as one continuous machined
+          cylinder. (Earlier versions added separate "collar" meshes straddling each seam, but since this
+          neck is already full-radius and flush at both ends, those collars overlapped it in 3D space and
+          caused z-fighting — a dark flickering band at the exact overlap, which is the "gap" this fixes.) */}
+      <mesh position={[0, flangeHeight + bossBridgeHeight / 2, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[outerRadius, outerRadius, bossBridgeHeight, 72]} />
         <meshStandardMaterial color={STEEL.neck} metalness={0.88} roughness={0.32} envMapIntensity={0.9} />
-      </mesh>
-
-      {/* solid collar straddling the neck/boss seam — hides any shading seam from the boss's bevel */}
-      <mesh position={[0, flangeHeight + 0.44, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[outerRadius, outerRadius, 0.14, 72]} />
-        <meshStandardMaterial color={STEEL.collar} metalness={0.88} roughness={0.32} envMapIntensity={0.9} />
       </mesh>
 
       {/* raised hollow boss (the measured cylindrical bore) */}
-      <group position={[0, flangeHeight + 0.44 + bossHeight / 2, 0]}>
+      <group position={[0, flangeHeight + bossBridgeHeight + bossHeight / 2, 0]}>
         <HollowBoss outerRadius={outerRadius} innerRadius={innerRadius} height={bossHeight} color={STEEL.boss} />
         <mesh>
           <cylinderGeometry args={[innerRadius, innerRadius, bossHeight - 0.02, 64, 1, true]} />
