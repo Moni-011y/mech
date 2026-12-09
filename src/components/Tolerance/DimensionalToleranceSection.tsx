@@ -76,10 +76,21 @@ function HollowBoss({
 
   return (
     <mesh geometry={geometry} rotation={[-Math.PI / 2, 0, 0]} castShadow receiveShadow>
-      <meshStandardMaterial color={color} metalness={0.85} roughness={0.3} />
+      <meshStandardMaterial color={color} metalness={0.88} roughness={0.32} envMapIntensity={0.9} />
     </mesh>
   );
 }
+
+// unified brushed-silver-steel palette — one neutral family of greys (no blue tint) so the
+// flange, neck, collars and boss all read as a single machined metal part, not stacked discs
+const STEEL = {
+  flange: '#c8ccd1',
+  neck: '#cdd1d5',
+  collar: '#d1d5d9',
+  boss: '#d6dadd',
+  dark: '#4b5158',
+  bore: '#20242b',
+};
 
 function FlangeAssembly({ ringColor }: { ringColor: string }) {
   const groupRef = useRef<THREE.Group>(null!);
@@ -117,45 +128,46 @@ function FlangeAssembly({ ringColor }: { ringColor: string }) {
       {/* base mounting flange */}
       <mesh position={[0, flangeHeight / 2, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[flangeRadius, flangeRadius, flangeHeight, 72]} />
-        <meshStandardMaterial color="#b8c2d1" metalness={0.9} roughness={0.32} />
+        <meshStandardMaterial color={STEEL.flange} metalness={0.88} roughness={0.32} envMapIntensity={0.9} />
       </mesh>
 
       {boltHoles.map(([x, z], i) => (
         <mesh key={i} position={[x, flangeHeight / 2 + 0.01, z]} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.1, 0.1, 0.08, 20]} />
-          <meshStandardMaterial color="#5b6778" metalness={0.8} roughness={0.4} />
+          <meshStandardMaterial color={STEEL.dark} metalness={0.85} roughness={0.35} />
         </mesh>
       ))}
 
-      {/* solid collar straddling the flange/shoulder seam — same texture as the shoulder above it, closing the step between the flange's and shoulder's radii */}
+      {/* solid collar straddling the flange/shoulder seam — same texture as the neck above it, closing the step between the flange's and neck's radii */}
       <mesh position={[0, flangeHeight, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[flangeRadius * 0.86, flangeRadius * 0.86, 0.1, 72]} />
-        <meshStandardMaterial color="#c7d0dc" metalness={0.88} roughness={0.3} />
+        <meshStandardMaterial color={STEEL.neck} metalness={0.88} roughness={0.32} envMapIntensity={0.9} />
       </mesh>
 
-      {/* transition shoulder — top radius matches the boss exactly so the two meet flush, with no gap or step */}
+      {/* straight connecting cylinder (neck) — same radius top and bottom, running the full span between
+          the flange and the boss, so the part reads as one continuous machined cylinder, not stacked discs */}
       <mesh position={[0, flangeHeight + 0.22, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[outerRadius, flangeRadius * 0.86, 0.44, 72]} />
-        <meshStandardMaterial color="#c7d0dc" metalness={0.88} roughness={0.3} />
+        <cylinderGeometry args={[outerRadius, outerRadius, 0.44, 72]} />
+        <meshStandardMaterial color={STEEL.neck} metalness={0.88} roughness={0.32} envMapIntensity={0.9} />
       </mesh>
 
-      {/* solid collar straddling the shoulder/boss seam — hides any shading seam from the boss's bevel */}
+      {/* solid collar straddling the neck/boss seam — hides any shading seam from the boss's bevel */}
       <mesh position={[0, flangeHeight + 0.44, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[outerRadius, outerRadius, 0.14, 72]} />
-        <meshStandardMaterial color="#d2d9e3" metalness={0.87} roughness={0.3} />
+        <meshStandardMaterial color={STEEL.collar} metalness={0.88} roughness={0.32} envMapIntensity={0.9} />
       </mesh>
 
       {/* raised hollow boss (the measured cylindrical bore) */}
       <group position={[0, flangeHeight + 0.44 + bossHeight / 2, 0]}>
-        <HollowBoss outerRadius={outerRadius} innerRadius={innerRadius} height={bossHeight} color="#d6dde6" />
+        <HollowBoss outerRadius={outerRadius} innerRadius={innerRadius} height={bossHeight} color={STEEL.boss} />
         <mesh>
           <cylinderGeometry args={[innerRadius, innerRadius, bossHeight - 0.02, 64, 1, true]} />
-          <meshStandardMaterial color="#1e293b" metalness={0.2} roughness={0.85} side={THREE.BackSide} />
+          <meshStandardMaterial color={STEEL.bore} metalness={0.3} roughness={0.8} side={THREE.BackSide} />
         </mesh>
         {/* small filler collar right at the bore's top rim — closes off any seam between the bore wall and the boss top */}
         <mesh position={[0, bossHeight / 2 - 0.015, 0]} castShadow>
           <cylinderGeometry args={[innerRadius + 0.02, innerRadius, 0.03, 64, 1, true]} />
-          <meshStandardMaterial color="#d6dde6" metalness={0.85} roughness={0.3} side={THREE.DoubleSide} />
+          <meshStandardMaterial color={STEEL.boss} metalness={0.88} roughness={0.32} envMapIntensity={0.9} side={THREE.DoubleSide} />
         </mesh>
         {/* glow ring marking the inspected diameter — colored by combined OK / NOT OK status */}
         <mesh ref={glowRef} position={[0, bossHeight / 2 + 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -221,11 +233,11 @@ function DimensionalToleranceModel({
 
       <div className="w-full aspect-video max-h-[26rem]">
         <Canvas camera={{ position: [2.4, 1.6, 5.4], fov: 36 }} shadows dpr={[1, 2]}>
-          <color attach="background" args={['#eef4ff']} />
-          <fog attach="fog" args={['#eef4ff', 9, 20]} />
-          <ambientLight intensity={0.75} />
-          <directionalLight position={[4, 6, 5]} intensity={1.3} castShadow shadow-mapSize={[1024, 1024]} />
-          <directionalLight position={[-5, 3, -3]} intensity={0.45} color="#dbeafe" />
+          <color attach="background" args={['#eef2f6']} />
+          <fog attach="fog" args={['#eef2f6', 9, 20]} />
+          <ambientLight intensity={0.6} />
+          <directionalLight position={[4, 6, 5]} intensity={1.5} castShadow shadow-mapSize={[1024, 1024]} />
+          <directionalLight position={[-5, 3, -3]} intensity={0.5} color="#ffffff" />
           <Suspense fallback={null}>
             <Environment preset="studio" />
             <FlangeAssembly ringColor={ringColor} />
