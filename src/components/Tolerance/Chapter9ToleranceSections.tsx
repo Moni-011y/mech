@@ -227,7 +227,7 @@ export function Chapter9CoreSection() {
 // 2. TYPES OF DIMENSIONAL TOLERANCE
 // ═════════════════════════════════════════════════════════════════
 export function DimensionalToleranceTypesSection() {
-  const [selectedType, setSelectedType] = useState<'bilateral' | 'unilateral' | 'limit'>('bilateral');
+  const [selectedType, setSelectedType] = useState<'unilateral' | 'limit' | null>(null);
 
   return (
     <div className="space-y-6">
@@ -246,13 +246,9 @@ export function DimensionalToleranceTypesSection() {
 
       {/* Type Selector Tabs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <button
-          onClick={() => setSelectedType('bilateral')}
-          className={`p-4 rounded-xl border text-left transition flex flex-col justify-between ${
-            selectedType === 'bilateral'
-              ? 'bg-cyan-500/15 border-cyan-400 shadow-lg shadow-cyan-500/10'
-              : 'bg-surface border-border hover:border-accent/40'
-          }`}
+        <Link
+          to="/standards/tolerance/bilateral"
+          className="group p-4 rounded-xl border text-left transition flex flex-col justify-between bg-surface border-border hover:border-cyan-400 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-cyan-500/10"
         >
           <div>
             <div className="text-[10px] font-mono text-cyan-400 font-bold mb-1">TYPE 01</div>
@@ -261,8 +257,11 @@ export function DimensionalToleranceTypesSection() {
               Variation allowed in BOTH (+) and (−) directions from basic size.
             </p>
           </div>
-          <div className="mt-3 text-xs font-mono text-cyan-300 font-bold">e.g. 50 ± 0.05 mm</div>
-        </button>
+          <div className="mt-3 flex items-center justify-between text-xs font-mono font-bold">
+            <span className="text-cyan-300">e.g. 50 ± 0.05 mm</span>
+            <span className="text-cyan-400 group-hover:translate-x-0.5 transition-transform">OPEN →</span>
+          </div>
+        </Link>
 
         <button
           onClick={() => setSelectedType('unilateral')}
@@ -302,113 +301,6 @@ export function DimensionalToleranceTypesSection() {
       </div>
 
       {/* Detailed Type Panels */}
-      {selectedType === 'bilateral' && (
-        <div className="bg-[#09111e] border border-cyan-500/30 rounded-2xl p-6 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-3">
-            <div>
-              <span className="text-[10px] font-mono text-cyan-400 font-bold">TYPE A</span>
-              <h4 className="text-xl font-bold text-text-primary">Bilateral Tolerance</h4>
-            </div>
-            <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full self-start sm:self-auto">
-              Most Common Industrial Standard
-            </span>
-          </div>
-
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            In bilateral tolerancing, variation is allowed in <strong className="text-cyan-300">both positive (+) and negative (−) directions</strong> from the basic dimension.
-          </p>
-
-          {/* Book Distinction: Equal vs Unequal */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Link
-              to="/standards/tolerance/bilateral/equal"
-              className="group block bg-surface p-4 rounded-xl border border-cyan-500/20 space-y-2 transition hover:border-cyan-400 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-cyan-500/10"
-            >
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-cyan-400" />
-                <span className="text-xs font-mono font-bold text-cyan-300">BILATERAL – EQUAL</span>
-              </div>
-              <p className="text-xs text-text-secondary">
-                Equal variation allowed on both positive and negative sides of the basic dimension.
-              </p>
-              <div className="p-2.5 rounded bg-black/40 font-mono text-center text-sm font-bold text-cyan-200 border border-cyan-500/20">
-                50 ± 0.05 mm
-              </div>
-              <div className="text-[11px] font-mono text-text-secondary flex justify-between pt-1">
-                <span>Basic: 50 mm</span>
-                <span>Max: 50.05 mm</span>
-                <span>Min: 49.95 mm</span>
-              </div>
-              <div className="pt-1 text-[11px] font-mono font-bold text-cyan-400 group-hover:text-cyan-300">
-                EXPLORE EQUAL BILATERAL →
-              </div>
-            </Link>
-
-            <Link
-              to="/standards/tolerance/bilateral/unequal"
-              className="group block bg-surface p-4 rounded-xl border border-cyan-500/20 space-y-2 transition hover:border-cyan-400 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-cyan-500/10"
-            >
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-cyan-400" />
-                <span className="text-xs font-mono font-bold text-cyan-300">BILATERAL – UNEQUAL</span>
-              </div>
-              <p className="text-xs text-text-secondary">
-                Different permissible variation on each side of the basic dimension.
-              </p>
-              <div className="p-2.5 rounded bg-black/40 font-mono text-center text-sm font-bold text-cyan-200 border border-cyan-500/20">
-                50.00 +0.08 / −0.03 mm
-              </div>
-              <div className="text-[11px] font-mono text-text-secondary flex justify-between pt-1">
-                <span>Basic: 50 mm</span>
-                <span>Max: 50.08 mm</span>
-                <span>Min: 49.97 mm</span>
-              </div>
-              <div className="pt-1 text-[11px] font-mono font-bold text-cyan-400 group-hover:text-cyan-300">
-                EXPLORE UNEQUAL BILATERAL →
-              </div>
-            </Link>
-          </div>
-
-          {/* Applications Mentioned in the Book */}
-          <div className="space-y-2">
-            <span className="text-xs font-mono font-bold text-accent uppercase tracking-wider block">
-              🏭 INDUSTRIAL APPLICATIONS CITED IN THE BOOK:
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {['Shafts', 'Bushes', 'General Machining', 'CNC Components', 'Automotive Parts'].map((app) => (
-                <span key={app} className="px-3 py-1.5 rounded-lg bg-surface-elevated border border-border text-xs font-mono text-slate-200 flex items-center gap-1.5">
-                  <span className="text-cyan-400">✓</span> {app}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          {/* Advantages Listed in the Book */}
-          <div className="space-y-2">
-            <span className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-wider block">
-              ⭐ KEY ADVANTAGES CITED IN THE BOOK:
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="bg-surface p-3 rounded-lg border border-emerald-500/20 text-center">
-                <div className="text-base mb-1">⚙️</div>
-                <div className="text-xs font-bold text-emerald-300">Easy to Manufacture</div>
-                <div className="text-[10px] text-text-secondary mt-0.5">Provides machinist with two-sided buffer</div>
-              </div>
-              <div className="bg-surface p-3 rounded-lg border border-emerald-500/20 text-center">
-                <div className="text-base mb-1">🔍</div>
-                <div className="text-xs font-bold text-emerald-300">Easy to Inspect</div>
-                <div className="text-[10px] text-text-secondary mt-0.5">Symmetric tolerance band easy to gauge</div>
-              </div>
-              <div className="bg-surface p-3 rounded-lg border border-emerald-500/20 text-center">
-                <div className="text-base mb-1">⚖️</div>
-                <div className="text-xs font-bold text-emerald-300">Balanced Machining Allowance</div>
-                <div className="text-[10px] text-text-secondary mt-0.5">Targets mean dimension safely</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
       {selectedType === 'unilateral' && (
         <div className="bg-[#09111e] border border-cyan-500/30 rounded-2xl p-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-3">

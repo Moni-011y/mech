@@ -4,8 +4,8 @@ import { ChevronRight, ArrowLeft, ArrowRight } from 'lucide-react';
 import Navbar from '../../Navigation/Navbar';
 import Footer from '../../Navigation/Footer';
 
-// the "Bilateral Tolerance" introduction lives in the Types of Dimensional Tolerance section of the Dimensional Tolerance lesson
-export const BILATERAL_HOME = '/standards/tolerance?lesson=types#types-of-dimensional-tolerance';
+export const TYPES_HOME = '/standards/tolerance?lesson=types#types-of-dimensional-tolerance';
+export const BILATERAL_HOME = '/standards/tolerance/bilateral';
 
 export interface Crumb {
   label: string;
