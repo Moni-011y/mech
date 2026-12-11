@@ -45,7 +45,7 @@ export default function GeometricToleranceSection() {
   return (
     <div className="space-y-8">
       {/* 1 · Title & introduction */}
-      <header className="rounded-3xl border border-blue-100 bg-white p-6 sm:p-9 shadow-lg space-y-4">
+      <header className="rounded-3xl lx-glow lx-shine p-6 sm:p-9 space-y-4">
         <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-blue-600">Chapter 09 · Tolerance</div>
         <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900">Geometrical Tolerance (GD&amp;T)</h1>
         <p className="text-base sm:text-lg leading-relaxed text-slate-700">
@@ -60,7 +60,7 @@ export default function GeometricToleranceSection() {
       </header>
 
       {/* 2 · Learning objectives */}
-      <section className="rounded-3xl border border-blue-100 bg-gradient-to-br from-white to-blue-50 p-6 sm:p-8 shadow-md">
+      <section className="rounded-3xl lx-glow p-6 sm:p-8">
         <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">Learning objectives</h2>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {OBJECTIVES.map((o) => (
@@ -85,7 +85,7 @@ export default function GeometricToleranceSection() {
                 key={c.id}
                 type="button"
                 onClick={() => setCat(c.id)}
-                className={`rounded-2xl border-2 p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${on ? tone.sel : `border-slate-200 bg-white ${tone.ring}`}`}
+                className={`rounded-2xl border-2 p-4 text-left lx-shine lx-shine-edge hover:-translate-y-0.5 ${on ? tone.sel : `border-slate-200 bg-white ${tone.ring}`}`}
               >
                 <div className="flex items-center gap-2.5">
                   <span className={`grid h-9 w-9 place-items-center rounded-lg text-lg font-extrabold text-white ${tone.chip}`}>{c.letter}</span>
@@ -118,7 +118,7 @@ export default function GeometricToleranceSection() {
             <Link
               key={s.id}
               to={`/standards/tolerance/geometrical/${s.id}`}
-              className="group rounded-2xl border border-blue-100 bg-white p-5 shadow-md transition hover:-translate-y-1 hover:border-blue-400 hover:shadow-xl hover:shadow-blue-500/15"
+              className="group rounded-2xl lx-glow lx-lift lx-shine p-5"
             >
               <div className="flex items-center gap-4">
                 <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border-2 border-blue-200 bg-blue-50 text-blue-700">
@@ -140,7 +140,7 @@ export default function GeometricToleranceSection() {
       </section>
 
       {/* 8 · Feature control frame */}
-      <section id="feature-control-frame" className="scroll-mt-28 space-y-5 rounded-3xl border border-blue-100 bg-white p-5 sm:p-8 shadow-lg">
+      <section id="feature-control-frame" className="scroll-mt-28 space-y-5 rounded-3xl lx-glow lx-glow-white p-5 sm:p-8">
         <div>
           <div className="text-[11px] font-bold uppercase tracking-widest text-blue-600">Feature control frame</div>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Reading a feature control frame</h2>

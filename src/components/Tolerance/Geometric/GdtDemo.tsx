@@ -84,10 +84,10 @@ export function GdtViewport({
           {children}
         </Suspense>
         <CameraRig camera={camera} target={target} />
-        <OrbitControls makeDefault enablePan enableZoom enableDamping target={target} minDistance={3} maxDistance={20} />
+        <OrbitControls makeDefault enablePan enableZoom={false} enableDamping target={target} />
       </Canvas>
       <div className="pointer-events-none absolute bottom-2 right-3 rounded bg-blue-50 border border-blue-100 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-blue-700">
-        DRAG · SCROLL TO ZOOM · RIGHT-DRAG TO PAN
+        DRAG TO ROTATE · RIGHT-DRAG TO PAN
       </div>
     </div>
   );

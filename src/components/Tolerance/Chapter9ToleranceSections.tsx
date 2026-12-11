@@ -4,6 +4,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { ContactShadows, Environment, Html, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { DimensionalToleranceSection } from './DimensionalToleranceSection';
+import { DimVsGeomInfographic } from './DimVsGeomInfographic';
 
 const IMPORTANCE_CARDS: { icon: string; title: string; desc: string }[] = [
   { icon: '🔧', title: 'Assembly Accuracy', desc: 'Ensures that individual components fit together correctly.' },
@@ -306,148 +307,7 @@ export function DimensionalToleranceTypesSection() {
 export function DimVsGeomSection() {
   return (
     <div className="space-y-8">
-      <div className="flex items-center gap-2">
-        <span className="text-cyan-400 font-mono text-sm font-bold">SECTION 5</span>
-        <span className="text-text-secondary">|</span>
-        <h3 className="text-lg font-black text-text-primary tracking-wide">
-          DIMENSIONAL TOLERANCE VS GEOMETRIC TOLERANCE
-        </h3>
-      </div>
-
-      <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
-        The book clearly separates engineering tolerances into two complementary domains: <strong className="text-text-primary">dimensional tolerance</strong> and <strong className="text-text-primary">geometric tolerance</strong>.
-      </p>
-
-      {/* Comparison Matrix Table matching Book */}
-      <div className="overflow-x-auto rounded-2xl border border-border shadow-xl">
-        <table className="w-full text-left border-collapse text-xs sm:text-sm">
-          <thead>
-            <tr className="bg-[#0b1728] border-b border-border font-mono text-[11px] uppercase tracking-wider">
-              <th className="p-4 text-cyan-400 font-bold w-1/4">Aspect / Parameter</th>
-              <th className="p-4 text-emerald-400 font-bold w-3/8 border-l border-border">Dimensional Tolerance</th>
-              <th className="p-4 text-indigo-400 font-bold w-3/8 border-l border-border">Geometric Tolerance (GD&T)</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/60 bg-surface">
-            <tr className="hover:bg-surface-elevated/40 transition">
-              <td className="p-4 font-mono font-bold text-text-primary">Core Purpose</td>
-              <td className="p-4 text-slate-200 border-l border-border">
-                <span className="font-semibold text-emerald-400">Controls size</span>
-              </td>
-              <td className="p-4 text-slate-200 border-l border-border">
-                <span className="font-semibold text-indigo-400">Controls shape, orientation, location, and geometry</span>
-              </td>
-            </tr>
-            <tr className="hover:bg-surface-elevated/40 transition">
-              <td className="p-4 font-mono font-bold text-text-primary">Drawing Callout Example</td>
-              <td className="p-4 font-mono text-emerald-300 font-bold border-l border-border">
-                Ø25 ± 0.02 mm
-              </td>
-              <td className="p-4 font-mono text-indigo-300 font-bold border-l border-border">
-                ⌖ ⌀0.05 | A | B | C
-              </td>
-            </tr>
-            <tr className="hover:bg-surface-elevated/40 transition">
-              <td className="p-4 font-mono font-bold text-text-primary">Variation Controlled</td>
-              <td className="p-4 text-slate-200 border-l border-border">Controls size variation</td>
-              <td className="p-4 text-slate-200 border-l border-border">Controls geometric variation</td>
-            </tr>
-            <tr className="hover:bg-surface-elevated/40 transition">
-              <td className="p-4 font-mono font-bold text-text-primary">Features Applied To</td>
-              <td className="p-4 text-slate-200 border-l border-border">Used for length, diameter, thickness</td>
-              <td className="p-4 text-slate-200 border-l border-border">Used for flatness, position, perpendicularity, circularity, etc.</td>
-            </tr>
-            <tr className="hover:bg-surface-elevated/40 transition">
-              <td className="p-4 font-mono font-bold text-text-primary">Symbology Required</td>
-              <td className="p-4 text-slate-200 border-l border-border">Generally does not require GD&T symbols</td>
-              <td className="p-4 text-slate-200 border-l border-border">Uses standard GD&T symbols & feature control frames</td>
-            </tr>
-            <tr className="hover:bg-surface-elevated/40 transition">
-              <td className="p-4 font-mono font-bold text-text-primary">Datum Requirement</td>
-              <td className="p-4 text-slate-200 border-l border-border">Usually no datum required</td>
-              <td className="p-4 text-slate-200 border-l border-border">Often uses datums (reference features A, B, C)</td>
-            </tr>
-            <tr className="hover:bg-surface-elevated/40 transition">
-              <td className="p-4 font-mono font-bold text-text-primary">Metrology & Inspection</td>
-              <td className="p-4 text-slate-200 border-l border-border font-mono text-xs">
-                Vernier caliper, outside micrometer, bore gauge, depth micrometer
-              </td>
-              <td className="p-4 text-slate-200 border-l border-border font-mono text-xs">
-                Coordinate Measuring Machine (CMM), height gauge, surface plate, dial test indicators
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      {/* Section 6: Important GD&T Connection Callout */}
-      <div className="bg-[#0b1525] border border-indigo-500/40 rounded-2xl p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <span className="text-indigo-400 font-mono text-sm font-bold">SECTION 6</span>
-          <span className="text-text-secondary">|</span>
-          <h4 className="text-lg font-black text-text-primary tracking-wide">
-            IMPORTANT GD&T CONNECTION
-          </h4>
-        </div>
-
-        <blockquote className="border-l-4 border-indigo-500 pl-4 py-1 text-sm sm:text-base font-medium text-slate-200 italic">
-          "A component can have the correct size but still fail to function because its <strong className="text-indigo-300">geometry or position is incorrect</strong>."
-        </blockquote>
-
-        <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
-          The book explains that geometric tolerance controls the <strong className="text-text-primary">geometry, form, orientation, location, and runout</strong> of a feature. It is commonly designated as <strong className="text-indigo-400">GD&T — Geometric Dimensioning and Tolerancing</strong>.
-        </p>
-
-        {/* Visual Paradox Demonstration */}
-        <div className="bg-surface-elevated/80 border border-border rounded-xl p-5 space-y-3">
-          <div className="text-xs font-mono font-bold text-accent uppercase tracking-wider">
-            ⚠️ THE "PASSING SIZE, FAILING PART" PARADOX
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
-            <div className="bg-surface p-3.5 rounded-lg border border-emerald-500/30 space-y-1">
-              <div className="text-emerald-400 font-bold">✅ 2-POINT MICROMETER CHECK: PASS</div>
-              <p className="text-[11px] text-text-secondary font-sans leading-relaxed">
-                A bent pin measures exactly Ø25.00 mm with an outside micrometer at every single cross-section. It passes dimensional tolerance completely!
-              </p>
-            </div>
-            <div className="bg-surface p-3.5 rounded-lg border border-red-500/30 space-y-1">
-              <div className="text-red-400 font-bold">❌ FUNCTIONAL ASSEMBLY: FAIL</div>
-              <p className="text-[11px] text-text-secondary font-sans leading-relaxed">
-                Because its axis is bowed by 0.20 mm (violating straightness/cylindricity), the pin jams and cannot enter a straight Ø25.02 mm reamed hole!
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* The 5 Geometric Controls from Book */}
-        <div className="space-y-2 pt-2">
-          <span className="text-[11px] font-mono text-indigo-300 uppercase tracking-wider block font-bold">
-            THE 5 GEOMETRIC TOLERANCE FAMILIES:
-          </span>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs font-mono">
-            <div className="bg-surface p-2.5 rounded-lg border border-border">
-              <div className="text-accent font-bold">FORM</div>
-              <div className="text-[10px] text-text-secondary">Flat, Straight, Circ, Cyl</div>
-            </div>
-            <div className="bg-surface p-2.5 rounded-lg border border-border">
-              <div className="text-accent font-bold">ORIENTATION</div>
-              <div className="text-[10px] text-text-secondary">Perp, Parallel, Angular</div>
-            </div>
-            <div className="bg-surface p-2.5 rounded-lg border border-border">
-              <div className="text-accent font-bold">LOCATION</div>
-              <div className="text-[10px] text-text-secondary">Position, Concentricity</div>
-            </div>
-            <div className="bg-surface p-2.5 rounded-lg border border-border">
-              <div className="text-accent font-bold">RUNOUT</div>
-              <div className="text-[10px] text-text-secondary">Circular, Total Runout</div>
-            </div>
-            <div className="bg-surface p-2.5 rounded-lg border border-border">
-              <div className="text-accent font-bold">PROFILE</div>
-              <div className="text-[10px] text-text-secondary">Line & Surface Profile</div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <DimVsGeomInfographic />
     </div>
   );
 }
