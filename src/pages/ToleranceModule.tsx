@@ -1,97 +1,18 @@
 import GeometricToleranceSection from '../components/Tolerance/Geometric/GeometricToleranceSection';
-import { useState, useRef, useCallback, useLayoutEffect, useEffect, Suspense } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { Environment, Lightformer, OrbitControls, Text } from '@react-three/drei';
-import * as THREE from 'three';
+import { useState, useRef, useCallback, useLayoutEffect, useEffect } from 'react';
 import {
-  BookOpen, Scale, LayoutGrid, ClipboardList, Settings2,
+  BookOpen, Scale, LayoutGrid, Settings2,
   FlaskConical, ChevronRight, GraduationCap, ArrowRight, Calculator,
 } from 'lucide-react';
 import ToleranceCalculatorSection from '../components/Tolerance/Calculator/ToleranceCalculatorSection';
+import TypesOfFitsSection from '../components/Tolerance/Fits/TypesOfFitsSection';
 import Navbar from '../components/Navigation/Navbar';
 import Footer from '../components/Navigation/Footer';
 import {
   Chapter9CoreSection,
   DimensionalToleranceTypesSection,
   DimVsGeomSection,
-  GeneralToleranceSection,
 } from '../components/Tolerance/Chapter9ToleranceSections';
-
-// ─────────────────────────────────────────────
-// SHAFT ENTRY ANIMATION MODEL
-// ─────────────────────────────────────────────
-function ShaftEntryAnimation({ mode }: { mode: 'clearance' | 'transition' | 'interference' }) {
-  const shaftRef = useRef<THREE.Group>(null!);
-  useFrame((state) => {
-    if (!shaftRef.current) return;
-    const t = state.clock.elapsedTime;
-    // Oscillate shaft in/out of hole
-    shaftRef.current.position.y = Math.sin(t * 0.7) * 1.2;
-    if (mode === 'interference') shaftRef.current.position.y = Math.sin(t * 0.5) * 0.3;
-    if (mode === 'clearance') shaftRef.current.position.y = Math.sin(t * 0.8) * 1.5;
-  });
-
-  const colors = { clearance: '#14b8a6', transition: '#f59e0b', interference: '#ef4444' };
-  const holeR = 0.8;
-  const shaftR = mode === 'clearance' ? 0.65 : mode === 'transition' ? 0.79 : 0.87;
-
-  return (
-    <group>
-      {/* Hole body */}
-      <mesh position={[0, 0, 0]}>
-        <cylinderGeometry args={[holeR + 0.5, holeR + 0.5, 2.5, 32]} />
-        <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.4} transparent opacity={0.75} />
-      </mesh>
-      <mesh position={[0, 0, 0]}>
-        <cylinderGeometry args={[holeR, holeR, 2.5, 32]} />
-        <meshStandardMaterial color="#0f172a" />
-      </mesh>
-      {/* Moving shaft */}
-      <group ref={shaftRef}>
-        <mesh castShadow>
-          <cylinderGeometry args={[shaftR, shaftR, 3.5, 32]} />
-          <meshStandardMaterial color={colors[mode]} metalness={0.9} roughness={0.15} />
-        </mesh>
-        <Text position={[0, 2.0, 0]} fontSize={0.2} color={colors[mode]} font={undefined}>{mode.toUpperCase()} FIT</Text>
-      </group>
-    </group>
-  );
-}
-
-// ─────────────────────────────────────────────
-// 3D VIEWER WRAPPER
-// ─────────────────────────────────────────────
-function Viewer3D({ children, height = 360 }: { children: React.ReactNode; height?: number }) {
-  return (
-    <div
-      style={{ height }}
-      className="w-full rounded-2xl overflow-hidden border border-sky-200 bg-gradient-to-b from-[#f4f9ff] via-[#e8f2ff] to-[#d7e8fb] relative shadow-sm"
-    >
-      <Canvas camera={{ position: [4.6, 2.8, 5.6], fov: 45 }} shadows gl={{ antialias: true, alpha: true }}>
-        <ambientLight intensity={0.75} />
-        <directionalLight position={[5, 8, 5]} intensity={1.5} castShadow />
-        <directionalLight position={[-4, 3, -2]} intensity={0.5} color="#dbeafe" />
-        <pointLight position={[-4, 4, -4]} intensity={0.4} color="#2563EB" />
-        <Suspense fallback={null}>
-          {/* soft studio reflections so the metal parts read as steel on a light background */}
-          <Environment resolution={128} frames={1}>
-            <color attach="background" args={['#b8c9de']} />
-            <Lightformer form="rect" intensity={2.4} position={[0, 6, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[14, 14, 1]} />
-            <Lightformer form="rect" intensity={2.2} position={[0, 2, 6]} scale={[12, 2, 1]} />
-            <Lightformer form="rect" intensity={1.4} position={[-6, 2, 0]} rotation={[0, Math.PI / 2, 0]} scale={[8, 3, 1]} />
-            <Lightformer form="rect" intensity={1.2} position={[6, 1, -2]} rotation={[0, -Math.PI / 2, 0]} scale={[8, 3, 1]} color="#dbeafe" />
-          </Environment>
-          {children}
-        </Suspense>
-        <OrbitControls makeDefault enablePan enableZoom={false} enableRotate />
-        <gridHelper args={[8, 16, '#93c5fd', '#cfe1f7']} />
-      </Canvas>
-      <div className="absolute top-2.5 left-2.5 text-[10px] font-mono text-blue-700 bg-white/85 border border-blue-200 shadow-sm px-2.5 py-1 rounded-md">
-        INTERACTIVE 3D · DRAG TO ORBIT
-      </div>
-    </div>
-  );
-}
 
 // ─────────────────────────────────────────────
 // MAIN PAGE
@@ -100,8 +21,7 @@ const LESSONS = [
   { id: 'ch9-core', label: 'Tolerance Core', icon: BookOpen, color: 'text-blue-600', group: 'LEARN' },
   { id: 'types', label: 'Dimensional Tolerance', icon: Scale, color: 'text-amber-600', group: 'LEARN' },
   { id: 'dim-vs-geom', label: 'Geometrical Tolerance', icon: LayoutGrid, color: 'text-blue-600', group: 'LEARN' },
-  { id: 'general-tol', label: 'General Tolerance Standards', icon: ClipboardList, color: 'text-slate-500', group: 'LEARN' },
-  { id: 'fits', label: 'Fits Animation', icon: Settings2, color: 'text-violet-600', group: 'EXPLORE' },
+  { id: 'fits', label: 'Types of Fits', icon: Settings2, color: 'text-violet-600', group: 'EXPLORE' },
   { id: 'calculator', label: 'Tolerance Calculator', icon: Calculator, color: 'text-blue-600', group: 'TOOLS' },
 ];
 
@@ -170,9 +90,6 @@ export default function ToleranceModule() {
   }, []);
 
   const progressPct = Math.round((visitedLessons.size / LESSONS.length) * 100);
-
-  // Fits mode
-  const [fitMode, setFitMode] = useState<'clearance' | 'transition' | 'interference'>('clearance');
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-text-primary">
@@ -320,58 +237,8 @@ export default function ToleranceModule() {
             </section>
           )}
 
-          {/* ── GENERAL TOLERANCE (TITLE BLOCK) ── */}
-          {activeLesson === 'general-tol' && (
-            <section className="space-y-6">
-              <GeneralToleranceSection />
-            </section>
-          )}
-
-          {/* ── FITS ANIMATION ── */}
-          {activeLesson === 'fits' && (
-            <section className="space-y-6">
-              <div>
-                <h2 className="text-xl font-black text-text-primary tracking-wide">SHAFT & HOLE FIT ANIMATION</h2>
-                <p className="text-sm text-text-secondary mt-1">Animate shaft entering a hole for each fit condition. Select a fit type:</p>
-              </div>
-              <div className="flex flex-wrap gap-3">
-                {(['clearance', 'transition', 'interference'] as const).map((m) => (
-                  <button
-                    key={m}
-                    onClick={() => setFitMode(m)}
-                    className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider border transition ${
-                      fitMode === m
-                        ? m === 'clearance' ? 'bg-blue-50 border-blue-500 text-blue-700'
-                          : m === 'transition' ? 'bg-amber-50 border-amber-500 text-amber-700'
-                          : 'bg-red-50 border-red-500 text-red-700'
-                        : 'bg-white border-slate-200 text-slate-600 hover:border-blue-300'
-                    }`}
-                  >
-                    {m.replace('-', ' ')} FIT
-                  </button>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono">
-                <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
-                  <div className="text-blue-700 font-bold mb-1">CLEARANCE FIT</div>
-                  <div className="text-slate-600">Shaft is always smaller than hole. Free sliding movement. Minimum clearance &gt; 0.</div>
-                </div>
-                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
-                  <div className="text-amber-700 font-bold mb-1">TRANSITION FIT</div>
-                  <div className="text-slate-600">May result in clearance or interference depending on actual sizes. Locating fits.</div>
-                </div>
-                <div className="bg-red-50 border border-red-200 rounded-xl p-4">
-                  <div className="text-red-700 font-bold mb-1">INTERFERENCE FIT</div>
-                  <div className="text-slate-600">Shaft is always larger than hole. Requires force or heat to assemble. Maximum clearance &lt; 0.</div>
-                </div>
-              </div>
-
-              <Viewer3D height={400}>
-                <ShaftEntryAnimation mode={fitMode} />
-              </Viewer3D>
-            </section>
-          )}
+          {/* ── TYPES OF FITS ── */}
+          {activeLesson === 'fits' && <TypesOfFitsSection />}
 
           {/* ── TOLERANCE CALCULATOR ── */}
           {activeLesson === 'calculator' && (
