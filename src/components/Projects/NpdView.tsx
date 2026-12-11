@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import ProjectHeroBanner from './ProjectHeroBanner';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
@@ -117,23 +118,14 @@ export default function NpdView() {
   return (
     <div className="space-y-10">
       {/* Header Banner */}
-      <div className="bg-surface p-6 sm:p-8 rounded-2xl border border-border shadow-xl space-y-3 relative overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/30 text-accent text-xs font-mono font-bold">
-            TEXTBOOK CHAPTER 05 • PROJECT 04
-          </div>
-          <span className="text-xs font-mono text-text-secondary">Mechanical Industrial Book</span>
-        </div>
-        <h1 className="text-3xl sm:text-4xl font-black text-text-primary tracking-tight">
-          04 — NEW PRODUCT DEVELOPMENT (NPD)
-        </h1>
-        <p className="text-base sm:text-lg text-accent font-semibold italic">
-          "From Idea to Commercial Product"
-        </p>
-        <div className="bg-surface-elevated/80 p-4 rounded-xl border border-border text-xs sm:text-sm text-text-secondary leading-relaxed max-w-4xl">
-          <strong className="text-text-primary font-bold">Textbook Definition:</strong> New Product Development is the process of transforming an idea into a commercial product.
-        </div>
-      </div>
+      <ProjectHeroBanner
+        num="04"
+        chapter="TEXTBOOK CHAPTER 05 • PROJECT 04"
+        title="NEW PRODUCT DEVELOPMENT (NPD)"
+        tagline="From Idea to Commercial Product"
+      >
+        <strong className="text-text-primary font-bold">Textbook Definition:</strong> New Product Development is the process of transforming an idea into a commercial product.
+      </ProjectHeroBanner>
 
       {/* NPD STAGES TIMELINE */}
       <section className="space-y-6">

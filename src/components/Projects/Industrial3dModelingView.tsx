@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ProjectHeroBanner from './ProjectHeroBanner';
 import CadFeatureSimulator from './CadFeatureSimulator/CadFeatureSimulator';
 import ErrorBoundary from '../ErrorBoundary';
 
@@ -59,23 +60,14 @@ export default function Industrial3dModelingView() {
   return (
     <div className="space-y-10">
       {/* Header Banner */}
-      <div className="bg-surface p-6 sm:p-8 rounded-2xl border border-border shadow-xl space-y-3 relative overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/30 text-accent text-xs font-mono font-bold">
-            TEXTBOOK CHAPTER 06 • PROJECT 05
-          </div>
-          <span className="text-xs font-mono text-text-secondary">Mechanical Industrial Book</span>
-        </div>
-        <h1 className="text-3xl sm:text-4xl font-black text-text-primary tracking-tight">
-          05 — INDUSTRIAL 3D MODELING
-        </h1>
-        <p className="text-base sm:text-lg text-accent font-semibold italic">
-          "Creating Virtual Representations of Physical Components"
-        </p>
-        <div className="bg-surface-elevated/80 p-4 rounded-xl border border-border text-xs sm:text-sm text-text-secondary leading-relaxed max-w-4xl">
-          <strong className="text-text-primary font-bold">Textbook Definition:</strong> 3D Modeling is the process of creating virtual representations of physical components.
-        </div>
-      </div>
+      <ProjectHeroBanner
+        num="05"
+        chapter="TEXTBOOK CHAPTER 06 • PROJECT 05"
+        title="INDUSTRIAL 3D MODELING"
+        tagline="Creating Virtual Representations of Physical Components"
+      >
+        <strong className="text-text-primary font-bold">Textbook Definition:</strong> 3D Modeling is the process of creating virtual representations of physical components.
+      </ProjectHeroBanner>
 
       {/* 3D MODELING BENEFITS */}
       <section className="space-y-4">

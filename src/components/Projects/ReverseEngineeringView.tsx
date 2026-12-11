@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import ProjectHeroBanner from './ProjectHeroBanner';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
@@ -294,24 +295,14 @@ export default function ReverseEngineeringView() {
   return (
     <div className="space-y-10">
       {/* Header Banner */}
-      <div className="bg-surface p-6 sm:p-8 rounded-2xl border border-border shadow-xl space-y-3 relative overflow-hidden">
-        <div className="absolute -right-10 -bottom-10 w-64 h-64 bg-accent/5 rounded-full blur-3xl pointer-events-none" />
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/30 text-accent text-xs font-mono font-bold">
-            TEXTBOOK CHAPTER 02 • PROJECT 01
-          </div>
-          <span className="text-xs font-mono text-text-secondary">Mechanical Industrial Book</span>
-        </div>
-        <h1 className="text-3xl sm:text-4xl font-black text-text-primary tracking-tight">
-          01 — REVERSE ENGINEERING
-        </h1>
-        <p className="text-base sm:text-lg text-accent font-semibold italic">
-          "Recovering Engineering Data from an Existing Product"
-        </p>
-        <div className="bg-surface-elevated/80 p-4 rounded-xl border border-border text-xs sm:text-sm text-text-secondary leading-relaxed max-w-4xl">
-          <strong className="text-text-primary font-bold">Textbook Definition:</strong> Reverse Engineering is the process of extracting design information from an existing physical product and recreating its design data. Mechanical engineers study an existing component and develop CAD models, 2D drawings, and manufacturing data instead of designing from scratch.
-        </div>
-      </div>
+      <ProjectHeroBanner
+        num="01"
+        chapter="TEXTBOOK CHAPTER 02 • PROJECT 01"
+        title="REVERSE ENGINEERING"
+        tagline="Recovering Engineering Data from an Existing Product"
+      >
+        <strong className="text-text-primary font-bold">Textbook Definition:</strong> Reverse Engineering is the process of extracting design information from an existing physical product and recreating its design data. Mechanical engineers study an existing component and develop CAD models, 2D drawings, and manufacturing data instead of designing from scratch.
+      </ProjectHeroBanner>
 
       {/* WHY REVERSE ENGINEERING IS REQUIRED */}
       <section className="space-y-4">

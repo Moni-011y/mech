@@ -306,3 +306,87 @@ html, body, #root {
   .lx-glow.lx-lift:hover { transform: none; }
 }
 
+/* ───────────────────────── Projects design layer ─────────────────────────
+   Scoped to .proj-view; colours follow --color-accent, which the Projects page sets per project. */
+.proj-view { --pv: var(--color-accent); }
+
+/* section eyebrow → pill with a live dot */
+.proj-view section > div:first-child > span.font-mono:first-child {
+  display: inline-flex; align-items: center; gap: .45rem;
+  padding: .28rem .75rem; margin-bottom: .6rem; border-radius: 999px;
+  font-size: 10.5px; letter-spacing: .14em;
+  background: color-mix(in srgb, var(--pv) 8%, white);
+  border: 1px solid color-mix(in srgb, var(--pv) 22%, transparent);
+}
+.proj-view section > div:first-child > span.font-mono:first-child::before {
+  content: ''; width: 6px; height: 6px; border-radius: 999px; background: var(--pv);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pv) 20%, transparent);
+}
+/* section heading → accent underline */
+.proj-view section > div:first-child > h2 { position: relative; padding-bottom: .6rem; letter-spacing: -.015em; font-weight: 800; }
+.proj-view section > div:first-child > h2::after {
+  content: ''; position: absolute; left: 0; bottom: 0; width: 3.25rem; height: 3px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--pv), color-mix(in srgb, var(--pv) 35%, #22d3ee));
+}
+
+/* selectable cards & stepper buttons */
+.proj-view .cursor-pointer.rounded-xl.border,
+.proj-view button.rounded-xl.border {
+  transition: transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease, border-color .28s ease, background-color .28s ease;
+  background-color: #fff;
+}
+.proj-view .cursor-pointer.rounded-xl.border:hover,
+.proj-view button.rounded-xl.border:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--pv) 45%, transparent);
+  box-shadow: 0 14px 30px -16px color-mix(in srgb, var(--pv) 45%, transparent);
+}
+/* selected state: tinted gradient + accent ring + glow (replaces the flat grey) */
+.proj-view .cursor-pointer.rounded-xl.border.border-accent,
+.proj-view button.rounded-xl.border.border-accent {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--pv) 10%, white) 0%, #fff 70%);
+  box-shadow: 0 0 0 2px var(--pv), 0 18px 36px -18px color-mix(in srgb, var(--pv) 60%, transparent);
+  transform: translateY(-2px);
+}
+
+/* emoji icons in cards → soft icon tiles */
+.proj-view .cursor-pointer span.text-2xl,
+.proj-view .cursor-pointer span.text-3xl {
+  display: inline-flex; align-items: center; justify-content: center; gap: .1rem;
+  min-width: 2.75rem; height: 2.75rem; padding: 0 .5rem; border-radius: .9rem;
+  font-size: 1.2rem; line-height: 1; white-space: nowrap; width: max-content;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--pv) 14%, white), color-mix(in srgb, var(--pv) 4%, white));
+  border: 1px solid color-mix(in srgb, var(--pv) 20%, transparent);
+  box-shadow: inset 0 1px 0 #fff;
+}
+
+/* detail / explanation panels → accent edge + soft tint */
+.proj-view .bg-surface-elevated.border-accent\/40,
+.proj-view .bg-surface-elevated.border-accent\/30 {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--pv) 7%, white) 0%, #fff 65%);
+  border-left: 4px solid var(--pv);
+  box-shadow: 0 16px 34px -22px color-mix(in srgb, var(--pv) 55%, transparent);
+}
+
+/* large panels (stage details, practical projects) */
+.proj-view .bg-surface.rounded-xl.border.shadow-xl {
+  box-shadow: 0 24px 48px -30px rgba(15, 23, 42, .35);
+}
+.proj-view section.shadow-2xl {
+  position: relative; overflow: hidden;
+  border-color: color-mix(in srgb, var(--pv) 22%, #e2e8f0);
+  box-shadow: 0 34px 70px -40px color-mix(in srgb, var(--pv) 55%, rgba(15,23,42,.6));
+}
+.proj-view section.shadow-2xl::before {
+  content: ''; position: absolute; inset: 0 0 auto 0; height: 4px;
+  background: linear-gradient(90deg, var(--pv), color-mix(in srgb, var(--pv) 30%, #22d3ee), var(--pv));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proj-view .cursor-pointer.rounded-xl.border,
+  .proj-view button.rounded-xl.border { transition: none; }
+  .proj-view .cursor-pointer.rounded-xl.border:hover,
+  .proj-view button.rounded-xl.border:hover,
+  .proj-view .cursor-pointer.rounded-xl.border.border-accent,
+  .proj-view button.rounded-xl.border.border-accent { transform: none; }
+}

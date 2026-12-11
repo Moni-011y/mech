@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import ProjectHeroBanner from './ProjectHeroBanner';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
@@ -177,26 +178,17 @@ export default function RetrofittingView() {
   return (
     <div className="space-y-10">
       {/* Header Banner */}
-      <div className="bg-surface p-6 sm:p-8 rounded-2xl border border-border shadow-xl space-y-3 relative overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/30 text-accent text-xs font-mono font-bold">
-            TEXTBOOK CHAPTER 03 • PROJECT 02
-          </div>
-          <span className="text-xs font-mono text-text-secondary">Mechanical Industrial Book</span>
-        </div>
-        <h1 className="text-3xl sm:text-4xl font-black text-text-primary tracking-tight">
-          02 — RETROFITTING PROJECTS
-        </h1>
-        <p className="text-base sm:text-lg text-accent font-semibold italic">
-          "Upgrading Existing Machines and Systems with Modern Technology"
-        </p>
-        <div className="bg-surface-elevated/80 p-4 rounded-xl border border-border text-xs sm:text-sm text-text-secondary leading-relaxed max-w-4xl space-y-2">
-          <p><strong className="text-text-primary font-bold">Textbook Definition:</strong> Retrofitting refers to upgrading existing machines, products, or systems with modern technology to improve performance and efficiency.</p>
+      <ProjectHeroBanner
+        num="02"
+        chapter="TEXTBOOK CHAPTER 03 • PROJECT 02"
+        title="RETROFITTING PROJECTS"
+        tagline="Upgrading Existing Machines and Systems with Modern Technology"
+      >
+        <p><strong className="text-text-primary font-bold">Textbook Definition:</strong> Retrofitting refers to upgrading existing machines, products, or systems with modern technology to improve performance and efficiency.</p>
           <p className="text-xs text-text-secondary border-t border-border/50 pt-2">
             <strong className="text-text-primary">Book Context:</strong> Many industries operate old machinery that is still <em>mechanically sound</em> but lacks modern functionality. Rather than replacing entire machines, retrofitting offers a cost-effective path to upgrade only the control, automation, or energy systems — preserving the robust mechanical frame investment.
           </p>
-        </div>
-      </div>
+      </ProjectHeroBanner>
 
       {/* WHY RETROFITTING? */}
       <section className="space-y-4">
