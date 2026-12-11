@@ -9,7 +9,12 @@ const SHAFT_R = 1.0;
 const SHAFT_X0 = -3.0; // left end
 const SHAFT_X1 = SHAFT_X0 + SHAFT_L; // right end (micrometer contact)
 const BAND_X = SHAFT_X0 + SHAFT_L * 0.5;
-const PLATFORM_Y = -1.18;
+// Outside micrometer: the shaft is clamped between the anvil (left face) and the spindle (right face)
+const ANVIL_L = 0.35;
+const L_BOSS_X = SHAFT_X0 - ANVIL_L - 0.2; // frame tip that carries the anvil
+const R_BOSS_X = SHAFT_X1 + 0.35 + 0.2; // frame tip that carries the spindle
+const ARC = { cx: (L_BOSS_X + R_BOSS_X) / 2, rc: (R_BOSS_X - L_BOSS_X) / 2, half: 0.44, depth: 0.42 };
+const PLATFORM_Y = -(ARC.rc + ARC.half) - 0.1;
 
 export interface MicrometerSceneProps {
   /** label shown on the dimension arrow, e.g. "50 ± 0.05 mm" */
@@ -75,46 +80,86 @@ function makeGlowTexture() {
   return new THREE.CanvasTexture(c);
 }
 
-/** Front plate of the digital micrometer: LCD + button legends. Redrawn when the reading changes. */
+/** Front of the digital unit: LCD + button legends. Redrawn when the reading changes. */
 function drawFace(c: HTMLCanvasElement, text: string) {
   const g = c.getContext('2d')!;
   const W = c.width, H = c.height;
   g.clearRect(0, 0, W, H);
-  // body
   const body = g.createLinearGradient(0, 0, 0, H);
-  body.addColorStop(0, '#2b323d');
-  body.addColorStop(1, '#161b23');
+  body.addColorStop(0, '#323a46');
+  body.addColorStop(0.5, '#1d232c');
+  body.addColorStop(1, '#14181f');
   g.fillStyle = body;
-  roundRect(g, 0, 0, W, H, 48);
+  roundRect(g, 0, 0, W, H, 60);
   g.fill();
-  // bezel
-  g.fillStyle = '#0d1117';
-  roundRect(g, 34, 34, W - 68, 250, 26);
+  // dark bezel + LCD
+  g.fillStyle = '#0a0d12';
+  roundRect(g, 34, 30, W - 68, 250, 26);
   g.fill();
-  // LCD glass
-  const lcd = g.createLinearGradient(0, 50, 0, 270);
-  lcd.addColorStop(0, '#dfe9e6');
-  lcd.addColorStop(1, '#b7c7c3');
+  const lcd = g.createLinearGradient(0, 48, 0, 262);
+  lcd.addColorStop(0, '#d6e0db');
+  lcd.addColorStop(1, '#aebcb5');
   g.fillStyle = lcd;
-  roundRect(g, 52, 52, W - 104, 214, 16);
+  roundRect(g, 52, 48, W - 104, 214, 14);
   g.fill();
-  // digits
-  g.fillStyle = '#1b2626';
-  g.font = 'italic 700 150px "Courier New", monospace';
+  g.fillStyle = 'rgba(255,255,255,0.32)';
+  roundRect(g, 58, 54, W - 116, 40, 12);
+  g.fill();
+  // digits, shrunk until the whole reading fits
+  const maxW = W - 104 - 60;
+  let size = 150;
+  do {
+    g.font = `italic 700 ${size}px "Courier New", monospace`;
+    if (g.measureText(text).width <= maxW) break;
+    size -= 4;
+  } while (size > 40);
+  g.fillStyle = '#16201c';
   g.textAlign = 'right';
   g.textBaseline = 'alphabetic';
-  g.fillText(text, W - 92, 214);
-  g.font = '700 38px Inter, Arial, sans-serif';
-  g.fillText('mm', W - 76, 254);
+  g.fillText(text, W - 78, 222);
+  g.font = '700 32px Inter, Arial, sans-serif';
+  g.fillText('mm', W - 70, 254);
   g.textAlign = 'left';
   g.font = '600 22px Inter, Arial, sans-serif';
-  g.fillStyle = '#41504f';
-  g.fillText('0.001', 74, 92);
-  // button legends
+  g.fillStyle = '#3d4b45';
+  g.fillText('0.001', 72, 86);
+  // legends above the blue buttons (the buttons are meshes)
   g.fillStyle = '#e5e7eb';
-  g.font = '700 30px Inter, Arial, sans-serif';
+  g.font = '800 26px Inter, Arial, sans-serif';
   g.textAlign = 'center';
-  ['ON/OFF', 'ZERO', 'mm/in'].forEach((t, i) => g.fillText(t, W * (0.22 + i * 0.28), H - 34));
+  ['ORIGIN', 'ZERO/ABS', 'HOLD'].forEach((t, i) => g.fillText(t, W * (0.2 + i * 0.3), H - 92));
+  g.font = '700 22px Inter, Arial, sans-serif';
+  g.fillStyle = '#9ca3af';
+  g.fillText('IP65  •  0–75 mm  •  0.001 mm', W / 2, H - 26);
+}
+
+function makePadTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#16181c';
+  g.fillRect(0, 0, 64, 64);
+  g.fillStyle = '#2c3038';
+  for (let y = 4; y < 64; y += 8) for (let x = (y / 8) % 2 ? 8 : 4; x < 64; x += 8) { g.beginPath(); g.arc(x, y, 2.2, 0, Math.PI * 2); g.fill(); }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(2.5, 2.5);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** flat ring segment in the XY plane, extruded along +z */
+function arcSlab(rIn: number, rOut: number, a0: number, a1: number, depth: number, holes: { a: number; r: number }[] = []) {
+  const s = new THREE.Shape();
+  s.absarc(ARC.cx, 0, rOut, a0, a1, false);
+  s.absarc(ARC.cx, 0, rIn, a1, a0, true);
+  s.closePath();
+  for (const h of holes) {
+    const p = new THREE.Path();
+    p.absarc(ARC.cx + Math.cos(h.a) * ARC.rc, Math.sin(h.a) * ARC.rc, h.r, 0, Math.PI * 2, true);
+    s.holes.push(p);
+  }
+  return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 4, curveSegments: 72 });
 }
 
 function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -221,45 +266,62 @@ function DimensionArrow({ label }: { label: string }) {
   );
 }
 
+const D = THREE.MathUtils.degToRad;
+const UNIT = { x0: R_BOSS_X + 0.25, w: 1.6, h: 1.46, cy: 0.06 };
+
 function Micrometer({ reading }: { reading: number }) {
-  const group = useRef<THREE.Group>(null!);
+  const spindle = useRef<THREE.Group>(null!);
+  const thimble = useRef<THREE.Group>(null!);
   const shown = useRef(0);
   const lastText = useRef('');
   const knurl = useMemo(makeKnurlTexture, []);
   const barrel = useMemo(makeBarrelTexture, []);
+  const pad = useMemo(makePadTexture, []);
   const face = useMemo(() => {
     const c = document.createElement('canvas');
-    c.width = 640; c.height = 520;
+    c.width = 600; c.height = 552;
     drawFace(c, '0.000');
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
     return { c, t };
   }, []);
-  useEffect(() => () => { knurl.dispose(); barrel.dispose(); face.t.dispose(); }, [knurl, barrel, face]);
 
-  // C-frame body: rounded plate, extruded
-  const frameGeo = useMemo(() => {
-    const w = 1.7, h = 1.55, r = 0.28;
-    const s = new THREE.Shape();
-    s.moveTo(r, 0);
-    s.lineTo(w - r, 0); s.quadraticCurveTo(w, 0, w, r);
-    s.lineTo(w, h - r); s.quadraticCurveTo(w, h, w - r, h);
-    s.lineTo(r, h); s.quadraticCurveTo(0, h, 0, h - r);
-    s.lineTo(0, r); s.quadraticCurveTo(0, 0, r, 0);
-    const g = new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 4, curveSegments: 16 });
-    g.translate(0, 0, -0.25);
-    return g;
+  const geos = useMemo(() => {
+    const { rc, half, depth } = ARC;
+    // C-frame below the part, tips rising to the anvil / spindle axis, with lightening holes
+    const holes = [
+      { a: D(203), r: 0.2 }, { a: D(252), r: 0.26 }, { a: D(275), r: 0.22 },
+      { a: D(298), r: 0.26 }, { a: D(321), r: 0.2 }, { a: D(341), r: 0.15 },
+    ];
+    const frame = arcSlab(rc - half, rc + half, D(172), D(368), depth, holes);
+    frame.translate(0, 0, -depth / 2);
+    // black heat-insulating grip pad on the left-hand side of the frame (front and back)
+    const padGeo = arcSlab(rc - half - 0.04, rc + half + 0.04, D(212), D(244), 0.08);
+    // housing of the digital unit
+    const { w, h } = UNIT, r = 0.2;
+    const sh = new THREE.Shape();
+    sh.moveTo(r, -h / 2);
+    sh.lineTo(w - r, -h / 2); sh.quadraticCurveTo(w, -h / 2, w, -h / 2 + r);
+    sh.lineTo(w, h / 2 - r); sh.quadraticCurveTo(w, h / 2, w - r, h / 2);
+    sh.lineTo(r, h / 2); sh.quadraticCurveTo(0, h / 2, 0, h / 2 - r);
+    sh.lineTo(0, -h / 2 + r); sh.quadraticCurveTo(0, -h / 2, r, -h / 2);
+    const unit = new THREE.ExtrudeGeometry(sh, { depth: 0.56, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 6, curveSegments: 16 });
+    unit.translate(0, 0, -0.28);
+    return { frame, padGeo, unit };
   }, []);
-  useEffect(() => () => frameGeo.dispose(), [frameGeo]);
+  useEffect(() => () => {
+    knurl.dispose(); barrel.dispose(); pad.dispose(); face.t.dispose();
+    geos.frame.dispose(); geos.padGeo.dispose(); geos.unit.dispose();
+  }, [knurl, barrel, pad, face, geos]);
 
   useFrame((state, dt) => {
     const t = state.clock.elapsedTime;
-    // slide in and seat against the shaft face during the first 1.4 s
+    // spindle advances onto the part during the first 1.4 s while the thimble turns
     const p = Math.min(1, t / 1.4);
     const e = 1 - Math.pow(1 - p, 3);
-    if (group.current) group.current.position.x = SHAFT_X1 + (1 - e) * 1.2;
-    // display counts towards the reading
+    if (spindle.current) spindle.current.position.x = (1 - e) * 0.3;
+    if (thimble.current) thimble.current.rotation.x = -(1 - e) * Math.PI * 3;
     const target = p < 1 ? reading * e : reading;
     shown.current += (target - shown.current) * Math.min(1, dt * 8);
     if (Math.abs(target - shown.current) < 0.0005) shown.current = target;
@@ -271,57 +333,96 @@ function Micrometer({ reading }: { reading: number }) {
     }
   });
 
-  const steel = { color: '#d6dce3', metalness: 1, roughness: 0.25 } as const;
+  const steel = { color: '#e6ebf0', metalness: 1, roughness: 0.16 } as const;
+  const satin = { color: '#c3c9d0', metalness: 0.85, roughness: 0.3 } as const;
+  const paint = { color: '#24272b', metalness: 0.85, roughness: 0.42 } as const; // black mild steel (black-oxide finish)
+  const along = [0, 0, Math.PI / 2] as [number, number, number];
+  const X = (x: number) => [x, 0, 0] as [number, number, number];
+  const faceZ = 0.28 + 0.08 + 0.003;
+  const ux = (u: number) => UNIT.x0 + u * UNIT.w;
   return (
-    <group ref={group} position={[SHAFT_X1, 0, 0]}>
-      {/* spindle (contact face at x = 0) */}
-      <mesh position={[0.22, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.15, 0.15, 0.44, 40]} />
-        <meshStandardMaterial {...steel} />
+    <group>
+      {/* C-frame (satin steel) */}
+      <mesh geometry={geos.frame} castShadow>
+        <meshPhysicalMaterial {...paint} clearcoat={0.2} clearcoatRoughness={0.5} />
       </mesh>
-      {/* frame + display */}
-      <mesh geometry={frameGeo} position={[0.42, -1.18, 0]}>
-        <meshPhysicalMaterial color="#3a4250" metalness={0.55} roughness={0.42} clearcoat={0.6} clearcoatRoughness={0.3} />
-      </mesh>
-      <mesh position={[0.42 + 0.85, -1.18 + 0.775, 0.315]}>
-        <planeGeometry args={[1.62, 1.32]} />
-        <meshStandardMaterial map={face.t} roughness={0.35} metalness={0.1} />
-      </mesh>
-      {/* buttons */}
-      {[0.22, 0.5, 0.78].map((u) => (
-        <mesh key={u} position={[0.42 + 0.04 + u * 1.62, -1.18 + 0.36, 0.33]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.1, 0.1, 0.06, 24]} />
-          <meshStandardMaterial color="#1a1f27" roughness={0.5} metalness={0.2} />
+      {[ARC.depth / 2 + 0.05, -ARC.depth / 2 - 0.05 - 0.08].map((z) => (
+        <mesh key={z} geometry={geos.padGeo} position={[0, 0, z]}>
+          <meshStandardMaterial map={pad} roughness={0.85} metalness={0} />
         </mesh>
       ))}
-      {/* lock nut */}
-      <mesh position={[2.22, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.24, 0.24, 0.16, 6]} />
-        <meshStandardMaterial {...steel} roughness={0.3} />
+      {/* anvil side: frame boss + carbide-faced anvil touching the part's left face */}
+      <mesh position={X(L_BOSS_X)} rotation={along}>
+        <cylinderGeometry args={[0.33, 0.33, 0.5, 48]} />
+        <meshPhysicalMaterial {...paint} clearcoat={0.2} clearcoatRoughness={0.5} />
       </mesh>
-      {/* barrel / sleeve with graduations */}
-      <mesh position={[2.72, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.2, 0.2, 0.86, 48, 1, true]} />
-        <meshStandardMaterial map={barrel} metalness={0.85} roughness={0.3} />
-      </mesh>
-      {/* thimble (bevelled lead + knurled grip) */}
-      <mesh position={[3.25, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
-        <cylinderGeometry args={[0.24, 0.27, 0.2, 48]} />
+      <mesh position={X(SHAFT_X0 - ANVIL_L / 2 - 0.05)} rotation={along}>
+        <cylinderGeometry args={[0.15, 0.15, ANVIL_L + 0.1, 40]} />
         <meshStandardMaterial {...steel} />
       </mesh>
-      <mesh position={[3.68, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.29, 0.29, 0.68, 64]} />
-        <meshStandardMaterial color="#b8c0ca" map={knurl} bumpMap={knurl} bumpScale={3} metalness={0.9} roughness={0.4} />
+      {/* spindle side: frame boss */}
+      <mesh position={X(R_BOSS_X)} rotation={along}>
+        <cylinderGeometry args={[0.33, 0.33, 0.5, 48]} />
+        <meshPhysicalMaterial {...paint} clearcoat={0.2} clearcoatRoughness={0.5} />
       </mesh>
-      {/* ratchet */}
-      <mesh position={[4.15, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.2, 0.2, 0.26, 40]} />
-        <meshStandardMaterial {...steel} />
+      {/* spindle (advances onto the part's right face) */}
+      <group ref={spindle}>
+        <mesh position={X(SHAFT_X1 + 0.3)} rotation={along}>
+          <cylinderGeometry args={[0.15, 0.15, 0.6, 40]} />
+          <meshStandardMaterial {...steel} />
+        </mesh>
+      </group>
+      {/* digital unit */}
+      <mesh geometry={geos.unit} position={[UNIT.x0, UNIT.cy, 0]}>
+        <meshPhysicalMaterial color="#1c2129" metalness={0.3} roughness={0.35} clearcoat={0.8} clearcoatRoughness={0.15} />
       </mesh>
-      <mesh position={[4.34, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.16, 0.2, 0.12, 40]} />
-        <meshStandardMaterial {...steel} />
+      <mesh position={[UNIT.x0 + UNIT.w / 2, UNIT.cy, faceZ]}>
+        <planeGeometry args={[UNIT.w + 0.12, UNIT.h + 0.12]} />
+        <meshStandardMaterial map={face.t} roughness={0.35} metalness={0.1} />
       </mesh>
+      {[0.2, 0.5, 0.8].map((u) => (
+        <mesh key={u} position={[UNIT.x0 - 0.06 + u * (UNIT.w + 0.12), UNIT.cy + (UNIT.h + 0.12) / 2 - 0.73 * (UNIT.h + 0.12), faceZ + 0.025]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.075, 0.08, 0.05, 28]} />
+          <meshPhysicalMaterial color="#0f1318" roughness={0.4} metalness={0.2} clearcoat={0.6} />
+        </mesh>
+      ))}
+      {/* spindle lock lever on top */}
+      <mesh position={[ux(0.12), UNIT.cy + UNIT.h / 2 + 0.16, 0.05]}>
+        <cylinderGeometry args={[0.13, 0.15, 0.22, 32]} />
+        <meshPhysicalMaterial color="#111418" roughness={0.45} clearcoat={0.5} />
+      </mesh>
+      {/* sleeve with graduations */}
+      <mesh position={X(ux(1) + 0.38)} rotation={along}>
+        <cylinderGeometry args={[0.23, 0.23, 0.6, 64, 1, true]} />
+        <meshStandardMaterial map={barrel} metalness={0.85} roughness={0.28} />
+      </mesh>
+      <mesh position={X(ux(1) + 0.1)} rotation={along}>
+        <cylinderGeometry args={[0.3, 0.3, 0.12, 48]} />
+        <meshStandardMaterial {...satin} />
+      </mesh>
+      {/* thimble + ratchet (turn while the spindle advances) */}
+      <group ref={thimble} position={X(ux(1) + 1.05)}>
+        <mesh position={X(-0.32)} rotation={[0, 0, -Math.PI / 2]}>
+          <cylinderGeometry args={[0.26, 0.33, 0.1, 64]} />
+          <meshStandardMaterial {...steel} />
+        </mesh>
+        <mesh position={X(-0.1)} rotation={along}>
+          <cylinderGeometry args={[0.33, 0.33, 0.34, 64]} />
+          <meshStandardMaterial map={barrel} metalness={0.85} roughness={0.25} />
+        </mesh>
+        <mesh position={X(0.26)} rotation={along}>
+          <cylinderGeometry args={[0.34, 0.34, 0.38, 64]} />
+          <meshStandardMaterial color="#b8c0ca" map={knurl} bumpMap={knurl} bumpScale={3} metalness={0.9} roughness={0.42} />
+        </mesh>
+        <mesh position={X(0.58)} rotation={along}>
+          <cylinderGeometry args={[0.22, 0.22, 0.26, 48]} />
+          <meshStandardMaterial color="#b8c0ca" map={knurl} bumpMap={knurl} bumpScale={1.5} metalness={0.9} roughness={0.4} />
+        </mesh>
+        <mesh position={X(0.75)} rotation={along}>
+          <cylinderGeometry args={[0.17, 0.22, 0.08, 48]} />
+          <meshStandardMaterial {...steel} />
+        </mesh>
+      </group>
     </group>
   );
 }
@@ -338,7 +439,7 @@ function Platform() {
     });
   });
   return (
-    <group position={[BAND_X + 0.4, PLATFORM_Y, 0]} scale={0.82}>
+    <group position={[ARC.cx, PLATFORM_Y, 0]} scale={1.05}>
       {/* brushed metal disc */}
       <mesh position={[0, -0.09, 0]}>
         <cylinderGeometry args={[3.4, 3.55, 0.16, 96]} />
@@ -374,7 +475,7 @@ function Studio() {
       <directionalLight position={[-6, 3, -4]} intensity={0.6} color="#bcd7ff" />
       <pointLight position={[BAND_X, 0.5, 2.5]} intensity={6} distance={5} color="#5fb4ff" />
       <Environment resolution={256} frames={1}>
-        <color attach="background" args={['#9db1cb']} />
+        <color attach="background" args={['#6f7f95']} />
         <Lightformer form="rect" intensity={2.6} position={[0, 6, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[18, 18, 1]} />
         <Lightformer form="rect" intensity={3} position={[0, 2.5, 6]} scale={[16, 1.4, 1]} />
         <Lightformer form="rect" intensity={1.2} position={[0, -1.5, 6]} scale={[16, 1, 1]} color="#9cc8ff" />
@@ -387,10 +488,10 @@ function Studio() {
 
 export default function MicrometerScene({ label, reading, inTolerance }: MicrometerSceneProps) {
   return (
-    <Canvas camera={{ position: [-4.7, 2.8, 10.0], fov: 29 }} dpr={[1, 2]} gl={{ antialias: true, alpha: true }}>
+    <Canvas camera={{ position: [-2.4, 2.0, 16.4], fov: 29 }} dpr={[1, 2]} gl={{ antialias: true, alpha: true }}>
       <Suspense fallback={null}>
         <Studio />
-        <group position={[-0.4, 0, 0]}>
+        <group position={[-0.35, 0, 0]}>
           <Shaft />
           <ToleranceBand ok={inTolerance} />
           <DimensionArrow label={label} />
@@ -398,7 +499,7 @@ export default function MicrometerScene({ label, reading, inTolerance }: Microme
           <Platform />
         </group>
       </Suspense>
-      <OrbitControls enableZoom={false} enablePan={false} target={[1.0, -0.05, 0]} minPolarAngle={Math.PI / 4} maxPolarAngle={Math.PI / 1.9} />
+      <OrbitControls enableZoom={false} enablePan={false} target={[0.2, -0.75, 0]} minPolarAngle={Math.PI / 4} maxPolarAngle={Math.PI / 1.9} />
     </Canvas>
   );
 }
