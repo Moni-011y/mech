@@ -1,19 +1,15 @@
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import Navbar from '../components/Navigation/Navbar';
 import Footer from '../components/Navigation/Footer';
 import {
   FadeIn,
-  SlideReveal,
-  TextReveal,
   StaggerContainer,
   StaggerItem,
   AnimatedCard,
   MagneticButton,
   ScrollReveal,
-  JITTER_EASE,
 } from '../components/Motion/MotionPrimitives';
-import { HeroGearBlueprintOverlay } from '../components/Motion/MechanicalIllustrations';
+import ScrollVideoHero from '../components/Home/ScrollVideoHero';
 
 export default function Home() {
   const iaModules = [
@@ -74,105 +70,8 @@ export default function Home() {
     <div className="flex flex-col min-h-screen bg-background text-text-primary">
       <Navbar />
 
-      {/* Hero Section — Lasak EDU Light Engineering Aesthetic + Jitter Motion */}
-      <section className="relative w-full bg-gradient-to-b from-white via-white to-blue-50/50 border-b border-slate-200 overflow-hidden">
-        <div className="absolute inset-0 lasak-dot-grid animate-grid-drift opacity-25 pointer-events-none" />
-        <HeroGearBlueprintOverlay />
-
-        <div className="relative z-10 px-4 sm:px-6 lg:px-8 py-12 lg:py-16 max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-6 space-y-6">
-            <motion.div
-              initial={{ opacity: 0, y: 10, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.45, ease: JITTER_EASE }}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold tracking-wide shadow-xs"
-            >
-              <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
-              PRODUCTION-GRADE MECHANICAL PLATFORM
-            </motion.div>
-
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 leading-[1.12] tracking-tight font-tech">
-              <TextReveal
-                text="MECHANICAL DESIGN, VISUALIZED."
-                highlightWords={['VISUALIZED.']}
-                highlightClassName="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-cyan-600 to-indigo-600"
-                delay={0.08}
-                stagger={0.07}
-              />
-            </h1>
-
-            <FadeIn delay={0.28} yOffset={12}>
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-                Learn industrial mechanical design through interactive 3D WebGL models, engineering workflows, calculations, drawings, and ASME/ISO standards.
-              </p>
-            </FadeIn>
-
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.38, ease: JITTER_EASE }}
-              className="flex flex-wrap gap-3 pt-1"
-            >
-              <MagneticButton>
-                <Link
-                  to="/gear-lab"
-                  className="px-6 py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-all shadow-sm hover:shadow-md flex items-center gap-2 text-sm group"
-                >
-                  <span>Enter 3D Gear Lab</span>
-                  <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>
-                </Link>
-              </MagneticButton>
-              <MagneticButton>
-                <Link
-                  to="/workflow?tab=design-engineer"
-                  className="px-6 py-3.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 hover:border-blue-300 font-bold rounded-xl transition-all shadow-xs text-sm inline-flex items-center"
-                >
-                  Explore Workflow Pipeline
-                </Link>
-              </MagneticButton>
-            </motion.div>
-          </div>
-
-          {/* Hero Cinematic 3D Animation inside Lasak EDU Showcase Card */}
-          <SlideReveal direction="left" delay={0.18} className="lg:col-span-6 w-full">
-            <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-xl relative group">
-              {/* Floating Engineering Callout Pill */}
-              <motion.div
-                initial={{ opacity: 0, y: -10, scale: 0.94 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.5, delay: 0.55, ease: JITTER_EASE }}
-                className="hidden sm:flex items-center gap-2 absolute -top-3.5 right-6 z-20 px-3 py-1.5 rounded-lg bg-white border border-cyan-200 shadow-md text-[11px] font-mono text-slate-800"
-              >
-                <span className="w-2 h-2 rounded-full bg-teal-500 animate-pulse" />
-                <span className="font-bold text-cyan-700">⌖ ⌀0.05</span>
-                <span className="text-slate-400">|</span>
-                <span className="font-semibold text-amber-700">A · B · C</span>
-              </motion.div>
-
-              <div className="w-full h-[360px] sm:h-[420px] lg:h-[460px] relative rounded-xl overflow-hidden bg-slate-950">
-                <video
-                  src="/hero-animation.mp4"
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  className="w-full h-full object-cover block transition-transform duration-700 group-hover:scale-[1.02]"
-                />
-                <div
-                  className="absolute inset-0 pointer-events-none"
-                  style={{
-                    background: 'linear-gradient(to top, rgba(15,23,42,0.45) 0%, transparent 45%)',
-                  }}
-                />
-                <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[11px] font-mono text-slate-200 bg-slate-900/75 backdrop-blur-sm px-3 py-1.5 rounded-lg border border-white/10">
-                  <span>3D Mechanical Assembly Simulation</span>
-                  <span className="text-blue-400 font-semibold">Live WebGL &amp; CAD</span>
-                </div>
-              </div>
-            </div>
-          </SlideReveal>
-        </div>
-      </section>
+      {/* Hero — scroll-driven cinematic engineering animation */}
+      <ScrollVideoHero />
 
       {/* Platform Highlights Strip */}
       <section className="py-10 bg-white border-b border-slate-200">
