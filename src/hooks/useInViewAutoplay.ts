@@ -10,7 +10,7 @@ import type { RefObject } from 'react';
  * and playing; when it leaves it pauses. A pause made by the visitor is respected: the video is
  * only resumed automatically if this hook paused it.
  */
-export function useInViewAutoplay(videoRef: RefObject<HTMLVideoElement>) {
+export function useInViewAutoplay(videoRef: RefObject<HTMLVideoElement | null>) {
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
