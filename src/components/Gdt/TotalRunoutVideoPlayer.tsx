@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useInViewAutoplay } from '../../hooks/useInViewAutoplay';
 
 interface TotalRunoutVideoPlayerProps {
   className?: string;
@@ -13,6 +14,7 @@ export default function TotalRunoutVideoPlayer({
 }: TotalRunoutVideoPlayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  useInViewAutoplay(videoRef);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [isMuted, setIsMuted] = useState<boolean>(true);
   const [currentTime, setCurrentTime] = useState<number>(0);
@@ -112,7 +114,7 @@ export default function TotalRunoutVideoPlayer({
       <video
         ref={videoRef}
         src={videoSrc}
-        autoPlay
+        preload="metadata"
         loop
         muted
         playsInline

@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useInViewAutoplay } from '../../hooks/useInViewAutoplay';
 
 interface DesignWorkflowVideoPlayerProps {
   className?: string;
@@ -17,6 +18,7 @@ export default function DesignWorkflowVideoPlayer({
 }: DesignWorkflowVideoPlayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  useInViewAutoplay(videoRef);
 
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [isMuted, setIsMuted] = useState<boolean>(true);
@@ -126,7 +128,7 @@ export default function DesignWorkflowVideoPlayer({
       <video
         ref={videoRef}
         src={videoSrc}
-        autoPlay
+        preload="metadata"
         loop
         muted
         playsInline

@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useInViewAutoplay } from '../../hooks/useInViewAutoplay';
 
 interface AnalysisWorkflowVideoPlayerProps {
   className?: string;
@@ -17,6 +18,7 @@ export default function AnalysisWorkflowVideoPlayer({
 }: AnalysisWorkflowVideoPlayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  useInViewAutoplay(videoRef);
 
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [isMuted, setIsMuted] = useState<boolean>(false);
@@ -126,7 +128,7 @@ export default function AnalysisWorkflowVideoPlayer({
       <video
         ref={videoRef}
         src={videoSrc}
-        autoPlay
+        preload="metadata"
         loop
         muted={isMuted}
         playsInline

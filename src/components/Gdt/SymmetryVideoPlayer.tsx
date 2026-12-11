@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useInViewAutoplay } from '../../hooks/useInViewAutoplay';
 
 interface SymmetryVideoPlayerProps {
   className?: string;
@@ -13,6 +14,7 @@ export default function SymmetryVideoPlayer({
 }: SymmetryVideoPlayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  useInViewAutoplay(videoRef);
 
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [isMuted, setIsMuted] = useState<boolean>(true);
@@ -122,7 +124,7 @@ export default function SymmetryVideoPlayer({
       <video
         ref={videoRef}
         src={videoSrc}
-        autoPlay
+        preload="metadata"
         loop
         muted
         playsInline

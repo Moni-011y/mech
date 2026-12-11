@@ -155,7 +155,6 @@ export const DRAFTING_STAGES: DraftingStageData[] = [
     toolsUsed: 'GD&T Advisor, SolidWorks DimXpert, Tolerance Stack-up Sheets',
     standardsRef: 'ASME Y14.5-2018 • ISO 1101 • ISO 286',
     videoTitle: 'GD&T & Tolerance Application Demonstration',
-    videoSrc: '/gemini_generated_video_5aa5c5bd.mp4',
   },
   {
     id: 7,
