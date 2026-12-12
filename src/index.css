@@ -614,3 +614,29 @@ html, body, #root {
   .lk-gear, .lk-part, .lk-float, .lk-float-slow { animation: none; }
   .lk-card, .lk-card:hover, .lk-area, .lk-area:hover { transition: none; transform: none; }
 }
+/* ── Industrial 3D Modeling chapter: portfolio cards and CAD motion ── */
+.m3-explode { animation: m3-explode 7s ease-in-out infinite; }
+@keyframes m3-explode { 0%, 12% { transform: translateY(var(--dy)); } 45%, 62% { transform: translateY(0); } 95%, 100% { transform: translateY(var(--dy)); } }
+.m3-turn { animation: m3-float 5s ease-in-out infinite; }
+@keyframes m3-float { 50% { transform: translateY(-4px); } }
+.m3-card {
+  border-radius: 1.5rem; background: #fff; border: 1px solid #dbe7f5; overflow: hidden;
+  box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 16px 34px -26px rgba(15,23,42,.55);
+  transition: transform .28s ease, box-shadow .28s ease, border-color .28s ease;
+}
+.m3-card:hover { transform: translateY(-5px); border-color: color-mix(in srgb, var(--color-accent) 45%, #dbe7f5); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 10%, transparent), 0 26px 46px -26px color-mix(in srgb, var(--color-accent) 60%, rgba(15,23,42,.5)); }
+.m3-stage {
+  background:
+    linear-gradient(rgba(2,132,199,.07) 1px, transparent 1px) 0 0 / 20px 20px,
+    linear-gradient(90deg, rgba(2,132,199,.07) 1px, transparent 1px) 0 0 / 20px 20px,
+    radial-gradient(120% 90% at 50% 20%, #ffffff, #e5f0fb);
+  border-bottom: 1px solid #e2ecf7;
+}
+.m3-phase { border-radius: 1.25rem; background: #fff; border: 1px solid #dbe7f5; box-shadow: 0 14px 30px -26px rgba(15,23,42,.55); }
+.m3-step-focus { background: color-mix(in srgb, var(--color-accent) 10%, white); border-color: var(--color-accent) !important; }
+/* larger, lighter-themed CAD simulator panel */
+.m3-sim .bg-surface-elevated { background-color: #f6faff; }
+@media (prefers-reduced-motion: reduce) {
+  .m3-explode, .m3-turn { animation: none; }
+  .m3-card, .m3-card:hover { transition: none; transform: none; }
+}

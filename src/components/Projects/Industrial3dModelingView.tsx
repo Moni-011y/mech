@@ -1,53 +1,78 @@
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  ArrowRight, Box, Calculator, ChartLine, ChevronLeft, ChevronRight, CircleCheck, ClipboardList, Crosshair, Eye, Factory,
+  FileText, FlaskConical, Hammer, Layers, Lightbulb, ListTree, MousePointerClick, PencilRuler, Rocket, Workflow,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import ProjectHeroBanner from './ProjectHeroBanner';
+import { Reveal, SectionHeader } from './ProjectLayoutKit';
+import { ExplodedAssembly, PartPreview, WireframeToSolid } from './ModelingIllustrations';
 import CadFeatureSimulator from './CadFeatureSimulator/CadFeatureSimulator';
 import ErrorBoundary from '../ErrorBoundary';
 
+/* Workflow phases group the book's 11-step Chapter 6 flow without changing its order. */
+const WORKFLOW_PHASES: { phase: string; steps: string; color: string; items: { step: string; icon: LucideIcon }[] }[] = [
+  {
+    phase: 'Requirements', steps: 'Customer Req → Concept', color: '#ef4444',
+    items: [{ step: 'Customer Requirement', icon: ClipboardList }, { step: 'Concept Development', icon: Lightbulb }],
+  },
+  {
+    phase: '3D Design', steps: 'Design Calc → 3D Model → Drawing', color: '#0284c7',
+    items: [{ step: 'Design Calculation', icon: Calculator }, { step: '3D Modeling', icon: Box }, { step: 'Engineering Drawing', icon: FileText }],
+  },
+  {
+    phase: 'Documentation', steps: 'GD&T → BOM → Analysis', color: '#7c3aed',
+    items: [{ step: 'GD&T Application', icon: Crosshair }, { step: 'BOM Creation', icon: ListTree }, { step: 'Engineering Analysis', icon: ChartLine }],
+  },
+  {
+    phase: 'Validation', steps: 'Prototype → Testing → Production', color: '#059669',
+    items: [{ step: 'Prototype Manufacturing', icon: Hammer }, { step: 'Testing', icon: FlaskConical }, { step: 'Final Production', icon: Rocket }],
+  },
+];
+
+/* Representative industrial parts for the model gallery; each lists the CAD features it is built from. */
+const GALLERY: { part: 'gear' | 'shaft' | 'housing' | 'bracket' | 'jig'; title: string; use: string; features: string[] }[] = [
+  { part: 'gear', title: 'Spur Gear', use: 'Power transmission in gearboxes and drives.', features: ['Extrude', 'Circular Pattern', 'Bore'] },
+  { part: 'shaft', title: 'Stepped Shaft', use: 'Carries gears, pulleys and bearings on one axis.', features: ['Revolve', 'Steps', 'Chamfer'] },
+  { part: 'housing', title: 'Flanged Bearing Housing', use: 'Supports and locates a rotating shaft.', features: ['Revolve', 'Extrude', 'Hole Pattern'] },
+  { part: 'bracket', title: 'Mounting Bracket', use: 'Fixes motors and sub-assemblies to a frame.', features: ['Extrude', 'Rib', 'Slot'] },
+  { part: 'jig', title: 'Drill Jig Fixture', use: 'Locates and clamps parts for repeatable machining.', features: ['Extrude', 'Locating Pins', 'Bushing'] },
+];
+
+const BENEFIT_ICONS: LucideIcon[] = [Eye, PencilRuler, Factory, ChartLine];
 
 export default function Industrial3dModelingView() {
   const [activeBottleOp, setActiveBottleOp] = useState(4);
   const [selectedBenefit, setSelectedBenefit] = useState(0);
+  const [wirePart, setWirePart] = useState<number | null>(null);
 
   const modelingBenefits = [
     {
       title: 'Visualization',
-      icon: '👁️',
       tag: 'BENEFIT 01',
-      tagColor: 'text-sky-400',
-      tagBg: 'bg-sky-400/10 border-sky-400/30',
       desc: 'Understand product appearance before manufacturing.',
       detail: 'A 3D model provides a photorealistic 360° virtual inspection of the component before a single rupee is spent on raw material. Design reviews are conducted on-screen, catching aesthetic and functional issues early.',
     },
     {
       title: 'Design Modification',
-      icon: '✏️',
       tag: 'BENEFIT 02',
-      tagColor: 'text-amber-400',
-      tagBg: 'bg-amber-400/10 border-amber-400/30',
       desc: 'Easily implement design changes without redrawing.',
       detail: 'Parametric CAD models store all dimensions as editable parameters. Changing a single value — such as wall thickness or fillet radius — automatically updates all dependent features, drawings, and assemblies in seconds.',
     },
     {
       title: 'Manufacturing Support',
-      icon: '🏭',
       tag: 'BENEFIT 03',
-      tagColor: 'text-emerald-400',
-      tagBg: 'bg-emerald-400/10 border-emerald-400/30',
       desc: 'Generate accurate production data directly from the model.',
       detail: 'CAM software reads the 3D solid directly to generate CNC G-code toolpaths. 3D printing software slices the STL mesh for additive manufacturing. 2D engineering drawings with GD&T are derived from the same model — eliminating re-entry errors.',
     },
     {
       title: 'Simulation Readiness',
-      icon: '📈',
       tag: 'BENEFIT 04',
-      tagColor: 'text-violet-400',
-      tagBg: 'bg-violet-400/10 border-violet-400/30',
       desc: 'Support FEA, CFD, and engineering analysis.',
       detail: 'A clean CAD solid is the starting point for FEA stress analysis, CFD fluid simulation, and kinematic motion studies. The 3D model geometry defines the mesh domain, load application surfaces, and constraint datums for all simulation types.',
     },
   ];
-
-
 
   const waterBottleOps = [
     { num: '01', name: 'SKETCHING', desc: 'Draw 2D circular profile on datum plane.' },
@@ -57,281 +82,323 @@ export default function Industrial3dModelingView() {
     { num: '05', name: 'DRAFT CREATION', desc: 'Apply 2° draft angle to vertical walls for injection mold ejection.' },
   ];
 
+  const bottleOpDetails = [
+    [
+      { label: 'Sketch Plane', value: 'Top Plane (Datum A)' },
+      { label: 'Profile', value: 'Circle Ø50 mm (bottle OD)' },
+      { label: 'Constraint', value: 'Fully defined — origin concentric' },
+    ],
+    [
+      { label: 'Extrude Depth', value: '200 mm (bottle height)' },
+      { label: 'Direction', value: 'Blind — upward from sketch' },
+      { label: 'Result', value: 'Solid cylinder base body' },
+    ],
+    [
+      { label: 'Shell Thickness', value: '1.5 mm wall' },
+      { label: 'Open Face', value: 'Top circular face removed' },
+      { label: 'Result', value: 'Hollow PET-grade container' },
+    ],
+    [
+      { label: 'Body Fillet', value: 'R5 mm (all body edges)' },
+      { label: 'Shoulder Fillet', value: 'R8 mm (neck transition)' },
+      { label: 'Purpose', value: 'Ergonomic grip & mold fill' },
+    ],
+    [
+      { label: 'Draft Angle', value: '2° per side (all walls)' },
+      { label: 'Pull Direction', value: 'Along Y-axis (mold open dir.)' },
+      { label: 'Purpose', value: 'Injection mold ejection clearance' },
+    ],
+  ];
+
+  const benefit = modelingBenefits[selectedBenefit];
+  const BenefitIcon = BENEFIT_ICONS[selectedBenefit];
+  const op = waterBottleOps[activeBottleOp];
+
   return (
-    <div className="space-y-10">
+    <div className="re-view npd-view space-y-16 sm:space-y-20">
       {/* Header Banner */}
-      <ProjectHeroBanner
-        num="05"
-        chapter="TEXTBOOK CHAPTER 06 • PROJECT 05"
-        title="INDUSTRIAL 3D MODELING"
-        tagline="Creating Virtual Representations of Physical Components"
-      >
-        <strong className="text-text-primary font-bold">Textbook Definition:</strong> 3D Modeling is the process of creating virtual representations of physical components.
-      </ProjectHeroBanner>
+      <Reveal>
+        <ProjectHeroBanner
+          num="05"
+          chapter="TEXTBOOK CHAPTER 06 • PROJECT 05"
+          title="INDUSTRIAL 3D MODELING"
+          tagline="Creating Virtual Representations of Physical Components"
+          size="lg"
+        >
+          <strong className="text-text-primary font-bold">Textbook Definition:</strong> 3D Modeling is the process of creating <span className="rf-hl">virtual representations</span> of <span className="rf-hl">physical components</span>.
+        </ProjectHeroBanner>
+      </Reveal>
+
+      {/* Visual showcase: wireframe → solid and exploded assembly */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Reveal><WireframeToSolid /></Reveal>
+        <Reveal delay={0.08}><ExplodedAssembly /></Reveal>
+      </div>
 
       {/* 3D MODELING BENEFITS */}
-      <section className="space-y-4">
-        <div>
-          <span className="text-xs font-mono text-accent uppercase font-bold tracking-widest">
-            FOUR CORE ADVANTAGES
-          </span>
-          <h2 className="text-xl sm:text-2xl font-bold text-text-primary">3D Modeling Benefits</h2>
-          <p className="text-xs text-text-secondary">Select a benefit to expand its engineering context.</p>
-        </div>
+      <section className="space-y-7">
+        <SectionHeader eyebrow="FOUR CORE ADVANTAGES" title="3D Modeling Benefits" subtitle="Select a benefit to expand its engineering context." icon={Layers} />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {modelingBenefits.map((b, idx) => {
             const isActive = selectedBenefit === idx;
+            const Icon = BENEFIT_ICONS[idx];
             return (
-              <div
-                key={b.title}
-                onClick={() => setSelectedBenefit(idx)}
-                className={`p-5 rounded-xl border cursor-pointer transition-all space-y-2 ${
-                  isActive
-                    ? 'bg-surface-elevated border-accent shadow-xl ring-1 ring-accent'
-                    : 'bg-surface border-border hover:border-accent/40'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-3xl">{b.icon}</span>
-                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded border font-bold ${b.tagColor} ${b.tagBg}`}>
-                    {b.tag}
+              <Reveal key={b.title} delay={idx * 0.06}>
+                <button
+                  onClick={() => setSelectedBenefit(idx)}
+                  className={`re-card relative flex h-full w-full flex-col gap-3 overflow-hidden rounded-3xl border p-6 text-left ${isActive ? 're-card-active' : ''}`}
+                >
+                  <span className="re-card-watermark">{String(idx + 1).padStart(2, '0')}</span>
+                  <div className="relative flex items-center justify-between gap-2">
+                    <span className="re-head-icon flex !h-12 !w-12"><Icon className="h-6 w-6" /></span>
+                    <span className="re-chip">{b.tag}</span>
+                  </div>
+                  <h4 className="relative text-[clamp(1.3rem,1.7vw,1.6rem)] font-black leading-tight text-slate-900">{b.title}</h4>
+                  <p className="npd-support relative flex-1">{b.desc}</p>
+                  <span className={`relative text-[14px] font-bold ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>
+                    {isActive ? '▼ EXPANDED' : 'Click to expand →'}
                   </span>
-                </div>
-                <h4 className="text-sm font-bold text-text-primary">{b.title}</h4>
-                <p className="text-xs text-text-secondary leading-relaxed">{b.desc}</p>
-                <span className={`text-[10px] font-mono font-semibold block ${
-                  isActive ? 'text-accent' : 'text-text-secondary'
-                }`}>
-                  {isActive ? '▼ EXPANDED' : 'Click to expand →'}
-                </span>
-              </div>
+                </button>
+              </Reveal>
             );
           })}
         </div>
 
         {/* Expanded Detail */}
-        <div className="bg-surface-elevated p-5 rounded-xl border border-accent/40 shadow-lg flex gap-4 items-start">
-          <span className="text-4xl shrink-0">{modelingBenefits[selectedBenefit].icon}</span>
-          <div className="space-y-1">
-            <div className="flex items-center gap-3 flex-wrap">
-              <h3 className="text-base font-extrabold text-text-primary">{modelingBenefits[selectedBenefit].title}</h3>
-              <span className={`text-[10px] font-mono px-2 py-0.5 rounded border font-bold ${modelingBenefits[selectedBenefit].tagColor} ${modelingBenefits[selectedBenefit].tagBg}`}>
-                {modelingBenefits[selectedBenefit].tag}
-              </span>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={selectedBenefit}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.28 }}
+            className="re-detail relative flex flex-col gap-5 overflow-hidden rounded-3xl p-6 sm:flex-row sm:items-start sm:p-8"
+          >
+            <span className="re-detail-num">{String(selectedBenefit + 1).padStart(2, '0')}</span>
+            <span className="re-head-icon relative flex !h-16 !w-16"><BenefitIcon className="h-8 w-8" /></span>
+            <div className="relative space-y-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <h3 className="npd-h3">{benefit.title}</h3>
+                <span className="re-chip">{benefit.tag}</span>
+              </div>
+              <p className="npd-body">{benefit.detail}</p>
             </div>
-            <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">{modelingBenefits[selectedBenefit].detail}</p>
-          </div>
-        </div>
+          </motion.div>
+        </AnimatePresence>
       </section>
 
       {/* INDUSTRIAL DESIGN WORKFLOW — BOOK CHAPTER 6 */}
-      <section className="space-y-4">
-        <div>
-          <span className="text-xs font-mono text-accent uppercase font-bold tracking-widest">
-            BOOK — CHAPTER 6 DESIGN WORKFLOW
-          </span>
-          <h2 className="text-xl sm:text-2xl font-bold text-text-primary">Industrial 3D Modeling Workflow</h2>
-          <p className="text-xs text-text-secondary">The complete engineering workflow from customer requirement to final production.</p>
-        </div>
+      <section className="space-y-7">
+        <SectionHeader
+          eyebrow="BOOK — CHAPTER 6 DESIGN WORKFLOW"
+          title="Industrial 3D Modeling Workflow"
+          subtitle="The complete engineering workflow from customer requirement to final production."
+          icon={Workflow}
+        />
 
-        <div className="bg-surface-elevated p-5 rounded-2xl border border-border shadow-lg space-y-4">
-          {/* Arrow flow — two rows for readability */}
-          <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
-            {[
-              { step: 'Customer Requirement', color: 'bg-red-500/10 text-red-400 border-red-500/30' },
-              { step: 'Concept Development', color: 'bg-accent/10 text-accent border-accent/30' },
-              { step: 'Design Calculation', color: 'bg-accent/10 text-accent border-accent/30' },
-              { step: '3D Modeling', color: 'bg-sky-500/10 text-sky-400 border-sky-500/30' },
-              { step: 'Engineering Drawing', color: 'bg-accent/10 text-accent border-accent/30' },
-              { step: 'GD&T Application', color: 'bg-accent/10 text-accent border-accent/30' },
-              { step: 'BOM Creation', color: 'bg-accent/10 text-accent border-accent/30' },
-              { step: 'Engineering Analysis', color: 'bg-violet-500/10 text-violet-400 border-violet-500/30' },
-              { step: 'Prototype Manufacturing', color: 'bg-amber-500/10 text-amber-400 border-amber-500/30' },
-              { step: 'Testing', color: 'bg-amber-500/10 text-amber-400 border-amber-500/30' },
-              { step: 'Final Production', color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' },
-            ].map(({ step, color }, idx, arr) => (
-              <span key={step} className="flex items-center gap-1.5">
-                <span className={`px-2.5 py-1 rounded-lg border font-bold text-[11px] ${color}`}>{step}</span>
-                {idx < arr.length - 1 && <span className="text-text-secondary">→</span>}
-              </span>
-            ))}
-          </div>
-
-          {/* Workflow phase legend */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-border/50">
-            {[
-              { phase: 'Requirements', steps: 'Customer Req → Concept', color: 'text-red-400', dot: 'bg-red-400' },
-              { phase: '3D Design', steps: 'Design Calc → 3D Model → Drawing', color: 'text-sky-400', dot: 'bg-sky-400' },
-              { phase: 'Documentation', steps: 'GD&T → BOM → Analysis', color: 'text-violet-400', dot: 'bg-violet-400' },
-              { phase: 'Validation', steps: 'Prototype → Testing → Production', color: 'text-emerald-400', dot: 'bg-emerald-400' },
-            ].map((p) => (
-              <div key={p.phase} className="flex items-center gap-2">
-                <span className={`w-2 h-2 rounded-full shrink-0 ${p.dot}`} />
-                <div>
-                  <div className={`text-[11px] font-bold font-mono ${p.color}`}>{p.phase}</div>
-                  <div className="text-[10px] text-text-secondary font-mono">{p.steps}</div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {WORKFLOW_PHASES.map((ph, pi) => (
+            <Reveal key={ph.phase} delay={pi * 0.07} className="h-full">
+              <div className="m3-phase relative h-full overflow-hidden p-5">
+                <span aria-hidden className="absolute inset-x-0 top-0 h-1" style={{ background: ph.color }} />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: ph.color }} />
+                    <span className="text-[clamp(1.1rem,1.3vw,1.25rem)] font-black text-[#0b2545]">{ph.phase}</span>
+                  </div>
+                  <span className="font-mono text-[12.5px] font-bold text-slate-400">PHASE {pi + 1}</span>
                 </div>
+                <div className="mt-1 font-mono text-[13px] font-semibold text-slate-500">{ph.steps}</div>
+                <ol className="mt-4 space-y-2.5">
+                  {ph.items.map(({ step, icon: Icon }, ii) => {
+                    const stepNo = WORKFLOW_PHASES.slice(0, pi).reduce((n, p) => n + p.items.length, 0) + ii + 1;
+                    const focus = step === '3D Modeling';
+                    return (
+                      <li key={step} className={`flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5 ${focus ? 'm3-step-focus' : ''}`}>
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white" style={{ background: ph.color }}>
+                          <Icon className="h-4 w-4" />
+                        </span>
+                        <span className="min-w-0 flex-1 text-[clamp(1rem,1.1vw,1.06rem)] font-bold text-[#0b2545]">{step}</span>
+                        <span className="font-mono text-[12.5px] font-black text-slate-400">{String(stepNo).padStart(2, '0')}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+                {pi < WORKFLOW_PHASES.length - 1 && (
+                  <ArrowRight aria-hidden className="absolute -right-1 top-1/2 hidden h-5 w-5 -translate-y-1/2 text-slate-300 xl:block" />
+                )}
               </div>
-            ))}
-          </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* INDUSTRIAL CAD MODEL GALLERY */}
+      <section className="space-y-7">
+        <SectionHeader
+          eyebrow="INDUSTRIAL CAD PORTFOLIO"
+          title="Manufacturing-Ready 3D Models"
+          subtitle="Typical machine components built with the features on this page. Hover or tap a model to inspect its wireframe."
+          icon={Box}
+        />
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {GALLERY.map((g, i) => {
+            const wire = wirePart === i;
+            return (
+              <Reveal key={g.part} delay={i * 0.06} className="h-full">
+                <button
+                  type="button"
+                  onMouseEnter={() => setWirePart(i)}
+                  onMouseLeave={() => setWirePart(null)}
+                  onClick={() => setWirePart(wire ? null : i)}
+                  aria-pressed={wire}
+                  className="m3-card flex h-full w-full flex-col text-left"
+                >
+                  <div className="m3-stage relative h-[clamp(190px,22vw,240px)] p-4">
+                    <PartPreview part={g.part} wire={wire} />
+                    <span className="absolute left-3 top-3 re-chip">{wire ? 'WIREFRAME' : 'SOLID'}</span>
+                    <span className="absolute right-3 top-3 font-mono text-[12.5px] font-bold text-slate-400">MODEL {String(i + 1).padStart(2, '0')}</span>
+                  </div>
+                  <div className="flex flex-1 flex-col gap-2 p-5">
+                    <h3 className="text-[clamp(1.4rem,1.8vw,1.7rem)] font-black leading-tight text-[#0b2545]">{g.title}</h3>
+                    <p className="npd-support flex-1">{g.use}</p>
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {g.features.map((f) => <span key={f} className="re-chip">{f}</span>)}
+                    </div>
+                  </div>
+                </button>
+              </Reveal>
+            );
+          })}
+          <Reveal delay={0.3} className="h-full">
+            <div className="npd-blueprint flex h-full flex-col justify-center gap-3 rounded-3xl p-6">
+              <MousePointerClick className="h-8 w-8 text-[var(--color-accent)]" />
+              <p className="npd-h4">One model, many outputs</p>
+              <p className="npd-support">
+                Each solid feeds engineering drawings, CNC toolpaths, 3D printing and FEA, as listed under <b className="npd-term">Manufacturing Support</b> and <b className="npd-term">Simulation Readiness</b> above.
+              </p>
+            </div>
+          </Reveal>
         </div>
       </section>
 
       {/* COMMON 3D MODELING FEATURES DEMO */}
-      <section className="bg-surface p-6 sm:p-8 rounded-2xl border border-border shadow-2xl space-y-6">
-        <div>
-          <span className="text-xs font-mono text-accent uppercase font-bold tracking-widest">
-            INTERACTIVE CAD FEATURE SIMULATOR
-          </span>
-          <h2 className="text-xl sm:text-2xl font-bold text-text-primary">
-            Common 3D Modeling Features
-          </h2>
-          <p className="text-xs text-text-secondary mt-1">
-            Explore live procedural CAD operations — watch 2D profiles, guide curves, and sweep trajectories form realistic mechanical geometry in real-time.
-          </p>
-        </div>
-
-        <ErrorBoundary fallbackTitle="3D CAD Simulator Component Error">
-          <CadFeatureSimulator />
-        </ErrorBoundary>
+      <section className="space-y-7">
+        <SectionHeader
+          eyebrow="INTERACTIVE CAD FEATURE SIMULATOR"
+          title="Common 3D Modeling Features"
+          subtitle="Explore live procedural CAD operations — watch 2D profiles, guide curves, and sweep trajectories form realistic mechanical geometry in real-time."
+          icon={Layers}
+        />
+        <Reveal>
+          <div className="re-detail m3-sim rounded-3xl p-4 sm:p-7">
+            <ErrorBoundary fallbackTitle="3D CAD Simulator Component Error">
+              <CadFeatureSimulator />
+            </ErrorBoundary>
+          </div>
+        </Reveal>
       </section>
 
       {/* INDUSTRIAL 3D MODELING PRACTICAL EXAMPLE */}
-      <section className="bg-surface p-6 sm:p-8 rounded-2xl border border-border shadow-2xl space-y-6">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-border/50 pb-4">
-          <div>
-            <span className="text-xs font-mono text-accent font-bold uppercase tracking-widest">
-              TEXTBOOK PRACTICAL EXAMPLE
-            </span>
-            <h2 className="text-2xl font-extrabold text-text-primary">
-              WATER BOTTLE DESIGN
-            </h2>
-            <p className="text-xs text-text-secondary mt-1">
-              Step-by-step modeling operational feature tree timeline.
-            </p>
-          </div>
-        </div>
+      <section className="space-y-7">
+        <SectionHeader eyebrow="TEXTBOOK PRACTICAL EXAMPLE" title="WATER BOTTLE DESIGN" subtitle="Step-by-step modeling operational feature tree timeline." icon={ListTree} />
 
-        {/* Operational Timeline Stepper */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-          {waterBottleOps.map((op, idx) => {
-            const isActive = activeBottleOp === idx;
-            return (
-              <button
-                key={op.num}
-                onClick={() => setActiveBottleOp(idx)}
-                className={`p-3 rounded-xl border text-left transition-all ${
-                  isActive
-                    ? 'bg-surface-elevated border-accent shadow-lg ring-2 ring-accent'
-                    : 'bg-surface border-border hover:border-accent/40'
-                }`}
-              >
-                <span className="text-xs font-mono font-bold text-accent block">{op.num}</span>
-                <span className="text-xs font-bold text-text-primary block mt-1 leading-snug">
-                  {op.name}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <Reveal>
+          <div className="re-detail space-y-7 rounded-3xl p-5 sm:p-8">
+            {/* Operational Timeline Stepper */}
+            <ol className="relative grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-5">
+              <span aria-hidden className="absolute left-[10%] right-[10%] top-[24px] hidden h-[3px] rounded-full bg-slate-200 sm:block" />
+              <span
+                aria-hidden
+                className="absolute left-[10%] top-[24px] hidden h-[3px] rounded-full bg-[var(--color-accent)] transition-all duration-500 sm:block"
+                style={{ width: `${(activeBottleOp / (waterBottleOps.length - 1)) * 80}%` }}
+              />
+              {waterBottleOps.map((o, idx) => {
+                const isActive = activeBottleOp === idx;
+                const done = idx < activeBottleOp;
+                return (
+                  <li key={o.num}>
+                    <button onClick={() => setActiveBottleOp(idx)} aria-current={isActive ? 'step' : undefined} className="group flex w-full flex-col items-center gap-2 text-center">
+                      <span
+                        className={`relative z-[1] grid h-12 w-12 place-items-center rounded-2xl font-mono text-[15px] font-black transition-all duration-300 ${
+                          isActive
+                            ? 'scale-110 bg-[var(--color-accent)] text-white shadow-[0_0_0_6px_color-mix(in_srgb,var(--color-accent)_18%,transparent)]'
+                            : done
+                              ? 'bg-[color-mix(in_srgb,var(--color-accent)_16%,white)] text-[var(--color-accent)] ring-1 ring-[color-mix(in_srgb,var(--color-accent)_35%,transparent)]'
+                              : 'bg-white text-slate-500 ring-1 ring-slate-200 group-hover:ring-slate-300'
+                        }`}
+                      >
+                        {done ? <CircleCheck className="h-5 w-5" /> : o.num}
+                      </span>
+                      <span className={`text-[clamp(0.88rem,1vw,0.98rem)] font-extrabold leading-snug ${isActive ? 'text-[#0b2545]' : 'text-slate-600'}`}>{o.name}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div className="lg:col-span-8 h-[450px] rounded-xl overflow-hidden border border-border bg-black flex items-center justify-center">
-            <video
-              src="/gemini_generated_video_50ebb29b.mp4"
-              autoPlay
-              muted
-              loop
-              playsInline
-              controls
-              className="w-full h-full object-contain"
-            />
-          </div>
+            <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
+              <div className="flex h-[clamp(260px,48vw,460px)] items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-black shadow-xl lg:col-span-7">
+                <video
+                  src="/gemini_generated_video_50ebb29b.mp4"
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  controls
+                  className="h-full w-full object-contain"
+                />
+              </div>
 
-          <div className="lg:col-span-4 bg-surface-elevated p-5 rounded-xl border border-border space-y-4">
-            <div>
-              <span className="text-xs font-mono text-accent font-bold">STEP {waterBottleOps[activeBottleOp].num} OPERATION</span>
-              <h3 className="text-base font-bold text-text-primary mt-0.5">{waterBottleOps[activeBottleOp].name}</h3>
-              <p className="text-xs text-text-secondary leading-relaxed mt-1">{waterBottleOps[activeBottleOp].desc}</p>
-            </div>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeBottleOp}
+                  initial={{ opacity: 0, x: 12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -8 }}
+                  transition={{ duration: 0.25 }}
+                  className="npd-blueprint flex flex-col gap-5 rounded-2xl p-5 sm:p-6 lg:col-span-5"
+                >
+                  <div className="space-y-1.5">
+                    <span className="text-[13px] font-bold uppercase tracking-[0.16em] text-[var(--color-accent)]">STEP {op.num} OPERATION</span>
+                    <h3 className="npd-h3">{op.name}</h3>
+                    <p className="npd-body">{op.desc}</p>
+                  </div>
 
-            <div className="pt-3 border-t border-border/50 space-y-2">
-              <div className="text-[10px] font-mono text-text-secondary uppercase tracking-wider">CAD Operation Detail</div>
+                  <div className="space-y-2">
+                    <div className="font-mono text-[12.5px] font-bold uppercase tracking-wider text-slate-500">CAD Operation Detail</div>
+                    <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                      {bottleOpDetails[activeBottleOp].map((r) => (
+                        <div key={r.label} className="flex items-start justify-between gap-3 px-4 py-3">
+                          <span className="text-[clamp(0.95rem,1.05vw,1.02rem)] font-semibold text-slate-500">{r.label}</span>
+                          <span className="text-right text-[clamp(0.98rem,1.1vw,1.06rem)] font-bold text-[#0b2545]">{r.value}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
 
-              {activeBottleOp === 0 && (
-                <div className="space-y-1.5 font-mono text-[11px]">
-                  {[
-                    { label: 'Sketch Plane', value: 'Top Plane (Datum A)' },
-                    { label: 'Profile', value: 'Circle Ø50 mm (bottle OD)' },
-                    { label: 'Constraint', value: 'Fully defined — origin concentric' },
-                  ].map((r) => (
-                    <div key={r.label} className="flex justify-between gap-2">
-                      <span className="text-text-secondary">{r.label}</span>
-                      <span className="text-text-primary font-bold text-right">{r.value}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {activeBottleOp === 1 && (
-                <div className="space-y-1.5 font-mono text-[11px]">
-                  {[
-                    { label: 'Extrude Depth', value: '200 mm (bottle height)' },
-                    { label: 'Direction', value: 'Blind — upward from sketch' },
-                    { label: 'Result', value: 'Solid cylinder base body' },
-                  ].map((r) => (
-                    <div key={r.label} className="flex justify-between gap-2">
-                      <span className="text-text-secondary">{r.label}</span>
-                      <span className="text-text-primary font-bold text-right">{r.value}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {activeBottleOp === 2 && (
-                <div className="space-y-1.5 font-mono text-[11px]">
-                  {[
-                    { label: 'Shell Thickness', value: '1.5 mm wall' },
-                    { label: 'Open Face', value: 'Top circular face removed' },
-                    { label: 'Result', value: 'Hollow PET-grade container' },
-                  ].map((r) => (
-                    <div key={r.label} className="flex justify-between gap-2">
-                      <span className="text-text-secondary">{r.label}</span>
-                      <span className="text-text-primary font-bold text-right">{r.value}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {activeBottleOp === 3 && (
-                <div className="space-y-1.5 font-mono text-[11px]">
-                  {[
-                    { label: 'Body Fillet', value: 'R5 mm (all body edges)' },
-                    { label: 'Shoulder Fillet', value: 'R8 mm (neck transition)' },
-                    { label: 'Purpose', value: 'Ergonomic grip & mold fill' },
-                  ].map((r) => (
-                    <div key={r.label} className="flex justify-between gap-2">
-                      <span className="text-text-secondary">{r.label}</span>
-                      <span className="text-text-primary font-bold text-right">{r.value}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {activeBottleOp === 4 && (
-                <div className="space-y-1.5 font-mono text-[11px]">
-                  {[
-                    { label: 'Draft Angle', value: '2° per side (all walls)' },
-                    { label: 'Pull Direction', value: 'Along Y-axis (mold open dir.)' },
-                    { label: 'Purpose', value: 'Injection mold ejection clearance' },
-                  ].map((r) => (
-                    <div key={r.label} className="flex justify-between gap-2">
-                      <span className="text-text-secondary">{r.label}</span>
-                      <span className="text-text-primary font-bold text-right">{r.value}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
+                  <div className="mt-auto flex items-center justify-between gap-3">
+                    <button
+                      onClick={() => setActiveBottleOp((s) => Math.max(0, s - 1))}
+                      disabled={activeBottleOp === 0}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[15px] font-bold text-slate-700 transition hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <ChevronLeft className="h-4 w-4" /> Previous
+                    </button>
+                    <button
+                      onClick={() => setActiveBottleOp((s) => Math.min(waterBottleOps.length - 1, s + 1))}
+                      disabled={activeBottleOp === waterBottleOps.length - 1}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-accent)] px-4 py-2.5 text-[15px] font-bold text-white shadow-md transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Next step <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
             </div>
           </div>
-        </div>
+        </Reveal>
       </section>
     </div>
   );

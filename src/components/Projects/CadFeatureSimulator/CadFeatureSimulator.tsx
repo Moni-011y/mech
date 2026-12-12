@@ -108,30 +108,30 @@ export default function CadFeatureSimulator() {
               }`}
             >
               <span className="text-base">{feat.icon}</span>
-              <span className="text-xs tracking-wider uppercase font-mono">{featName}</span>
+              <span className="text-[15px] tracking-wider uppercase font-mono">{featName}</span>
             </button>
           );
         })}
       </div>
 
       {/* 2. Main Simulation Layout: 3D Viewport + Information Panel */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Left: Interactive 3D CAD Viewport */}
-        <div className="lg:col-span-8 bg-slate-950 rounded-2xl overflow-hidden border border-slate-200 shadow-md flex flex-col relative">
+        <div className="xl:col-span-8 bg-slate-950 rounded-2xl overflow-hidden border border-slate-200 shadow-md flex flex-col relative">
           {/* Top HUD: Feature Banner & Viewport Quick Toggles */}
           <div className="p-3 sm:p-4 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 z-10">
             <div className="flex items-center gap-2.5">
               <span className="text-xl">{currentFeatureData.icon}</span>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-black uppercase text-text-primary tracking-wider">
+                  <span className="text-[14px] font-black uppercase text-text-primary tracking-wider">
                     {currentFeatureData.name}
                   </span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-accent/15 text-accent border border-accent/30 font-bold">
+                  <span className="text-[12.5px] font-mono px-2 py-0.5 rounded-full bg-accent/15 text-accent border border-accent/30 font-bold">
                     STEP {activeStepIdx + 1}/{stepCount}: {currentFeatureData.geometrySteps[activeStepIdx]?.title ?? ''}
                   </span>
                 </div>
-                <div className="text-[11px] font-mono text-accent font-semibold">
+                <div className="text-[13.5px] font-mono text-accent font-semibold">
                   {currentFeatureData.bannerLabel}
                 </div>
               </div>
@@ -141,14 +141,14 @@ export default function CadFeatureSimulator() {
             <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 onClick={handleResetCamera}
-                className="px-2 py-1 text-[10px] font-mono font-bold rounded bg-surface-elevated hover:bg-surface border border-border text-text-secondary hover:text-text-primary transition"
+                className="px-2 py-1 text-[12.5px] font-mono font-bold rounded bg-surface-elevated hover:bg-surface border border-border text-text-secondary hover:text-text-primary transition"
                 title="Reset Camera View"
               >
                 RESET CAM
               </button>
               <button
                 onClick={() => setOrthographic(!orthographic)}
-                className={`px-2 py-1 text-[10px] font-mono font-bold rounded border transition ${
+                className={`px-2 py-1 text-[12.5px] font-mono font-bold rounded border transition ${
                   orthographic
                     ? 'bg-accent text-background border-accent'
                     : 'bg-surface-elevated border-border text-text-secondary hover:text-text-primary'
@@ -159,7 +159,7 @@ export default function CadFeatureSimulator() {
               </button>
               <button
                 onClick={() => setWireframe(!wireframe)}
-                className={`px-2 py-1 text-[10px] font-mono font-bold rounded border transition ${
+                className={`px-2 py-1 text-[12.5px] font-mono font-bold rounded border transition ${
                   wireframe
                     ? 'bg-accent text-background border-accent'
                     : 'bg-surface-elevated border-border text-text-secondary hover:text-text-primary'
@@ -170,7 +170,7 @@ export default function CadFeatureSimulator() {
               </button>
               <button
                 onClick={() => setXray(!xray)}
-                className={`px-2 py-1 text-[10px] font-mono font-bold rounded border transition ${
+                className={`px-2 py-1 text-[12.5px] font-mono font-bold rounded border transition ${
                   xray
                     ? 'bg-accent text-background border-accent'
                     : 'bg-surface-elevated border-border text-text-secondary hover:text-text-primary'
@@ -181,7 +181,7 @@ export default function CadFeatureSimulator() {
               </button>
               <button
                 onClick={() => setShowGrid(!showGrid)}
-                className={`px-2 py-1 text-[10px] font-mono font-bold rounded border transition ${
+                className={`px-2 py-1 text-[12.5px] font-mono font-bold rounded border transition ${
                   showGrid
                     ? 'bg-accent/20 text-accent border-accent/40'
                     : 'bg-surface-elevated border-border text-text-secondary'
@@ -192,7 +192,7 @@ export default function CadFeatureSimulator() {
               </button>
               <button
                 onClick={() => setShowAxes(!showAxes)}
-                className={`px-2 py-1 text-[10px] font-mono font-bold rounded border transition ${
+                className={`px-2 py-1 text-[12.5px] font-mono font-bold rounded border transition ${
                   showAxes
                     ? 'bg-accent/20 text-accent border-accent/40'
                     : 'bg-surface-elevated border-border text-text-secondary'
@@ -314,7 +314,7 @@ export default function CadFeatureSimulator() {
             </ErrorBoundary>
 
             {/* Corner CAD Watermark */}
-            <div className="absolute bottom-2 left-3 pointer-events-none text-[10px] font-mono text-text-secondary/50 uppercase">
+            <div className="absolute bottom-2 left-3 pointer-events-none text-[12.5px] font-mono text-text-secondary/50 uppercase">
               MECH INDUSTRIAL 3D CAD SIMULATOR • REAL-TIME MESH GENERATOR
             </div>
           </div>
@@ -323,7 +323,7 @@ export default function CadFeatureSimulator() {
           <div className="p-3 sm:p-4 bg-surface-elevated/95 border-t border-border/80 flex flex-col gap-3">
             {/* Timeline Scrubber Bar with Phase Markers */}
             <div className="space-y-1">
-              <div className="flex justify-between items-center text-[10px] font-mono text-text-secondary">
+              <div className="flex flex-wrap justify-between items-center gap-x-3 gap-y-1 text-[12px] font-mono text-text-secondary">
                 <span>0% 2D SKETCH</span>
                 <span>25% VECTOR / AXIS</span>
                 <span>50% GENERATING SOLID</span>
@@ -356,34 +356,34 @@ export default function CadFeatureSimulator() {
                     if (progress >= 1.0) setProgress(0);
                     setIsPlaying(!isPlaying);
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-accent text-background font-mono font-bold text-xs flex items-center gap-1.5 shadow-md shadow-accent/20 hover:scale-105 transition"
+                  className="px-3 py-1.5 rounded-lg bg-accent text-background font-mono font-bold text-[14px] flex items-center gap-1.5 shadow-md shadow-accent/20 hover:scale-105 transition"
                 >
                   <span>{isPlaying ? '⏸ PAUSE' : '▶ PLAY'}</span>
                 </button>
                 <button
                   onClick={handleReplay}
-                  className="px-2.5 py-1.5 rounded-lg bg-surface border border-border text-text-secondary hover:text-text-primary text-xs font-mono transition"
+                  className="px-2.5 py-1.5 rounded-lg bg-surface border border-border text-text-secondary hover:text-text-primary text-[14px] font-mono transition"
                   title="Replay from 0%"
                 >
                   ↺ REPLAY
                 </button>
                 <button
                   onClick={() => setPlaybackSpeed((s) => (s === 1 ? 1.5 : s === 1.5 ? 0.5 : 1))}
-                  className="px-2 py-1.5 rounded-lg bg-surface border border-border text-text-secondary hover:text-accent text-[11px] font-mono font-bold transition"
+                  className="px-2 py-1.5 rounded-lg bg-surface border border-border text-text-secondary hover:text-accent text-[13.5px] font-mono font-bold transition"
                   title="Cycle Playback Speed"
                 >
                   {playbackSpeed}x
                 </button>
-                <span className="text-xs font-mono text-text-secondary ml-1">
+                <span className="text-[14px] font-mono text-text-secondary ml-1">
                   Progress: <strong className="text-text-primary">{Math.round(progress * 100)}%</strong>
                 </span>
               </div>
 
               {/* Feature-Specific Parameter Tweaks */}
-              <div className="flex items-center gap-2 flex-wrap text-xs font-mono">
+              <div className="flex items-center gap-2 flex-wrap text-[14px] font-mono">
                 {selectedFeature === 'EXTRUDE' && (
                   <div className="flex items-center gap-2 bg-surface px-2.5 py-1 rounded-lg border border-border">
-                    <span className="text-text-secondary text-[11px]">Depth:</span>
+                    <span className="text-text-secondary text-[13.5px]">Depth:</span>
                     <input
                       type="range"
                       min="20"
@@ -393,10 +393,10 @@ export default function CadFeatureSimulator() {
                       onChange={(e) => setExtrudeDepth(parseInt(e.target.value))}
                       className="w-16 h-1 accent-accent cursor-pointer"
                     />
-                    <span className="text-accent font-bold text-[11px]">{extrudeDepth} mm</span>
+                    <span className="text-accent font-bold text-[13.5px]">{extrudeDepth} mm</span>
                     <button
                       onClick={() => setExtrudeProfile((p) => (p === 'bracket' ? 'boss' : 'bracket'))}
-                      className="ml-2 px-2 py-0.5 rounded bg-surface-elevated border border-border text-[10px] text-text-primary hover:text-accent font-bold"
+                      className="ml-2 px-2 py-0.5 rounded bg-surface-elevated border border-border text-[12.5px] text-text-primary hover:text-accent font-bold"
                     >
                       {extrudeProfile === 'bracket' ? 'Bracket Pocket' : 'Cylinder Boss'}
                     </button>
@@ -405,12 +405,12 @@ export default function CadFeatureSimulator() {
 
                 {selectedFeature === 'REVOLVE' && (
                   <div className="flex items-center gap-2 bg-surface px-2.5 py-1 rounded-lg border border-border">
-                    <span className="text-text-secondary text-[11px]">Angle:</span>
+                    <span className="text-text-secondary text-[13.5px]">Angle:</span>
                     {[180, 270, 360].map((deg) => (
                       <button
                         key={deg}
                         onClick={() => setRevolveAngle(deg)}
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                        className={`px-1.5 py-0.5 rounded text-[12.5px] font-bold ${
                           revolveAngle === deg ? 'bg-accent text-white' : 'text-text-secondary hover:text-text-primary'
                         }`}
                       >
@@ -419,7 +419,7 @@ export default function CadFeatureSimulator() {
                     ))}
                     <button
                       onClick={() => setShaftType((s) => (s === 'steppedShaft' ? 'flangedHub' : 'steppedShaft'))}
-                      className="ml-1 px-2 py-0.5 rounded bg-surface-elevated border border-border text-[10px] text-text-primary hover:text-accent font-bold"
+                      className="ml-1 px-2 py-0.5 rounded bg-surface-elevated border border-border text-[12.5px] text-text-primary hover:text-accent font-bold"
                     >
                       {shaftType === 'steppedShaft' ? 'Stepped Shaft' : 'Flanged Hub'}
                     </button>
@@ -428,7 +428,7 @@ export default function CadFeatureSimulator() {
 
                 {selectedFeature === 'SWEEP' && (
                   <div className="flex items-center gap-2 bg-surface px-2.5 py-1 rounded-lg border border-border">
-                    <span className="text-text-secondary text-[11px]">Pipe OD:</span>
+                    <span className="text-text-secondary text-[13.5px]">Pipe OD:</span>
                     <input
                       type="range"
                       min="20"
@@ -438,10 +438,10 @@ export default function CadFeatureSimulator() {
                       onChange={(e) => setPipeRadius(parseInt(e.target.value))}
                       className="w-16 h-1 accent-accent cursor-pointer"
                     />
-                    <span className="text-accent font-bold text-[11px]">Ø{pipeRadius} mm</span>
+                    <span className="text-accent font-bold text-[13.5px]">Ø{pipeRadius} mm</span>
                     <button
                       onClick={() => setRouteType((r) => (r === 'sCurve' ? 'rightAngle' : 'sCurve'))}
-                      className="ml-1 px-2 py-0.5 rounded bg-surface-elevated border border-border text-[10px] text-text-primary hover:text-accent font-bold"
+                      className="ml-1 px-2 py-0.5 rounded bg-surface-elevated border border-border text-[12.5px] text-text-primary hover:text-accent font-bold"
                     >
                       {routeType === 'sCurve' ? 'S-Curve Route' : '90° Elbow'}
                     </button>
@@ -452,16 +452,16 @@ export default function CadFeatureSimulator() {
                   <div className="flex items-center gap-2 bg-surface px-2.5 py-1 rounded-lg border border-border">
                     <button
                       onClick={() => setPatternMode((m) => (m === 'circular' ? 'linear' : 'circular'))}
-                      className="px-2 py-0.5 rounded bg-surface-elevated border border-border text-[10px] text-accent font-bold"
+                      className="px-2 py-0.5 rounded bg-surface-elevated border border-border text-[12.5px] text-accent font-bold"
                     >
                       {patternMode === 'circular' ? 'Mode: Circular PCD' : 'Mode: Linear Matrix'}
                     </button>
-                    <span className="text-text-secondary text-[11px]">Count:</span>
+                    <span className="text-text-secondary text-[13.5px]">Count:</span>
                     {[4, 6, 8, 12].map((cnt) => (
                       <button
                         key={cnt}
                         onClick={() => setPatternCount(cnt)}
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                        className={`px-1.5 py-0.5 rounded text-[12.5px] font-bold ${
                           patternCount === cnt ? 'bg-accent text-white' : 'text-text-secondary hover:text-text-primary'
                         }`}
                       >
@@ -476,33 +476,33 @@ export default function CadFeatureSimulator() {
         </div>
 
         {/* Right: Feature Information Panel */}
-        <div className="lg:col-span-4 bg-surface p-5 sm:p-6 rounded-2xl border border-border shadow-xl space-y-5">
+        <div className="xl:col-span-4 bg-surface p-5 sm:p-6 rounded-2xl border border-border shadow-xl space-y-5">
           {/* Header */}
           <div className="border-b border-border/50 pb-3 flex items-start justify-between gap-3">
             <div>
-              <span className="text-[10px] font-mono text-accent uppercase font-bold tracking-widest">
+              <span className="text-[12.5px] font-mono text-accent uppercase font-bold tracking-widest">
                 CAD OPERATION DETAIL
               </span>
               <div className="flex items-center gap-2 mt-0.5">
                 <span className="text-2xl">{currentFeatureData.icon}</span>
-                <h3 className={`text-lg font-black tracking-wide ${currentFeatureData.color}`}>
+                <h3 className={`text-[clamp(1.4rem,2vw,1.65rem)] font-black tracking-wide ${currentFeatureData.color}`}>
                   {currentFeatureData.name}
                 </h3>
               </div>
             </div>
-            <span className="text-[10px] font-mono px-2 py-1 rounded bg-surface-elevated border border-border text-text-secondary">
+            <span className="shrink-0 whitespace-nowrap text-[12.5px] font-mono px-2 py-1 rounded bg-surface-elevated border border-border text-text-secondary">
               ISO / ASME CAD
             </span>
           </div>
 
           {/* Short Explanation */}
-          <p className="text-xs text-text-primary leading-relaxed bg-surface-elevated/70 p-3 rounded-xl border border-border/60">
+          <p className="text-[clamp(1rem,1.15vw,1.0625rem)] text-text-primary leading-[1.7] bg-surface-elevated/70 p-4 rounded-xl border border-border/60">
             {currentFeatureData.shortExplanation}
           </p>
 
           {/* 4 Geometry Creation Steps with Synchronized Active State */}
           <div className="space-y-2">
-            <div className="text-[11px] font-mono uppercase font-bold text-text-secondary tracking-wider">
+            <div className="text-[13.5px] font-mono uppercase font-bold text-text-secondary tracking-wider">
               Geometry Creation Workflow
             </div>
             <div className="space-y-1.5">
@@ -524,10 +524,10 @@ export default function CadFeatureSimulator() {
                         : 'bg-surface-elevated/40 border-border/60 text-text-secondary/70 opacity-80'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between gap-2 text-[15.5px]">
                       <div className="flex items-center gap-2">
                         <span
-                          className={`w-5 h-5 rounded-full flex items-center justify-center font-mono text-[10px] font-bold ${
+                          className={`w-5 h-5 rounded-full flex items-center justify-center font-mono text-[12.5px] font-bold ${
                             isActive
                               ? 'bg-accent text-background'
                               : isPassed
@@ -542,12 +542,12 @@ export default function CadFeatureSimulator() {
                         </span>
                       </div>
                       {isActive && (
-                        <span className="text-[9px] font-mono text-accent animate-pulse font-bold">
+                        <span className="text-[11.5px] font-mono text-accent animate-pulse font-bold">
                           ▶ ACTIVE STAGE
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-text-secondary mt-1 leading-snug pl-7">
+                    <p className="text-[15px] text-text-secondary mt-1 leading-relaxed pl-8">
                       {st.description}
                     </p>
                   </div>
@@ -558,14 +558,14 @@ export default function CadFeatureSimulator() {
 
           {/* Key Parameters Table */}
           <div className="space-y-2 pt-2 border-t border-border/50">
-            <div className="text-[11px] font-mono uppercase font-bold text-text-secondary tracking-wider">
+            <div className="text-[13.5px] font-mono uppercase font-bold text-text-secondary tracking-wider">
               Important CAD Parameters
             </div>
-            <div className="bg-surface-elevated rounded-xl border border-border/80 divide-y divide-border/40 font-mono text-xs">
+            <div className="bg-surface-elevated rounded-xl border border-border/80 divide-y divide-border/40 font-mono text-[14px]">
               {currentFeatureData.keyParameters.map((param) => (
                 <div key={param.label} className="p-2 flex justify-between items-center gap-2">
-                  <span className="text-text-secondary text-[11px]">{param.label}</span>
-                  <span className="text-text-primary font-bold text-right text-[11px]">
+                  <span className="text-text-secondary text-[13.5px]">{param.label}</span>
+                  <span className="text-text-primary font-bold text-right text-[13.5px]">
                     {param.value}
                   </span>
                 </div>
@@ -575,14 +575,14 @@ export default function CadFeatureSimulator() {
 
           {/* Typical Industrial Applications */}
           <div className="space-y-2 pt-2 border-t border-border/50">
-            <div className="text-[11px] font-mono uppercase font-bold text-text-secondary tracking-wider">
+            <div className="text-[13.5px] font-mono uppercase font-bold text-text-secondary tracking-wider">
               Typical Industrial Applications
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {currentFeatureData.typicalApplications.map((app) => (
                 <div key={app.title} className="p-2.5 rounded-lg bg-surface-elevated border border-border/70 space-y-0.5">
-                  <div className="text-[11px] font-bold text-accent">{app.title}</div>
-                  <div className="text-[10px] text-text-secondary leading-snug">{app.desc}</div>
+                  <div className="text-[15px] font-bold text-accent">{app.title}</div>
+                  <div className="text-[14px] text-text-secondary leading-relaxed">{app.desc}</div>
                 </div>
               ))}
             </div>
@@ -590,16 +590,16 @@ export default function CadFeatureSimulator() {
 
           {/* Real-World Mechanical Component Case Study */}
           <div className="p-3.5 rounded-xl bg-accent/10 border border-accent/30 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-accent uppercase tracking-wider">
+            <div className="flex items-center gap-1.5 text-[14px] font-bold text-accent uppercase tracking-wider">
               <span>⚙️ Real-World Mechanical Component</span>
             </div>
-            <div className="text-xs font-extrabold text-text-primary">
+            <div className="text-[17px] font-extrabold text-text-primary">
               {currentFeatureData.realWorldComponent.title}
             </div>
-            <p className="text-[11px] text-text-secondary leading-relaxed">
+            <p className="text-[15px] text-text-secondary leading-relaxed">
               {currentFeatureData.realWorldComponent.description}
             </p>
-            <div className="pt-1.5 flex flex-wrap gap-2 text-[10px] font-mono text-text-secondary">
+            <div className="pt-1.5 flex flex-wrap gap-2 text-[12.5px] font-mono text-text-secondary">
               <span className="px-2 py-0.5 rounded bg-surface border border-border">
                 Material: <strong className="text-text-primary">{currentFeatureData.realWorldComponent.material}</strong>
               </span>
