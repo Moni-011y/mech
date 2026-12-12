@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { BomAssemblyExplorer } from '../Topics/TopicVisuals';
 
 interface BomStandardsSectionProps {
   onBackToBom?: () => void;
@@ -137,7 +138,7 @@ export default function BomStandardsSection({ onBackToBom }: BomStandardsSection
 
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Left Column: Heading & Text */}
-          <div className="lg:col-span-7 space-y-4">
+          <div className="lg:col-span-6 space-y-4">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/30 text-accent font-mono text-xs font-semibold uppercase tracking-wider">
               <span className="w-1.5 h-1.5 rounded-full bg-accent" />
               ENGINEERING DOCUMENTATION
@@ -164,86 +165,7 @@ export default function BomStandardsSection({ onBackToBom }: BomStandardsSection
           </div>
 
           {/* Right Column: Engineering Assembly Connected to Structured BOM List Visual */}
-          <div className="lg:col-span-5 flex justify-center">
-            <div className="w-full max-w-md bg-[#090d16] border-2 border-accent/40 rounded-xl p-5 shadow-2xl space-y-3 relative overflow-hidden">
-              <div className="flex justify-between items-center text-[10px] font-mono text-accent pb-2 border-b border-border/60">
-                <span className="flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-                  ASSEMBLY ➔ BOM MAPPING
-                </span>
-                <span>ISO 7573 / ASME Y14.34</span>
-              </div>
-
-              {/* Vector Blueprint Drawing */}
-              <svg viewBox="0 0 320 180" className="w-full h-auto text-accent">
-                {/* Left: 3D Assembly Silhouette */}
-                <g transform="translate(20, 25)">
-                  {/* Outer Housing */}
-                  <rect x="0" y="30" width="80" height="70" rx="4" fill="rgba(20, 184, 166, 0.15)" stroke="#14b8a6" strokeWidth="1.5" />
-                  {/* Center Shaft */}
-                  <rect x="-10" y="55" width="100" height="20" fill="rgba(56, 189, 248, 0.2)" stroke="#38bdf8" strokeWidth="1.2" />
-                  {/* Pinion Gear */}
-                  <rect x="25" y="38" width="30" height="54" fill="rgba(245, 158, 11, 0.25)" stroke="#f59e0b" strokeWidth="1.2" />
-                  <text x="40" y="120" fill="#94a3b8" fontSize="8" fontFamily="monospace" textAnchor="middle">3D CAD MODEL</text>
-
-                  {/* Balloon 1 (Housing) */}
-                  <circle cx="10" cy="15" r="9" fill="#0f172a" stroke="#14b8a6" strokeWidth="1.2" />
-                  <text x="10" y="18" fill="#14b8a6" fontSize="8" fontFamily="monospace" textAnchor="middle" fontWeight="bold">1</text>
-                  <line x1="10" y1="24" x2="20" y2="40" stroke="#14b8a6" strokeWidth="0.8" />
-
-                  {/* Balloon 2 (Gear) */}
-                  <circle cx="50" cy="15" r="9" fill="#0f172a" stroke="#f59e0b" strokeWidth="1.2" />
-                  <text x="50" y="18" fill="#f59e0b" fontSize="8" fontFamily="monospace" textAnchor="middle" fontWeight="bold">2</text>
-                  <line x1="50" y1="24" x2="40" y2="38" stroke="#f59e0b" strokeWidth="0.8" />
-                </g>
-
-                {/* Connecting Leader Line to BOM Table */}
-                <path d="M 115,70 L 155,70 L 155,40 L 175,40" fill="none" stroke="#14b8a6" strokeWidth="1.2" strokeDasharray="3 2" />
-                <circle cx="175" cy="40" r="3" fill="#14b8a6" />
-
-                {/* Right: Structured BOM List Graphic */}
-                <g transform="translate(175, 20)">
-                  <rect x="0" y="0" width="130" height="135" rx="4" fill="#0f172a" stroke="#14b8a6" strokeWidth="1.2" />
-                  {/* Table Header */}
-                  <rect x="0" y="0" width="130" height="22" rx="4" fill="rgba(20, 184, 166, 0.2)" />
-                  <text x="10" y="14" fill="#14b8a6" fontSize="8" fontFamily="monospace" fontWeight="bold">ITEM</text>
-                  <text x="40" y="14" fill="#14b8a6" fontSize="8" fontFamily="monospace" fontWeight="bold">PART NO</text>
-                  <text x="100" y="14" fill="#14b8a6" fontSize="8" fontFamily="monospace" fontWeight="bold">QTY</text>
-                  <line x1="0" y1="22" x2="130" y2="22" stroke="#14b8a6" strokeWidth="0.8" />
-
-                  {/* Row 1 */}
-                  <text x="12" y="38" fill="#14b8a6" fontSize="8" fontFamily="monospace">1</text>
-                  <text x="40" y="38" fill="#cbd5e1" fontSize="8" fontFamily="monospace">PRT-001</text>
-                  <text x="105" y="38" fill="#cbd5e1" fontSize="8" fontFamily="monospace">1</text>
-                  <line x1="0" y1="45" x2="130" y2="45" stroke="#334155" strokeWidth="0.5" />
-
-                  {/* Row 2 */}
-                  <text x="12" y="60" fill="#f59e0b" fontSize="8" fontFamily="monospace">2</text>
-                  <text x="40" y="60" fill="#cbd5e1" fontSize="8" fontFamily="monospace">PRT-002</text>
-                  <text x="105" y="60" fill="#cbd5e1" fontSize="8" fontFamily="monospace">2</text>
-                  <line x1="0" y1="67" x2="130" y2="67" stroke="#334155" strokeWidth="0.5" />
-
-                  {/* Row 3 */}
-                  <text x="12" y="82" fill="#38bdf8" fontSize="8" fontFamily="monospace">3</text>
-                  <text x="40" y="82" fill="#cbd5e1" fontSize="8" fontFamily="monospace">PRT-003</text>
-                  <text x="105" y="82" fill="#cbd5e1" fontSize="8" fontFamily="monospace">1</text>
-                  <line x1="0" y1="89" x2="130" y2="89" stroke="#334155" strokeWidth="0.5" />
-
-                  {/* Row 4 */}
-                  <text x="12" y="104" fill="#10b981" fontSize="8" fontFamily="monospace">4</text>
-                  <text x="40" y="104" fill="#cbd5e1" fontSize="8" fontFamily="monospace">PRT-004</text>
-                  <text x="105" y="104" fill="#cbd5e1" fontSize="8" fontFamily="monospace">2</text>
-                  <line x1="0" y1="111" x2="130" y2="111" stroke="#334155" strokeWidth="0.5" />
-
-                  <text x="65" y="125" fill="#94a3b8" fontSize="7" fontFamily="monospace" textAnchor="middle">PARTS LIST (ISO 7573)</text>
-                </g>
-              </svg>
-
-              <div className="text-[10px] font-mono text-text-secondary text-center">
-                Drawing callout balloons correspond 1-to-1 with structured parts list records.
-              </div>
-            </div>
-          </div>
+          <div className="lg:col-span-6"><BomAssemblyExplorer /></div>
         </div>
       </section>
 

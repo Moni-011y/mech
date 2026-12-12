@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { FeaCantileverVisual } from '../Topics/TopicVisuals';
 import WheelchairAnalysis3D, { type AnalysisMode } from './WheelchairAnalysis3D';
 import WheelchairAnalysisVideoPlayer from './WheelchairAnalysisVideoPlayer';
 
@@ -8,25 +9,6 @@ interface EngineeringAnalysisSectionProps {
 
 // ─── SVG Engineering Illustrations ───────────────────────────────────────────
 
-function HeroMeshSVG() {
-  return (
-    <svg viewBox="0 0 400 220" className="w-full h-full opacity-30" xmlns="http://www.w3.org/2000/svg">
-      {Array.from({ length: 9 }).map((_, r) =>
-        Array.from({ length: 16 }).map((_, c) => {
-          const x = 10 + c * 24;
-          const y = 10 + r * 24;
-          const hue = Math.sin(r * 0.5 + c * 0.3) * 0.5 + 0.5;
-          const color = hue > 0.7 ? '#ef4444' : hue > 0.45 ? '#f59e0b' : '#16B8A6';
-          return (
-            <rect key={`${r}-${c}`} x={x} y={y} width={22} height={22} fill={color} fillOpacity={0.15 + hue * 0.25} stroke="#16B8A6" strokeOpacity={0.25} strokeWidth={0.5} rx={1} />
-          );
-        })
-      )}
-      <ellipse cx="200" cy="110" rx="60" ry="40" fill="#ef4444" fillOpacity="0.08" stroke="#ef4444" strokeOpacity="0.4" strokeWidth="1.5" strokeDasharray="4 3" />
-      <text x="200" y="114" textAnchor="middle" fill="#ef4444" fontSize="9" fontFamily="monospace" opacity="0.7">MAX STRESS ZONE</text>
-    </svg>
-  );
-}
 
 function StaticStructuralSVG() {
   return (
@@ -376,23 +358,18 @@ export default function EngineeringAnalysisSection({ onBack }: EngineeringAnalys
   return (
     <div className="space-y-10 pb-20">
       {/* ── HERO ──────────────────────────────────────────────────────────────── */}
-      <div className="relative rounded-2xl overflow-hidden border border-border bg-surface min-h-[220px] flex flex-col justify-end p-6 sm:p-10">
-        <div className="absolute inset-0 pointer-events-none">
-          <HeroMeshSVG />
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/70 to-transparent pointer-events-none" />
-        <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent pointer-events-none" />
-
-        {onBack && (
+      <div className="tp-hero relative overflow-hidden">
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-5 space-y-4">
+            {onBack && (
           <button
             onClick={onBack}
-            className="absolute top-4 left-4 sm:top-6 sm:left-6 z-10 inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-accent hover:text-accent-bright transition px-3 py-1.5 rounded-lg bg-surface-elevated/80 border border-border hover:border-accent/50 backdrop-blur-sm"
+            className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-accent hover:text-accent-bright transition px-3 py-1.5 rounded-lg bg-surface-elevated/80 border border-border hover:border-accent/50 backdrop-blur-sm"
           >
             ← BACK TO TOPICS
           </button>
         )}
-
-        <div className="relative z-10 mt-14 sm:mt-0 space-y-3">
+            <div className="space-y-3">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/30 text-accent text-[11px] font-mono font-bold">
             FEA &amp; ENGINEERING SIMULATION
           </div>
@@ -402,6 +379,11 @@ export default function EngineeringAnalysisSection({ onBack }: EngineeringAnalys
           <p className="text-sm sm:text-base text-text-secondary max-w-2xl leading-relaxed">
             Predict component behavior, evaluate structural performance, and optimize engineering designs before manufacturing.
           </p>
+            </div>
+          </div>
+          <div className="lg:col-span-7">
+            <FeaCantileverVisual />
+          </div>
         </div>
       </div>
 

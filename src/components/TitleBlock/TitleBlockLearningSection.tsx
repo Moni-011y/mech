@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { TitleBlockSheetExplorer } from '../Topics/TopicVisuals';
 
 interface TitleBlockLearningSectionProps {
   onBackToTopics?: () => void;
@@ -152,7 +153,7 @@ export default function TitleBlockLearningSection({ onBackToTopics }: TitleBlock
 
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Left Column: Heading & Content */}
-          <div className="lg:col-span-7 space-y-4">
+          <div className="lg:col-span-6 space-y-4">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/30 text-accent font-mono text-xs font-semibold uppercase tracking-wider">
               <span className="w-1.5 h-1.5 rounded-full bg-accent" />
               ENGINEERING DRAWING DOCUMENTATION
@@ -182,83 +183,7 @@ export default function TitleBlockLearningSection({ onBackToTopics }: TitleBlock
           </div>
 
           {/* Right Column: Blueprint-Style Drawing Sheet with Highlighted Title Block */}
-          <div className="lg:col-span-5 flex justify-center">
-            <div className="w-full max-w-md bg-[#090d16] border-2 border-accent/40 rounded-xl p-5 shadow-2xl space-y-3 relative overflow-hidden">
-              <div className="flex justify-between items-center text-[10px] font-mono text-accent pb-2 border-b border-border/60">
-                <span className="flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-                  DRAWING SHEET LAYOUT (ISO A3)
-                </span>
-                <span>ZONE D4</span>
-              </div>
-
-              {/* Vector Blueprint Drawing */}
-              <svg viewBox="0 0 320 220" className="w-full h-auto text-accent">
-                {/* Outer Paper Boundary */}
-                <rect x="5" y="5" width="310" height="210" rx="3" fill="#070b12" stroke="#334155" strokeWidth="1" />
-                {/* Inner Border Margin */}
-                <rect x="18" y="18" width="284" height="184" fill="none" stroke="#14b8a6" strokeWidth="1.2" />
-
-                {/* Drawing Viewport Graphics (Front & Side view silhouettes) */}
-                <g transform="translate(35, 35)">
-                  {/* Front Elevation */}
-                  <rect x="0" y="20" width="70" height="50" fill="rgba(20, 184, 166, 0.15)" stroke="#14b8a6" strokeWidth="1.5" />
-                  <circle cx="35" cy="45" r="12" fill="none" stroke="#38bdf8" strokeWidth="1.2" />
-                  <line x1="35" y1="10" x2="35" y2="80" stroke="#f59e0b" strokeWidth="0.8" strokeDasharray="6 2 2 2" />
-                  <line x1="-10" y1="45" x2="80" y2="45" stroke="#f59e0b" strokeWidth="0.8" strokeDasharray="6 2 2 2" />
-                  {/* Dimensions */}
-                  <line x1="0" y1="10" x2="70" y2="10" stroke="#94a3b8" strokeWidth="0.8" />
-                  <text x="35" y="6" fill="#94a3b8" fontSize="7" fontFamily="monospace" textAnchor="middle">120 mm</text>
-
-                  {/* Side Profile */}
-                  <rect x="100" y="20" width="30" height="50" fill="rgba(20, 184, 166, 0.1)" stroke="#14b8a6" strokeWidth="1.2" />
-                  <text x="115" y="80" fill="#94a3b8" fontSize="7" fontFamily="monospace" textAnchor="middle">PROFILE</text>
-                </g>
-
-                {/* HIGHLIGHTED TITLE BLOCK (Bottom-Right Corner) */}
-                <g transform="translate(130, 130)">
-                  {/* Glowing Outline */}
-                  <rect x="0" y="0" width="172" height="72" fill="#0f172a" stroke="#14b8a6" strokeWidth="2" />
-                  <rect x="0" y="0" width="172" height="72" fill="rgba(20, 184, 166, 0.12)" />
-
-                  {/* Internal Grid Lines */}
-                  <line x1="0" y1="24" x2="172" y2="24" stroke="#14b8a6" strokeWidth="1" />
-                  <line x1="0" y1="48" x2="172" y2="48" stroke="#14b8a6" strokeWidth="1" />
-                  <line x1="90" y1="0" x2="90" y2="48" stroke="#14b8a6" strokeWidth="1" />
-                  <line x1="130" y1="48" x2="130" y2="72" stroke="#14b8a6" strokeWidth="1" />
-
-                  {/* Content inside title block */}
-                  <text x="6" y="10" fill="#94a3b8" fontSize="5" fontFamily="monospace">COMPANY:</text>
-                  <text x="6" y="19" fill="#14b8a6" fontSize="7" fontFamily="monospace" fontWeight="bold">LASAK Tech</text>
-
-                  <text x="96" y="10" fill="#94a3b8" fontSize="5" fontFamily="monospace">PART NAME:</text>
-                  <text x="96" y="19" fill="#cbd5e1" fontSize="7" fontFamily="monospace" fontWeight="bold">Mounting Bracket</text>
-
-                  <text x="6" y="34" fill="#94a3b8" fontSize="5" fontFamily="monospace">DRG NO:</text>
-                  <text x="6" y="43" fill="#38bdf8" fontSize="7" fontFamily="monospace" fontWeight="bold">LASAK-MECH-001</text>
-
-                  <text x="96" y="34" fill="#94a3b8" fontSize="5" fontFamily="monospace">MATERIAL:</text>
-                  <text x="96" y="43" fill="#cbd5e1" fontSize="7" fontFamily="monospace">EN8 Steel</text>
-
-                  <text x="6" y="58" fill="#94a3b8" fontSize="5" fontFamily="monospace">SCALE: 1:2</text>
-                  <text x="6" y="67" fill="#94a3b8" fontSize="5" fontFamily="monospace">SHEET: A3</text>
-                  <text x="65" y="63" fill="#f59e0b" fontSize="6" fontFamily="monospace">REV: 01</text>
-
-                  <text x="136" y="58" fill="#94a3b8" fontSize="5" fontFamily="monospace">PROJECTION:</text>
-                  <text x="136" y="67" fill="#14b8a6" fontSize="7" fontFamily="monospace">1st Angle ⦶</text>
-                </g>
-
-                {/* Callout Indicator to Title Block */}
-                <line x1="100" y1="165" x2="125" y2="165" stroke="#14b8a6" strokeWidth="1.2" strokeDasharray="2 2" />
-                <circle cx="100" cy="165" r="3" fill="#14b8a6" />
-                <text x="95" y="180" fill="#14b8a6" fontSize="7" fontFamily="monospace" textAnchor="end">TITLE BLOCK</text>
-              </svg>
-
-              <div className="text-[10px] font-mono text-text-secondary text-center">
-                Standard Location: Lower-right corner of sheet border per ISO 7200 & ASME Y14.1.
-              </div>
-            </div>
-          </div>
+          <div className="lg:col-span-6"><TitleBlockSheetExplorer /></div>
         </div>
       </section>
 

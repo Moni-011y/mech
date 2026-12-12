@@ -1,139 +1,114 @@
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import Navbar from '../components/Navigation/Navbar';
-import MechanicalViewer from '../components/MechanicalViewer/MechanicalViewer';
-import GearMesh from '../components/Gear/GearMesh';
-import { useGearStore } from '../store/gearStore';
-import {
-  calculatePitchDiameter,
-  calculateOutsideDiameter,
-  calculateDedendum,
-  calculateRootDiameter,
-  calculateCircularPitch,
-  calculateToothThickness,
-  calculateGearRatio,
-  calculateDrivenSpeed,
-} from '../utils/engineering/gearCalculations';
+import ModelSidebar from '../components/GearLab/ModelSidebar';
+import ParamPanel from '../components/GearLab/ParamPanel';
+import BottomPanel from '../components/GearLab/BottomPanel';
+import Viewport, { type ViewportHandle } from '../components/GearLab/Viewport';
+import { useGearLab } from '../components/GearLab/useGearLabStore';
+import { MODELS, MODEL_BY_ID, PRESETS } from '../utils/gearlab/registry';
+import type { BuildResult } from '../utils/gearlab/types';
+
+function disposeResult(r: BuildResult) {
+  const seen = new Set<unknown>();
+  for (const p of r.parts) {
+    if (seen.has(p.geometry)) continue;
+    seen.add(p.geometry);
+    p.geometry.dispose();
+  }
+}
 
 export default function GearLab() {
-  const {
-    teeth,
-    module,
-    pressureAngle,
-    bore,
-    faceWidth,
-    setTeeth,
-    setModule,
-    setPressureAngle,
-    setBore,
-    setFaceWidth,
-  } = useGearStore();
+  const model = useGearLab((s) => s.model);
+  const params = useGearLab((s) => s.params[s.model]);
+  const setModel = useGearLab((s) => s.setModel);
+  const applyConfig = useGearLab((s) => s.applyConfig);
+  const def = MODEL_BY_ID[model];
+  const viewport = useRef<ViewportHandle>(null);
 
-  // Derived engineering metrics
-  const pitchDiameter = calculatePitchDiameter(module, teeth);
-  const outsideDiameter = calculateOutsideDiameter(pitchDiameter, module);
-  const dedendum = calculateDedendum(module);
-  const rootDiameter = calculateRootDiameter(pitchDiameter, dedendum);
-  const circularPitch = calculateCircularPitch(module);
-  const toothThickness = calculateToothThickness(circularPitch);
+  // Live calculations (cheap) and deferred geometry generation (heavier) for responsive inputs.
+  const calc = useMemo(() => def.calc(params), [def, params]);
+  const job = useMemo(() => ({ def, params }), [def, params]);
+  const deferredJob = useDeferredValue(job);
+  const built = useMemo(() => {
+    const c = deferredJob.def.calc(deferredJob.params);
+    if (c.issues.some((i) => i.level === 'error')) return { result: null, error: true, model: deferredJob.def.id };
+    try {
+      return { result: deferredJob.def.build(deferredJob.params), error: false, model: deferredJob.def.id };
+    } catch {
+      return { result: null, error: true, model: deferredJob.def.id };
+    }
+  }, [deferredJob]);
 
-  const driverTeeth = 20;
-  const driverRPM = 1500;
-  const gearRatio = calculateGearRatio(driverTeeth, teeth);
-  const drivenRPM = calculateDrivenSpeed(driverRPM, driverTeeth, teeth);
+  // Keep the last successfully generated geometry (state derived from the previous render).
+  const [shown, setShown] = useState<{ result: BuildResult; model: string } | null>(null);
+  if (built.result && shown?.result !== built.result) setShown({ result: built.result, model: built.model });
+  useEffect(() => {
+    if (!shown) return;
+    return () => disposeResult(shown.result);
+  }, [shown]);
 
-  const controlSlider = (
-    label: string,
-    value: number,
-    setter: (v: number) => void,
-    min: number,
-    max: number,
-    step = 1,
-    unit = 'mm'
-  ) => (
-    <div className="space-y-1.5 bg-surface-elevated/50 p-3 rounded-lg border border-border/50">
-      <div className="flex justify-between items-center text-xs font-semibold text-text-primary">
-        <span>{label}</span>
-        <span className="font-mono text-accent bg-accent/10 px-2 py-0.5 rounded border border-accent/20">
-          {value} {unit}
-        </span>
-      </div>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => setter(Number(e.target.value))}
-        className="w-full accent-accent bg-surface cursor-pointer"
-      />
-    </div>
-  );
+  const visible = shown && shown.model === model ? shown.result : null;
+  const stale = built.error && built.model === model;
+
+  useEffect(() => {
+    document.title = `Gear Lab · ${def.name} | Lasak Edu`;
+  }, [def]);
 
   return (
-    <div className="flex flex-col min-h-screen lg:h-screen bg-slate-50 text-slate-900 lg:overflow-hidden">
+    <div className="flex min-h-screen flex-col bg-[#F0F7FF] text-slate-900 lg:h-screen lg:overflow-hidden">
       <Navbar />
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-blue-100 bg-white/80 px-3 py-2 sm:px-4">
+        <div className="min-w-0">
+          <h1 className="text-sm font-extrabold tracking-tight text-slate-900 sm:text-base">
+            Gear Lab <span className="font-semibold text-blue-600">· Parametric 3D Model Generator</span>
+          </h1>
+          <p className="hidden text-[11px] text-slate-500 sm:block">Exact involute geometry, regenerated live from your dimensions. Orbit, measure, validate and export STL / GLB.</p>
+        </div>
+        {/* Compact selectors for small screens */}
+        <div className="flex w-full gap-2 lg:hidden">
+          <select className="gl-select flex-1" value={model} onChange={(e) => setModel(e.target.value)} aria-label="Model type">
+            {(['Gears', 'Gear systems', 'Components'] as const).map((cat) => (
+              <optgroup key={cat} label={cat}>
+                {MODELS.filter((m) => m.category === cat).map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <select
+            className="gl-select w-32 shrink-0"
+            value=""
+            onChange={(e) => {
+              const p = PRESETS.find((x) => x.id === e.target.value);
+              if (p) applyConfig(p.model, p.params);
+            }}
+            aria-label="Example presets"
+          >
+            <option value="">Examples…</option>
+            {PRESETS.map((p) => (
+              <option key={p.id} value={p.id}>
+                Example: {p.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
 
-      {/* Main Content Layout */}
-      <div className="flex flex-col lg:flex-row flex-1 lg:overflow-hidden">
-        {/* Left Sidebar - Controls & Metrics */}
-        <aside className="w-full lg:w-96 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 p-4 sm:p-5 lg:overflow-y-auto flex flex-col gap-6 shrink-0">
-          <div>
-            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
-              Geometric Parameters
-            </h2>
-            <div className="space-y-3">
-              {controlSlider('Teeth Count (Z)', teeth, setTeeth, 10, 120, 1, '')}
-              {controlSlider('Module (m)', module, setModule, 0.5, 10, 0.1, 'mm')}
-              {controlSlider('Pressure Angle (α)', pressureAngle, setPressureAngle, 10, 30, 1, '°')}
-              {controlSlider('Central Bore (d_b)', bore, setBore, 5, 30, 1, 'mm')}
-              {controlSlider('Face Width (b)', faceWidth, setFaceWidth, 5, 50, 1, 'mm')}
-            </div>
-          </div>
-
-          <div>
-            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
-              Computed Metrics
-            </h2>
-            <div className="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2 text-xs font-mono">
-              <div className="flex justify-between py-1 border-b border-slate-200/70">
-                <span className="text-slate-600">Pitch Diameter (d)</span>
-                <span className="text-slate-900 font-bold">{pitchDiameter.toFixed(2)} mm</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-slate-200/70">
-                <span className="text-slate-600">Outside Diameter (d_a)</span>
-                <span className="text-slate-900 font-bold">{outsideDiameter.toFixed(2)} mm</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-slate-200/70">
-                <span className="text-slate-600">Root Diameter (d_f)</span>
-                <span className="text-slate-900 font-bold">{rootDiameter.toFixed(2)} mm</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-slate-200/70">
-                <span className="text-slate-600">Circular Pitch (p)</span>
-                <span className="text-slate-900 font-bold">{circularPitch.toFixed(3)} mm</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-slate-200/70">
-                <span className="text-slate-600">Tooth Thickness (s)</span>
-                <span className="text-slate-900 font-bold">{toothThickness.toFixed(3)} mm</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-slate-200/70">
-                <span className="text-slate-600">Gear Ratio (20T driver)</span>
-                <span className="text-blue-600 font-bold">{gearRatio.toFixed(3)} : 1</span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-slate-600">Driven Speed (1500 RPM)</span>
-                <span className="text-blue-600 font-bold">{drivenRPM.toFixed(1)} RPM</span>
-              </div>
-            </div>
-          </div>
+      <div className="gl-layout min-h-0 flex-1">
+        <aside className="gl-left hidden lg:block">
+          <ModelSidebar />
         </aside>
-
-        {/* Right 3D Viewport */}
-        <main className="flex-1 p-4 bg-slate-100 min-h-[480px] lg:min-h-0 overflow-hidden relative">
-          <MechanicalViewer>
-            <GearMesh />
-          </MechanicalViewer>
+        <main className="gl-center">
+          <Viewport ref={viewport} result={visible} stale={stale} modelName={def.name} animated={def.animated} />
         </main>
+        <aside className="gl-right">
+          <ParamPanel def={def} params={params} issues={calc.issues} />
+        </aside>
+        <section className="gl-bottom">
+          <BottomPanel def={def} params={params} calc={calc} getModel={() => viewport.current?.getModel() ?? null} stale={stale || !visible} />
+        </section>
       </div>
     </div>
   );

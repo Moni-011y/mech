@@ -25,7 +25,7 @@ export default function GearHubShaftVideoPlayer({
   const [showControls, setShowControls] = useState<boolean>(true);
   const controlsTimeoutRef = useRef<number | null>(null);
 
-  const videoSrc = '/gemini_generated_video_eea04945.mp4';
+  const videoSrc = '/reverse_engineering_spur_gear.mp4';
 
   useEffect(() => {
     const video = videoRef.current;

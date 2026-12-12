@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { GearTrainVisual } from '../Topics/TopicVisuals';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import GearTerminologyVideoPlayer from './GearTerminologyVideoPlayer';
 import SpurGearVideoPlayer from './SpurGearVideoPlayer';
@@ -2185,19 +2186,22 @@ function GearsLanding({ onBackToTopics }: { onBackToTopics?: () => void }) {
   return (
     <div className="space-y-6">
       <div className="bg-surface p-6 sm:p-8 rounded-2xl border border-border space-y-6">
-        <div className="border-b border-border/50 pb-4 flex flex-wrap items-start justify-between gap-3">
-          <div>
+        <div className="border-b border-border/50 pb-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-6 space-y-3">
             <span className="text-xs font-mono text-accent font-bold">GEAR CONCEPTS BOOK • 9 TOPICS</span>
-            <h2 className="text-3xl font-extrabold text-text-primary mt-1">GEARS HUB</h2>
+            <h1 className="tp-title mt-1">Gears Hub</h1>
             <p className="text-xs sm:text-sm text-text-secondary mt-1 max-w-2xl">
               Comprehensive gear engineering — tooth geometry terminology, 6 industrial gear types, speed calculations, manual design calculations, drawing procedures and reverse engineering workflows.
             </p>
-          </div>
-          {onBackToTopics && (
+            {onBackToTopics && (
             <button onClick={onBackToTopics} className="text-[11px] font-mono font-bold text-accent hover:text-accent-bright transition px-3 py-1.5 rounded-lg bg-surface-elevated border border-border hover:border-accent/50">
               ← BACK TO TOPICS
             </button>
           )}
+          </div>
+          <div className="lg:col-span-6">
+            <GearTrainVisual />
+          </div>
         </div>
         <div ref={r1.ref} className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 transition-all duration-700 ${r1.visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
           {SUBTOPICS.map((st) => (

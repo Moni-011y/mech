@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useLocation, Link, useNavigate } from 'react-router-dom';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -11,6 +11,7 @@ import BomStandardsSection from '../components/BOM/BomStandardsSection';
 import TitleBlockLearningSection from '../components/TitleBlock/TitleBlockLearningSection';
 import EngineeringAnalysisSection from '../components/Analysis/EngineeringAnalysisSection';
 import GearsHub from '../components/Gear/GearsHub';
+import { BomAssemblyExplorer } from '../components/Topics/TopicVisuals';
 
 // Mini 3D Gear for the GEARS Card
 function MiniGear3D() {
@@ -57,6 +58,33 @@ export default function Topics() {
   const _centerDist = (pitchDia1 + pitchDia2) / 2;
   const gearRatio = calcTeeth2 / calcTeeth1;
   const _rpmOut = calcRpmIn / gearRatio;
+
+  // Reveal topic sections as they scroll into view (BOM, Title Block, Analysis, Gears)
+  useEffect(() => {
+    if (!('IntersectionObserver' in window)) return;
+    let io: IntersectionObserver | null = null;
+    const t = window.setTimeout(() => {
+      const els = Array.from(document.querySelectorAll<HTMLElement>('.tp-view section:not([id$="-hero"])'));
+      io = new IntersectionObserver(
+        (entries) => entries.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add('tp-in');
+            io?.unobserve(e.target);
+          }
+        }),
+        { threshold: 0.05, rootMargin: '0px 0px -40px 0px' },
+      );
+      els.forEach((el) => {
+        if (el.getBoundingClientRect().top < window.innerHeight) return; // already on screen: no fade
+        el.classList.add('tp-reveal');
+        io?.observe(el);
+      });
+    }, 60);
+    return () => {
+      window.clearTimeout(t);
+      io?.disconnect();
+    };
+  }, [pathname]);
 
   // Render content based on active route path
   const isRoute = (path: string) => pathname === path || pathname.startsWith(path + '/');
@@ -262,12 +290,12 @@ export default function Topics() {
 
         {/* 2. BILL OF MATERIALS (BOM) VIEW */}
         {isRoute('/topics/bom') && (
-          <div className="space-y-6">
+          <div className="tp-view tp-bom space-y-6">
             <div className="bg-surface p-6 sm:p-8 rounded-2xl border border-border space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/50 pb-4">
                 <div>
                   <span className="text-xs font-mono text-accent font-bold">CHAPTER 01 • BOM STRUCTURE</span>
-                  <h2 className="text-2xl font-bold text-text-primary">BILL OF MATERIALS (BOM)</h2>
+                  <h2 className="tp-title-sm">Bill of Materials (BOM)</h2>
                 </div>
                 <div className="flex gap-2 text-xs font-mono">
                   <Link
@@ -299,9 +327,39 @@ export default function Topics() {
               ) : pathname === '/topics/bom/standards' ? (
                 <BomStandardsSection onBackToBom={() => navigate('/topics/bom')} />
               ) : (
-                <p className="text-xs text-text-secondary leading-relaxed">
-                  Select BOM Types or Standards above to inspect textbook specification rules.
-                </p>
+                <div className="space-y-6">
+                  <p className="text-xs text-text-secondary leading-relaxed">
+                    Select BOM Types or Standards above to inspect textbook specification rules.
+                  </p>
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                    <div className="lg:col-span-7">
+                      <BomAssemblyExplorer />
+                    </div>
+                    <div className="lg:col-span-5 grid gap-4">
+                      {[
+                        {
+                          to: '/topics/bom/types',
+                          kicker: 'EBOM · MBOM · SERVICE BOM',
+                          title: 'Types of Bill of Materials',
+                          desc: 'Understand how engineering, manufacturing, and service teams organize product components throughout the product lifecycle.',
+                        },
+                        {
+                          to: '/topics/bom/standards',
+                          kicker: 'ASME Y14.34 · ISO 7573',
+                          title: 'BOM Standards & Documentation',
+                          desc: 'Understand the standards, documentation rules, and engineering practices that ensure accurate and consistent Bills of Materials.',
+                        },
+                      ].map((c) => (
+                        <Link key={c.to} to={c.to} className="tp-link-card group">
+                          <span className="tp-link-kicker">{c.kicker}</span>
+                          <span className="tp-link-title">{c.title}</span>
+                          <span className="tp-link-desc">{c.desc}</span>
+                          <span className="tp-link-go">Open <span className="transition-transform group-hover:translate-x-1">→</span></span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                </div>
               )}
             </div>
           </div>
@@ -309,17 +367,23 @@ export default function Topics() {
 
         {/* 3. TITLE BLOCK VIEW */}
         {isRoute('/topics/title-block') && (
-          <TitleBlockLearningSection onBackToTopics={() => navigate('/topics')} />
+          <div className="tp-view tp-titleblock">
+            <TitleBlockLearningSection onBackToTopics={() => navigate('/topics')} />
+          </div>
         )}
 
         {/* 4. ENGINEERING ANALYSIS VIEW */}
         {isRoute('/topics/engineering-analysis') && (
-          <EngineeringAnalysisSection onBack={() => navigate('/topics')} />
+          <div className="tp-view tp-analysis">
+            <EngineeringAnalysisSection onBack={() => navigate('/topics')} />
+          </div>
         )}
 
         {/* 5. GEARS HUB & SUBTOPICS VIEW */}
         {isRoute('/topics/gears') && (
-          <GearsHub onBackToTopics={() => navigate('/topics')} />
+          <div className="tp-view tp-gears">
+            <GearsHub onBackToTopics={() => navigate('/topics')} />
+          </div>
         )}
 
         {/* 6. SHEET METAL VIEW */}
