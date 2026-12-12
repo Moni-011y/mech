@@ -1,5 +1,15 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, Fragment } from 'react';
+import type { ReactNode } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  Activity, ArrowRight, BookOpen, ChartColumn, ChevronLeft, ChevronRight, CircleCheck, ClipboardCheck, ClipboardList, Clapperboard,
+  Box, Factory, Globe, Handshake, Layers, Lightbulb, LogIn, LogOut, Microscope, PenTool, Printer, Rocket, Shield, Target,
+  TrendingUp, Workflow, Wrench, Zap,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import ProjectHeroBanner from './ProjectHeroBanner';
+import { Reveal, SectionHeader, ToggleBtn } from './ProjectLayoutKit';
+import { IdeaToProductStrip, LoadVehicleGaDrawing, NpdStageIllustration } from './NpdIllustrations';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
@@ -62,6 +72,58 @@ function NpdTransformation3D({ npdStage }: { npdStage: number }) {
   );
 }
 
+/* Engineering terms that get a highlight wherever they appear in the chapter text. */
+const TERMS = [
+  'IATF 16949', 'AIS-138', 'SLA/SLS', 'GD&T', 'PPAP', 'BLDC', 'CAD', 'FEA', 'CNC', 'ROI', 'BOM', 'MIG', 'RHS', 'FoS',
+  '750 kg', 'Electric Load Vehicle',
+];
+const TERM_RE = new RegExp(`(?<![A-Za-z])(${TERMS.map((t) => t.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|')})(?![A-Za-z])`, 'g');
+
+function Hl({ children }: { children: string }) {
+  const parts = children.split(TERM_RE);
+  return (
+    <>
+      {parts.map((part, i) => (i % 2 === 1 ? <b key={i} className="npd-term">{part}</b> : <Fragment key={i}>{part}</Fragment>))}
+    </>
+  );
+}
+
+const STAGE_ICONS: LucideIcon[] = [Lightbulb, ClipboardCheck, PenTool, Activity, Printer, Factory];
+
+const STAGE_INPUTS = [
+  'Market feedback & pain points',
+  'Conceptual hand sketches',
+  'Parametric CAD feature tree',
+  'FEA mesh & load vectors',
+  '3D STEP file for additive build',
+  'Validated prototype test data',
+];
+const STAGE_OUTPUTS = [
+  'Project charter & target specs',
+  'Feasibility report & budget',
+  '3D CAD solid & 2D drawings',
+  'FEA stress heatmap (FoS >= 2.5)',
+  'Physical bench test sample',
+  'Mass production commercial unit',
+];
+
+function SubHead({ children }: { children: ReactNode }) {
+  return <h4 className="re-subhead">{children}</h4>;
+}
+
+/** icon + title + explanation card used throughout the stage details */
+function InfoCard({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) {
+  return (
+    <div className="re-card flex h-full gap-4 rounded-2xl border p-5">
+      <span className="npd-icon"><Icon className="h-6 w-6" strokeWidth={2.1} /></span>
+      <div className="min-w-0 space-y-1.5">
+        <div className="npd-h4">{title}</div>
+        <p className="npd-support">{children}</p>
+      </div>
+    </div>
+  );
+}
+
 export default function NpdView() {
   const [activeNpdStage, setActiveNpdStage] = useState(2);
   const [selectedBenefit, setSelectedBenefit] = useState(0);
@@ -76,460 +138,514 @@ export default function NpdView() {
     { num: '06', title: 'PRODUCTION LAUNCH', action: 'Tooling & Mass Production', desc: 'Cut production molds, calibrate CNC turning lines, and launch commercial sales.' },
   ];
 
-  const npdBenefits = [
+  const npdBenefits: { title: string; icon: LucideIcon; tag: string; desc: string; detail: string }[] = [
     {
       title: 'Business Growth',
-      icon: '📈',
+      icon: TrendingUp,
       tag: 'BENEFIT 01',
-      tagColor: 'text-emerald-400',
-      tagBg: 'bg-emerald-400/10 border-emerald-400/30',
       desc: 'Expands product catalog and opens brand-new industrial revenue streams.',
       detail: 'Bringing a new product to market opens entirely new customer segments and distribution channels. The Electric Load Vehicle, for example, taps into the rapidly growing electric logistics sector — diversifying revenue beyond existing product lines.',
     },
     {
       title: 'Innovation',
-      icon: '💡',
+      icon: Lightbulb,
       tag: 'BENEFIT 02',
-      tagColor: 'text-yellow-400',
-      tagBg: 'bg-yellow-400/10 border-yellow-400/30',
       desc: 'Pushes engineering capabilities with state-of-the-art materials and geometry.',
       detail: 'NPD forces engineers to explore new materials, manufacturing methods, and design topologies. The structured 6-stage process (Idea → Production) ensures that each innovation is rigorously validated before commercialization.',
     },
     {
       title: 'Customer Satisfaction',
-      icon: '🤝',
+      icon: Handshake,
       tag: 'BENEFIT 03',
-      tagColor: 'text-sky-400',
-      tagBg: 'bg-sky-400/10 border-sky-400/30',
       desc: 'Solves client pain points with higher efficiency and tailored features.',
       detail: 'Products developed through NPD are grounded in real user needs identified at the Idea Generation stage. Iterative prototyping and testing ensures the final product genuinely solves the customer problem better than existing alternatives.',
     },
     {
       title: 'Market Expansion',
-      icon: '🌐',
+      icon: Globe,
       tag: 'BENEFIT 04',
-      tagColor: 'text-violet-400',
-      tagBg: 'bg-violet-400/10 border-violet-400/30',
       desc: 'Enables entry into fast-growing high-precision industrial sectors.',
       detail: 'A validated new product with a complete engineering documentation package (CAD, drawings, BOM, test reports) can be launched into new geographic markets or industrial verticals — significantly expanding the company\'s addressable market.',
     },
   ];
 
+  const stage = npdTimeline[activeNpdStage];
+  const StageIcon = STAGE_ICONS[activeNpdStage];
+  const benefit = npdBenefits[selectedBenefit];
+  const BenefitIcon = benefit.icon;
+
   return (
-    <div className="space-y-10">
+    <div className="re-view npd-view space-y-16 sm:space-y-20">
       {/* Header Banner */}
-      <ProjectHeroBanner
-        num="04"
-        chapter="TEXTBOOK CHAPTER 05 • PROJECT 04"
-        title="NEW PRODUCT DEVELOPMENT (NPD)"
-        tagline="From Idea to Commercial Product"
-      >
-        <strong className="text-text-primary font-bold">Textbook Definition:</strong> New Product Development is the process of transforming an idea into a commercial product.
-      </ProjectHeroBanner>
+      <Reveal>
+        <ProjectHeroBanner
+          num="04"
+          chapter="TEXTBOOK CHAPTER 05 • PROJECT 04"
+          title="NEW PRODUCT DEVELOPMENT (NPD)"
+          tagline="From Idea to Commercial Product"
+          size="lg"
+        >
+          <strong className="text-text-primary font-bold">Textbook Definition:</strong> New Product Development is the process of transforming an <span className="rf-hl">idea</span> into a <span className="rf-hl">commercial product</span>.
+        </ProjectHeroBanner>
+      </Reveal>
+
+      {/* Visual: the book's product travelling from idea to commercial product */}
+      <Reveal>
+        <IdeaToProductStrip />
+      </Reveal>
 
       {/* NPD STAGES TIMELINE */}
-      <section className="space-y-6">
-        <div>
-          <span className="text-xs font-mono text-accent uppercase font-bold tracking-widest">
-            6-STAGE PRODUCT DEVELOPMENT TIMELINE
-          </span>
-          <h2 className="text-xl sm:text-2xl font-bold text-text-primary">
-            NPD Stages & Timeline
-          </h2>
-        </div>
+      <section className="space-y-7">
+        <SectionHeader
+          eyebrow="6-STAGE PRODUCT DEVELOPMENT TIMELINE"
+          title="NPD Stages & Timeline"
+          subtitle="Select a stage to open its engineering activities."
+          icon={Workflow}
+        />
 
-        <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
-          {npdTimeline.map((st, idx) => {
-            const isActive = activeNpdStage === idx;
-            return (
-              <button
-                key={st.num}
-                onClick={() => setActiveNpdStage(idx)}
-                className={`p-3.5 rounded-xl border text-left transition-all ${
-                  isActive
-                    ? 'bg-surface-elevated border-accent shadow-lg ring-2 ring-accent'
-                    : 'bg-surface border-border hover:border-accent/40'
-                }`}
-              >
-                <span className="text-xs font-mono font-bold text-accent block">{st.num}</span>
-                <span className="text-xs font-bold text-text-primary block mt-1 leading-snug">
-                  {st.title}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        {/* stepper with connecting line (wraps to 3 columns on small screens, so nothing scrolls sideways) */}
+        <Reveal>
+          <ol className="relative grid grid-cols-3 gap-x-2 gap-y-6 md:grid-cols-6">
+            <span aria-hidden className="absolute left-[8.33%] right-[8.33%] top-[28px] hidden h-[3px] rounded-full bg-slate-200 md:block" />
+            <span
+              aria-hidden
+              className="absolute left-[8.33%] top-[28px] hidden h-[3px] rounded-full bg-[var(--color-accent)] transition-all duration-500 md:block"
+              style={{ width: `${(activeNpdStage / (npdTimeline.length - 1)) * 83.33}%` }}
+            />
+            {npdTimeline.map((st, idx) => {
+              const isActive = activeNpdStage === idx;
+              const done = idx < activeNpdStage;
+              const Icon = STAGE_ICONS[idx];
+              return (
+                <li key={st.num}>
+                  <button
+                    onClick={() => setActiveNpdStage(idx)}
+                    aria-current={isActive ? 'step' : undefined}
+                    className="group flex w-full flex-col items-center gap-2.5 px-1 text-center"
+                  >
+                    <span
+                      className={`relative z-[1] flex h-14 w-14 items-center justify-center rounded-2xl transition-all duration-300 ${
+                        isActive
+                          ? 'scale-110 bg-[var(--color-accent)] text-white shadow-[0_0_0_6px_color-mix(in_srgb,var(--color-accent)_18%,transparent),0_12px_24px_-10px_var(--color-accent)]'
+                          : done
+                            ? 'bg-[color-mix(in_srgb,var(--color-accent)_16%,white)] text-[var(--color-accent)] ring-1 ring-[color-mix(in_srgb,var(--color-accent)_35%,transparent)]'
+                            : 'bg-white text-slate-500 ring-1 ring-slate-200 group-hover:-translate-y-0.5 group-hover:ring-slate-300'
+                      }`}
+                    >
+                      <Icon className="h-6 w-6" strokeWidth={2.1} />
+                    </span>
+                    <span className={`font-mono text-[13px] font-black ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>{st.num}</span>
+                    <span className={`text-[clamp(0.9rem,1vw,1rem)] font-extrabold leading-snug ${isActive ? 'text-[#0b2545]' : 'text-slate-600'}`}>{st.title}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </Reveal>
 
         {/* Stage Detail Panel */}
-        <div className="bg-surface p-6 rounded-xl border border-border shadow-xl space-y-4">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-border/50 pb-3 gap-2">
-            <div>
-              <span className="text-xs font-mono text-accent font-bold">STAGE {npdTimeline[activeNpdStage].num} DETAILS</span>
-              <h3 className="text-lg font-bold text-text-primary">{npdTimeline[activeNpdStage].title}</h3>
-            </div>
-            <p className="text-xs text-text-secondary max-w-md font-mono">{npdTimeline[activeNpdStage].action} — {npdTimeline[activeNpdStage].desc}</p>
-          </div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeNpdStage}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.28 }}
+            className="re-detail relative space-y-7 overflow-hidden rounded-3xl p-5 sm:p-8"
+          >
+            <span className="re-detail-num">{stage.num}</span>
 
-          {/* Stage 01 – Idea Generation */}
-          {activeNpdStage === 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {[
-                { label: 'Market Research', icon: '📊', detail: 'Identify gaps in the load transport market — demand for 750 kg electric cargo vehicles in last-mile logistics.' },
-                { label: 'Brainstorming', icon: '💡', detail: 'Cross-functional team session generating product concepts for the Electric Load Vehicle chassis and powertrain.' },
-                { label: 'Product Concept', icon: '🎯', detail: 'Define target specifications: 750 kg payload, electric drive, foldable hood, lightweight chassis structure.' },
-              ].map((item) => (
-                <div key={item.label} className="p-4 bg-surface-elevated rounded-xl border border-border space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xl">{item.icon}</span>
-                    <span className="text-xs font-bold text-text-primary">{item.label}</span>
-                  </div>
-                  <p className="text-[11px] text-text-secondary leading-relaxed">{item.detail}</p>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Stage 02 – Feasibility Study */}
-          {activeNpdStage === 1 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {[
-                { aspect: 'Technical Feasibility', status: 'GO', detail: 'Aluminum space frame chassis achievable with available CNC and welding processes. Motor/battery specs confirmed from supplier.' },
-                { aspect: 'Commercial Feasibility', status: 'GO', detail: 'Target selling price ₹4.8 L achievable at 200+ units/yr. Break-even at 120 units.' },
-                { aspect: 'Manufacturing Feasibility', status: 'GO', detail: 'Hood sheet metal pressing, chassis tube welding jig, and final assembly line all available in-house.' },
-                { aspect: 'Regulatory Feasibility', status: 'REVIEW', detail: 'AIS-138 electric vehicle homologation required. Timeline: 6 months from prototype sign-off.' },
-              ].map((item) => (
-                <div key={item.aspect} className="p-3 bg-surface-elevated rounded-xl border border-border font-mono text-xs flex justify-between items-start gap-2">
-                  <div>
-                    <div className="font-bold text-text-primary">{item.aspect}</div>
-                    <div className="text-text-secondary mt-0.5">{item.detail}</div>
-                  </div>
-                  <span className={`shrink-0 px-2 py-0.5 rounded text-[10px] font-bold border ${
-                    item.status === 'GO' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' :
-                    'bg-amber-500/10 text-amber-400 border-amber-500/30'
-                  }`}>{item.status}</span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Stage 03 – Design Phase */}
-          {activeNpdStage === 2 && (
-            <div className="p-4 bg-surface-elevated rounded-xl border border-border space-y-3">
-              <h4 className="text-xs font-bold text-accent uppercase tracking-wider">CAD Design Activities — Electric Load Vehicle</h4>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs">
-                {[
-                  { task: 'Hood Design', icon: '🛡️', detail: 'Sheet metal hood panels with press-formed radii and hinged access' },
-                  { task: 'Chassis Design', icon: '🔧', detail: '75×50×4 RHS steel space frame, MIG welded, jig-built' },
-                  { task: 'Motor Mount', icon: '⚡', detail: 'BLDC hub motor mounting bracket with vibration damping pads' },
-                  { task: 'Body Assembly', icon: '📝', detail: 'Full 3D assembly with BOM, mates, and exploded view drawing' },
-                ].map((d) => (
-                  <div key={d.task} className="p-3 bg-background rounded-lg border border-border">
-                    <span className="text-xl block mb-1">{d.icon}</span>
-                    <div className="font-bold text-text-primary text-[11px]">{d.task}</div>
-                    <div className="text-text-secondary text-[10px] mt-0.5">{d.detail}</div>
-                  </div>
-                ))}
+            <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start">
+              <span className="re-head-icon flex !h-16 !w-16"><StageIcon className="h-8 w-8" /></span>
+              <div className="min-w-0 space-y-2">
+                <div className="text-[13px] font-bold uppercase tracking-[0.16em] text-[var(--color-accent)]">STAGE {stage.num} DETAILS</div>
+                <h3 className="npd-h3">{stage.title}</h3>
+                <span className="re-chip">{stage.action}</span>
+                <p className="npd-body max-w-3xl pt-1"><Hl>{stage.desc}</Hl></p>
               </div>
             </div>
-          )}
 
-          {/* Stage 04 – Analysis Phase */}
-          {activeNpdStage === 3 && (
-            <div className="p-4 bg-surface-elevated rounded-xl border border-border space-y-3">
-              <h4 className="text-xs font-bold text-accent uppercase tracking-wider">Structural Analysis Results</h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {[
-                  { test: 'Chassis Static Load (750 kg)', result: 'Max stress 187 MPa', target: 'FoS ≥ 2.5 (Yield 345 MPa)', pass: true },
-                  { test: 'Hood Panel Torsion', result: 'Deflection 1.2 mm', target: '≤2 mm max', pass: true },
-                  { test: 'Weld Joint FEA', result: 'Stress concentration 210 MPa', target: '≤250 MPa', pass: true },
-                  { test: 'Modal Analysis (1st mode)', result: '28.4 Hz', target: '≥20 Hz (above road excitation)', pass: true },
-                ].map((row) => (
-                  <div key={row.test} className="p-3 bg-background rounded-lg border border-accent/20 font-mono text-xs flex justify-between items-start gap-2">
-                    <div>
-                      <div className="font-bold text-text-primary">{row.test}</div>
-                      <div className="text-text-secondary">Result: {row.result} | Target: {row.target}</div>
-                    </div>
-                    <span className={row.pass ? 'text-emerald-400 font-bold shrink-0' : 'text-red-400 font-bold shrink-0'}>
-                      {row.pass ? '✅ PASS' : '❌ FAIL'}
-                    </span>
-                  </div>
-                ))}
+            <div className="relative grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start">
+              <div className="lg:sticky lg:top-28">
+                <NpdStageIllustration stage={activeNpdStage} />
               </div>
-            </div>
-          )}
 
-          {/* Stage 05 – Prototype Development */}
-          {activeNpdStage === 4 && (
-            <div className="p-4 bg-surface-elevated rounded-xl border border-border space-y-3">
-              <h4 className="text-xs font-bold text-accent uppercase tracking-wider">Prototype Build — Electric Load Vehicle (Unit 01)</h4>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {[
-                  { phase: 'Chassis Fabrication', icon: '🔧', detail: 'Tube cutting, jig alignment, MIG welding, grinding, and powder coat priming' },
-                  { phase: 'Hood Forming', icon: '🛡️', detail: 'Sheet metal press forming, hemming, and spot welding of hood skin panels' },
-                  { phase: 'Assembly & Wiring', icon: '⚡', detail: 'Motor, battery pack, controller, and instrument panel wiring loom installation' },
-                ].map((item) => (
-                  <div key={item.phase} className="p-3 bg-background rounded-lg border border-border font-mono text-xs">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-lg">{item.icon}</span>
-                      <span className="font-bold text-accent">{item.phase}</span>
-                    </div>
-                    <div className="text-text-secondary">{item.detail}</div>
+              <div className="space-y-4">
+                {/* Stage 01 – Idea Generation */}
+                {activeNpdStage === 0 && (
+                  <div className="grid grid-cols-1 gap-4">
+                    {[
+                      { label: 'Market Research', icon: ChartColumn, detail: 'Identify gaps in the load transport market — demand for 750 kg electric cargo vehicles in last-mile logistics.' },
+                      { label: 'Brainstorming', icon: Lightbulb, detail: 'Cross-functional team session generating product concepts for the Electric Load Vehicle chassis and powertrain.' },
+                      { label: 'Product Concept', icon: Target, detail: 'Define target specifications: 750 kg payload, electric drive, foldable hood, lightweight chassis structure.' },
+                    ].map((item) => (
+                      <InfoCard key={item.label} icon={item.icon} title={item.label}><Hl>{item.detail}</Hl></InfoCard>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </div>
-          )}
+                )}
 
-          {/* Stage 06 – Production Launch */}
-          {activeNpdStage === 5 && (
-            <div className="p-4 bg-surface-elevated rounded-xl border border-border space-y-3">
-              <h4 className="text-xs font-bold text-accent uppercase tracking-wider">Production Launch — Manufacturing Support</h4>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {[
-                  { dept: 'Production Planning', icon: '📋', items: ['Line balancing study', 'Cycle time 4.5 hr/unit', 'Batch size: 20 units/month'] },
-                  { dept: 'Quality System', icon: '🔬', items: ['PPAP documentation', 'Control plan per IATF 16949', 'Final inspection checklist'] },
-                  { dept: 'Manufacturing Support', icon: '🔧', items: ['Jig & fixture drawings', 'CNC program release', 'Operator work instructions'] },
-                ].map((pkg) => (
-                  <div key={pkg.dept} className="p-3 bg-background rounded-lg border border-border">
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="text-lg">{pkg.icon}</span>
-                      <span className="text-xs font-bold text-text-primary">{pkg.dept}</span>
-                    </div>
-                    <ul className="space-y-1">
-                      {pkg.items.map((item) => (
-                        <li key={item} className="text-[11px] text-text-secondary font-mono flex items-center gap-1.5">
-                          <span className="w-1 h-1 rounded-full bg-accent shrink-0" />
-                          {item}
-                        </li>
+                {/* Stage 02 – Feasibility Study */}
+                {activeNpdStage === 1 && (
+                  <div className="grid grid-cols-1 gap-4">
+                    {[
+                      { aspect: 'Technical Feasibility', status: 'GO', detail: 'Aluminum space frame chassis achievable with available CNC and welding processes. Motor/battery specs confirmed from supplier.' },
+                      { aspect: 'Commercial Feasibility', status: 'GO', detail: 'Target selling price ₹4.8 L achievable at 200+ units/yr. Break-even at 120 units.' },
+                      { aspect: 'Manufacturing Feasibility', status: 'GO', detail: 'Hood sheet metal pressing, chassis tube welding jig, and final assembly line all available in-house.' },
+                      { aspect: 'Regulatory Feasibility', status: 'REVIEW', detail: 'AIS-138 electric vehicle homologation required. Timeline: 6 months from prototype sign-off.' },
+                    ].map((item) => (
+                      <div key={item.aspect} className="re-card flex items-start justify-between gap-4 rounded-2xl border p-5">
+                        <div className="min-w-0 space-y-1.5">
+                          <div className="npd-h4">{item.aspect}</div>
+                          <p className="npd-support"><Hl>{item.detail}</Hl></p>
+                        </div>
+                        <span className={`npd-badge ${item.status === 'GO' ? 'npd-badge-go' : 'npd-badge-review'}`}>{item.status}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Stage 03 – Design Phase */}
+                {activeNpdStage === 2 && (
+                  <>
+                    <SubHead>CAD Design Activities — Electric Load Vehicle</SubHead>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
+                      {[
+                        { task: 'Hood Design', icon: Shield, detail: 'Sheet metal hood panels with press-formed radii and hinged access' },
+                        { task: 'Chassis Design', icon: Wrench, detail: '75×50×4 RHS steel space frame, MIG welded, jig-built' },
+                        { task: 'Motor Mount', icon: Zap, detail: 'BLDC hub motor mounting bracket with vibration damping pads' },
+                        { task: 'Body Assembly', icon: Layers, detail: 'Full 3D assembly with BOM, mates, and exploded view drawing' },
+                      ].map((d) => (
+                        <InfoCard key={d.task} icon={d.icon} title={d.task}><Hl>{d.detail}</Hl></InfoCard>
                       ))}
-                    </ul>
-                  </div>
-                ))}
+                    </div>
+                  </>
+                )}
+
+                {/* Stage 04 – Analysis Phase */}
+                {activeNpdStage === 3 && (
+                  <>
+                    <SubHead>Structural Analysis Results</SubHead>
+                    <div className="grid grid-cols-1 gap-4">
+                      {[
+                        { test: 'Chassis Static Load (750 kg)', result: 'Max stress 187 MPa', target: 'FoS ≥ 2.5 (Yield 345 MPa)', pass: true },
+                        { test: 'Hood Panel Torsion', result: 'Deflection 1.2 mm', target: '≤2 mm max', pass: true },
+                        { test: 'Weld Joint FEA', result: 'Stress concentration 210 MPa', target: '≤250 MPa', pass: true },
+                        { test: 'Modal Analysis (1st mode)', result: '28.4 Hz', target: '≥20 Hz (above road excitation)', pass: true },
+                      ].map((row) => (
+                        <div key={row.test} className="re-card space-y-3 rounded-2xl border p-5">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="npd-h4"><Hl>{row.test}</Hl></div>
+                            <span className={`npd-badge ${row.pass ? 'npd-badge-go' : 'npd-badge-review'}`}>
+                              <CircleCheck className="h-4 w-4" /> {row.pass ? 'PASS' : 'FAIL'}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <div className="npd-metric">
+                              <div className="font-mono text-[12.5px] font-bold uppercase tracking-wider text-slate-500">Result</div>
+                              <div className="text-[clamp(1.05rem,1.3vw,1.2rem)] font-black text-[#0b2545]">{row.result}</div>
+                            </div>
+                            <div className="npd-metric">
+                              <div className="font-mono text-[12.5px] font-bold uppercase tracking-wider text-slate-500">Target</div>
+                              <div className="text-[clamp(1.05rem,1.3vw,1.2rem)] font-black text-[var(--color-accent)]"><Hl>{row.target}</Hl></div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {/* Stage 05 – Prototype Development */}
+                {activeNpdStage === 4 && (
+                  <>
+                    <SubHead>Prototype Build — Electric Load Vehicle (Unit 01)</SubHead>
+                    <div className="grid grid-cols-1 gap-4">
+                      {[
+                        { phase: 'Chassis Fabrication', icon: Wrench, detail: 'Tube cutting, jig alignment, MIG welding, grinding, and powder coat priming' },
+                        { phase: 'Hood Forming', icon: Shield, detail: 'Sheet metal press forming, hemming, and spot welding of hood skin panels' },
+                        { phase: 'Assembly & Wiring', icon: Zap, detail: 'Motor, battery pack, controller, and instrument panel wiring loom installation' },
+                      ].map((item) => (
+                        <InfoCard key={item.phase} icon={item.icon} title={item.phase}><Hl>{item.detail}</Hl></InfoCard>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {/* Stage 06 – Production Launch */}
+                {activeNpdStage === 5 && (
+                  <>
+                    <SubHead>Production Launch — Manufacturing Support</SubHead>
+                    <div className="grid grid-cols-1 gap-4">
+                      {[
+                        { dept: 'Production Planning', icon: ClipboardList, items: ['Line balancing study', 'Cycle time 4.5 hr/unit', 'Batch size: 20 units/month'] },
+                        { dept: 'Quality System', icon: Microscope, items: ['PPAP documentation', 'Control plan per IATF 16949', 'Final inspection checklist'] },
+                        { dept: 'Manufacturing Support', icon: Wrench, items: ['Jig & fixture drawings', 'CNC program release', 'Operator work instructions'] },
+                      ].map((pkg) => (
+                        <div key={pkg.dept} className="re-card flex gap-4 rounded-2xl border p-5">
+                          <span className="npd-icon"><pkg.icon className="h-6 w-6" strokeWidth={2.1} /></span>
+                          <div className="min-w-0 space-y-2">
+                            <div className="npd-h4">{pkg.dept}</div>
+                            <ul className="space-y-1.5">
+                              {pkg.items.map((item) => (
+                                <li key={item} className="npd-support flex items-start gap-2.5">
+                                  <span className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-accent)]" />
+                                  <span><Hl>{item}</Hl></span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+                      <Rocket className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                      <p className="npd-support font-semibold text-emerald-900">Production launch complete. <Hl>Electric Load Vehicle enters commercial market. NPD cycle closed.</Hl></p>
+                    </div>
+                  </>
+                )}
               </div>
-              <p className="text-[11px] text-text-secondary font-mono">Production launch complete. Electric Load Vehicle enters commercial market. NPD cycle closed.</p>
             </div>
-          )}
-        </div>
+
+            {/* stage navigation */}
+            <div className="relative flex items-center justify-between gap-3 border-t border-slate-200/70 pt-5">
+              <button
+                onClick={() => setActiveNpdStage((s) => Math.max(0, s - 1))}
+                disabled={activeNpdStage === 0}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[15px] font-bold text-slate-700 transition hover:border-slate-300 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronLeft className="h-4 w-4" /> Previous
+              </button>
+              <span className="font-mono text-[13px] font-bold text-slate-400">{activeNpdStage + 1} / {npdTimeline.length}</span>
+              <button
+                onClick={() => setActiveNpdStage((s) => Math.min(npdTimeline.length - 1, s + 1))}
+                disabled={activeNpdStage === npdTimeline.length - 1}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-accent)] px-4 py-2.5 text-[15px] font-bold text-white shadow-md transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next stage <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </motion.div>
+        </AnimatePresence>
 
         {/* NPD Process Flow — Book Arrow Strip */}
-        <div className="bg-surface-elevated p-5 rounded-xl border border-border space-y-3">
-          <span className="text-xs font-mono text-accent font-bold uppercase tracking-widest">NPD PROCESS FLOW — BOOK CHAPTER 5</span>
-          <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
-            {[
-              'Idea Generation',
-              'Feasibility Study',
-              'Design Phase',
-              'Analysis Phase',
-              'Prototype Development',
-              'Production Launch',
-            ].map((step, idx, arr) => (
-              <span key={step} className="flex items-center gap-1.5">
-                <span className={`px-2.5 py-1 rounded-lg border font-bold text-[11px] ${
-                  idx === 0 ? 'bg-sky-500/10 text-sky-400 border-sky-500/30' :
-                  idx === arr.length - 1 ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' :
-                  'bg-accent/10 text-accent border-accent/30'
-                }`}>{step}</span>
-                {idx < arr.length - 1 && <span className="text-text-secondary">→</span>}
-              </span>
-            ))}
+        <Reveal>
+          <div className="npd-blueprint space-y-4 rounded-3xl p-5 sm:p-7">
+            <span className="re-eyebrow">NPD PROCESS FLOW — BOOK CHAPTER 5</span>
+            <ol className="flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+              {[
+                'Idea Generation',
+                'Feasibility Study',
+                'Design Phase',
+                'Analysis Phase',
+                'Prototype Development',
+                'Production Launch',
+              ].map((step, idx, arr) => {
+                const Icon = STAGE_ICONS[idx];
+                return (
+                  <li key={step} className="flex flex-col items-start gap-2 sm:flex-row sm:items-center">
+                    <button
+                      onClick={() => setActiveNpdStage(idx)}
+                      className={`npd-flow-chip transition hover:-translate-y-0.5 ${idx === activeNpdStage ? '!border-[var(--color-accent)] ring-2 ring-[color-mix(in_srgb,var(--color-accent)_25%,transparent)]' : ''}`}
+                    >
+                      <Icon className="h-4 w-4 text-[var(--color-accent)]" />
+                      {step}
+                    </button>
+                    {idx < arr.length - 1 && (
+                      <ArrowRight aria-hidden className="ml-4 h-4 w-4 rotate-90 text-[var(--color-accent)] sm:ml-0 sm:rotate-0" />
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* BOOK EXAMPLE: ELECTRIC LOAD VEHICLE */}
-      <section className="bg-surface-elevated p-5 rounded-2xl border border-accent/30 shadow-lg space-y-4">
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-mono text-accent font-bold uppercase tracking-widest">BOOK — CHAPTER 5 EXAMPLE PROJECT</span>
-          <span className="h-px flex-1 bg-accent/20" />
-          <span className="text-xs font-mono text-text-secondary">NPD Example</span>
-        </div>
-        <div className="flex flex-col sm:flex-row items-start gap-4">
-          <div className="flex-1 space-y-2">
-            <h2 className="text-2xl font-extrabold text-text-primary">ELECTRIC LOAD VEHICLE</h2>
-            <div className="flex items-center gap-3 flex-wrap">
-              <span className="px-3 py-1 rounded-full bg-accent/10 border border-accent/30 text-accent text-xs font-mono font-bold">Capacity: 750 Kg</span>
-              <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono font-bold">Electric Drive</span>
-              <span className="px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-400 text-xs font-mono font-bold">New Product Development</span>
-            </div>
-            <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
-              The textbook presents the Electric Load Vehicle as the NPD example project. The vehicle has a 750 kg payload capacity and is developed through the full 6-stage NPD process — from idea generation through to production launch, with the following engineering activities:
-            </p>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          {[
-            { activity: 'Hood Design', icon: '🛡️', desc: 'Sheet metal hood panel design with press-formed geometry, hinges, and sealing flanges.', color: 'text-sky-400', bg: 'bg-sky-400/10 border-sky-400/30' },
-            { activity: 'Chassis Design', icon: '🔧', desc: 'Structural steel space frame chassis engineered to carry 750 kg payload over varied terrain.', color: 'text-amber-400', bg: 'bg-amber-400/10 border-amber-400/30' },
-            { activity: 'Structural Analysis', icon: '🔬', desc: 'FEA stress analysis of chassis welds and hood panels to validate design safety factor.', color: 'text-violet-400', bg: 'bg-violet-400/10 border-violet-400/30' },
-            { activity: 'Manufacturing Support', icon: '🏭', desc: 'Production jigs, CNC programs, work instructions, and quality control documents for the launch.', color: 'text-emerald-400', bg: 'bg-emerald-400/10 border-emerald-400/30' },
-          ].map((item) => (
-            <div key={item.activity} className={`p-4 rounded-xl border ${item.bg} space-y-2`}>
-              <div className={`flex items-center gap-2 font-bold text-sm ${item.color}`}>
-                <span>{item.icon}</span>{item.activity}
+      <section className="space-y-7">
+        <SectionHeader eyebrow="BOOK — CHAPTER 5 EXAMPLE PROJECT" title="ELECTRIC LOAD VEHICLE" subtitle="NPD Example" icon={BookOpen} />
+
+        <Reveal>
+          <div className="re-detail space-y-7 rounded-3xl p-5 sm:p-8">
+            <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center">
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="re-chip">Capacity: 750 Kg</span>
+                  <span className="npd-badge npd-badge-go">Electric Drive</span>
+                  <span className="re-chip">New Product Development</span>
+                </div>
+                <p className="npd-body">
+                  The textbook presents the <b className="npd-term">Electric Load Vehicle</b> as the NPD example project. The vehicle has a <b className="npd-term">750 kg payload capacity</b> and is developed through the full <b className="npd-term">6-stage NPD process</b> — from idea generation through to production launch, with the following engineering activities:
+                </p>
               </div>
-              <p className="text-xs text-text-secondary leading-relaxed">{item.desc}</p>
+              <LoadVehicleGaDrawing />
             </div>
-          ))}
-        </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {[
+                { activity: 'Hood Design', icon: Shield, desc: 'Sheet metal hood panel design with press-formed geometry, hinges, and sealing flanges.' },
+                { activity: 'Chassis Design', icon: Wrench, desc: 'Structural steel space frame chassis engineered to carry 750 kg payload over varied terrain.' },
+                { activity: 'Structural Analysis', icon: Microscope, desc: 'FEA stress analysis of chassis welds and hood panels to validate design safety factor.' },
+                { activity: 'Manufacturing Support', icon: Factory, desc: 'Production jigs, CNC programs, work instructions, and quality control documents for the launch.' },
+              ].map((item, idx) => (
+                <Reveal key={item.activity} delay={idx * 0.06}>
+                  <div className="re-card relative h-full space-y-3 overflow-hidden rounded-2xl border p-5">
+                    <span className="re-card-watermark">{String(idx + 1).padStart(2, '0')}</span>
+                    <span className="npd-icon relative"><item.icon className="h-6 w-6" strokeWidth={2.1} /></span>
+                    <div className="npd-h4 relative">{item.activity}</div>
+                    <p className="npd-support relative"><Hl>{item.desc}</Hl></p>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </Reveal>
       </section>
 
       {/* NPD VISUALIZATION WORKSPACE */}
-      <section className="bg-surface p-6 sm:p-8 rounded-2xl border border-border shadow-2xl space-y-6">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-border/50 pb-4">
-          <div>
-            <span className="text-xs font-mono text-accent font-bold uppercase tracking-widest">
-              MECHANICAL PRODUCT TRANSFORMATION
-            </span>
-            <h2 className="text-2xl font-extrabold text-text-primary">
-              IDEA → CONCEPT → CAD → ANALYSIS → PROTOTYPE → PRODUCTION
-            </h2>
-            <p className="text-xs text-text-secondary mt-1">
-              Watch the mechanical product transition seamlessly through engineering phases.
-            </p>
-          </div>
+      <section className="space-y-7">
+        <SectionHeader
+          eyebrow="MECHANICAL PRODUCT TRANSFORMATION"
+          title="IDEA → CONCEPT → CAD → ANALYSIS → PROTOTYPE → PRODUCTION"
+          subtitle="Watch the mechanical product transition seamlessly through engineering phases."
+          icon={Box}
+        />
 
-          {/* View Mode Toggle: Transformation Video (Default) vs Interactive 3D */}
-          <div className="flex items-center p-1 rounded-xl bg-surface-elevated border border-border">
-            <button
-              onClick={() => setDisplayMode('video')}
-              className={`text-xs font-mono font-bold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 ${
-                displayMode === 'video'
-                  ? 'bg-accent text-background shadow-sm'
-                  : 'text-text-secondary hover:text-text-primary'
-              }`}
-            >
-              <span>🎬</span>
-              <span>Transformation Video</span>
-            </button>
-            <button
-              onClick={() => setDisplayMode('3d')}
-              className={`text-xs font-mono font-bold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 ${
-                displayMode === '3d'
-                  ? 'bg-accent text-background shadow-sm'
-                  : 'text-text-secondary hover:text-text-primary'
-              }`}
-            >
-              <span>🧊</span>
-              <span>Interactive 3D Stages</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div className="lg:col-span-8 h-[450px] rounded-xl overflow-hidden border border-border shadow-2xl">
-            {displayMode === 'video' ? (
-              <NpdTransformationVideoPlayer
-                className="w-full h-full"
-                onSwitchTo3d={() => setDisplayMode('3d')}
-                show3dToggle={true}
-              />
-            ) : (
-              <MechanicalViewer>
-                <NpdTransformation3D npdStage={activeNpdStage} />
-              </MechanicalViewer>
-            )}
-          </div>
-
-          <div className="lg:col-span-4 bg-surface-elevated p-5 rounded-xl border border-border space-y-4">
-            <div className="flex items-center justify-between border-b border-border/50 pb-2">
-              <h3 className="text-sm font-bold text-text-primary uppercase tracking-wider">
-                Stage Engineering Inputs / Outputs
-              </h3>
-              {displayMode === 'video' && (
-                <button
-                  onClick={() => setDisplayMode('3d')}
-                  className="text-[11px] font-mono text-accent hover:underline flex items-center gap-1"
-                >
-                  <span>View 3D Stage →</span>
-                </button>
-              )}
+        <Reveal>
+          <div className="re-detail space-y-6 rounded-3xl p-4 sm:p-7">
+            {/* View Mode Toggle: Transformation Video (Default) vs Interactive 3D */}
+            <div className="flex flex-wrap items-center gap-2">
+              <ToggleBtn active={displayMode === 'video'} onClick={() => setDisplayMode('video')}>
+                <span className="inline-flex items-center gap-1.5"><Clapperboard className="h-4 w-4" /> Transformation Video</span>
+              </ToggleBtn>
+              <ToggleBtn active={displayMode === '3d'} onClick={() => setDisplayMode('3d')}>
+                <span className="inline-flex items-center gap-1.5"><Box className="h-4 w-4" /> Interactive 3D Stages</span>
+              </ToggleBtn>
             </div>
 
-            <div className="space-y-3 font-mono text-xs">
-              <div>
-                <div className="text-accent font-bold">Stage Input:</div>
-                <div className="text-text-secondary mt-0.5">
-                  {activeNpdStage === 0 && 'Market feedback & pain points'}
-                  {activeNpdStage === 1 && 'Conceptual hand sketches'}
-                  {activeNpdStage === 2 && 'Parametric CAD feature tree'}
-                  {activeNpdStage === 3 && 'FEA mesh & load vectors'}
-                  {activeNpdStage === 4 && '3D STEP file for additive build'}
-                  {activeNpdStage === 5 && 'Validated prototype test data'}
-                </div>
+            <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
+              <div className="h-[clamp(260px,52vw,470px)] overflow-hidden rounded-2xl border border-slate-200 shadow-xl lg:col-span-8">
+                {displayMode === 'video' ? (
+                  <NpdTransformationVideoPlayer
+                    className="w-full h-full"
+                    onSwitchTo3d={() => setDisplayMode('3d')}
+                    show3dToggle={true}
+                  />
+                ) : (
+                  <MechanicalViewer>
+                    <NpdTransformation3D npdStage={activeNpdStage} />
+                  </MechanicalViewer>
+                )}
               </div>
 
-              <div>
-                <div className="text-accent font-bold">Stage Output:</div>
-                <div className="text-text-primary mt-0.5 font-semibold">
-                  {activeNpdStage === 0 && 'Project charter & target specs'}
-                  {activeNpdStage === 1 && 'Feasibility report & budget'}
-                  {activeNpdStage === 2 && '3D CAD solid & 2D drawings'}
-                  {activeNpdStage === 3 && 'FEA stress heatmap (FoS >= 2.5)'}
-                  {activeNpdStage === 4 && 'Physical bench test sample'}
-                  {activeNpdStage === 5 && 'Mass production commercial unit'}
+              <div className="npd-blueprint flex flex-col gap-5 rounded-2xl p-5 lg:col-span-4">
+                <div className="flex items-start justify-between gap-3 border-b border-slate-200/80 pb-3">
+                  <h3 className="npd-h4">Stage Engineering Inputs / Outputs</h3>
+                  {displayMode === 'video' && (
+                    <button
+                      onClick={() => setDisplayMode('3d')}
+                      className="shrink-0 font-mono text-[13px] font-bold text-[var(--color-accent)] hover:underline"
+                    >
+                      View 3D Stage →
+                    </button>
+                  )}
+                </div>
+
+                {/* stage picker (shares the timeline's active stage) */}
+                <div className="grid grid-cols-6 gap-1.5" role="group" aria-label="Select NPD stage">
+                  {npdTimeline.map((st, idx) => (
+                    <button
+                      key={st.num}
+                      onClick={() => setActiveNpdStage(idx)}
+                      title={st.title}
+                      className={`rounded-lg py-2 font-mono text-[13px] font-black transition ${
+                        idx === activeNpdStage ? 'bg-[var(--color-accent)] text-white shadow-md' : 'border border-slate-200 bg-white text-slate-500 hover:border-slate-300'
+                      }`}
+                    >
+                      {st.num}
+                    </button>
+                  ))}
+                </div>
+                <div className="text-[clamp(1rem,1.15vw,1.1rem)] font-extrabold text-[#0b2545]">{stage.title}</div>
+
+                <div className="space-y-3">
+                  <div className="re-stage flex gap-3 rounded-xl p-4">
+                    <LogIn className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-accent)]" />
+                    <div>
+                      <div className="font-mono text-[12.5px] font-bold uppercase tracking-wider text-[var(--color-accent)]">Stage Input:</div>
+                      <div className="npd-support mt-0.5"><Hl>{STAGE_INPUTS[activeNpdStage]}</Hl></div>
+                    </div>
+                  </div>
+                  <div className="re-stage flex gap-3 rounded-xl p-4">
+                    <LogOut className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                    <div>
+                      <div className="font-mono text-[12.5px] font-bold uppercase tracking-wider text-emerald-700">Stage Output:</div>
+                      <div className="mt-0.5 text-[clamp(1rem,1.15vw,1.125rem)] font-bold leading-relaxed text-[#0b2545]"><Hl>{STAGE_OUTPUTS[activeNpdStage]}</Hl></div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* NPD BENEFITS */}
-      <section className="space-y-4">
-        <div>
-          <span className="text-xs font-mono text-accent uppercase font-bold tracking-widest">
-            TEXTBOOK LISTED BENEFITS
-          </span>
-          <h2 className="text-xl sm:text-2xl font-bold text-text-primary">
-            NPD Benefits
-          </h2>
-          <p className="text-xs text-text-secondary">Select a benefit to expand its engineering context.</p>
-        </div>
+      <section className="space-y-7">
+        <SectionHeader
+          eyebrow="TEXTBOOK LISTED BENEFITS"
+          title="NPD Benefits"
+          subtitle="Select a benefit to expand its engineering context."
+          icon={TrendingUp}
+        />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {npdBenefits.map((b, idx) => {
             const isActive = selectedBenefit === idx;
+            const Icon = b.icon;
             return (
-              <div
-                key={b.title}
-                onClick={() => setSelectedBenefit(idx)}
-                className={`p-5 rounded-xl border cursor-pointer transition-all space-y-2 ${
-                  isActive
-                    ? 'bg-surface-elevated border-accent shadow-xl ring-1 ring-accent'
-                    : 'bg-surface border-border hover:border-accent/40'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-3xl">{b.icon}</span>
-                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded border font-bold ${b.tagColor} ${b.tagBg}`}>
-                    {b.tag}
+              <Reveal key={b.title} delay={idx * 0.06}>
+                <button
+                  onClick={() => setSelectedBenefit(idx)}
+                  className={`re-card relative flex h-full w-full flex-col gap-3 overflow-hidden rounded-3xl border p-6 text-left ${isActive ? 're-card-active' : ''}`}
+                >
+                  <span className="re-card-watermark">{String(idx + 1).padStart(2, '0')}</span>
+                  <div className="relative flex items-center justify-between gap-2">
+                    <span className="re-head-icon flex !h-12 !w-12"><Icon className="h-6 w-6" /></span>
+                    <span className="re-chip">{b.tag}</span>
+                  </div>
+                  <h4 className="npd-h4 relative">{b.title}</h4>
+                  <p className="npd-support relative flex-1">{b.desc}</p>
+                  <span className={`relative text-[14px] font-bold ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>
+                    {isActive ? '▼ EXPANDED' : 'Click to expand →'}
                   </span>
-                </div>
-                <h4 className="text-sm font-bold text-text-primary">{b.title}</h4>
-                <p className="text-xs text-text-secondary leading-relaxed">{b.desc}</p>
-                <span className={`text-[10px] font-mono font-semibold block ${
-                  isActive ? 'text-accent' : 'text-text-secondary'
-                }`}>
-                  {isActive ? '▼ EXPANDED' : 'Click to expand →'}
-                </span>
-              </div>
+                </button>
+              </Reveal>
             );
           })}
         </div>
 
         {/* Expanded Benefit Detail */}
-        <div className="bg-surface-elevated p-5 rounded-xl border border-accent/40 shadow-lg flex gap-4 items-start">
-          <span className="text-4xl shrink-0">{npdBenefits[selectedBenefit].icon}</span>
-          <div className="space-y-1">
-            <div className="flex items-center gap-3 flex-wrap">
-              <h3 className="text-base font-extrabold text-text-primary">{npdBenefits[selectedBenefit].title}</h3>
-              <span className={`text-[10px] font-mono px-2 py-0.5 rounded border font-bold ${npdBenefits[selectedBenefit].tagColor} ${npdBenefits[selectedBenefit].tagBg}`}>
-                {npdBenefits[selectedBenefit].tag}
-              </span>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={selectedBenefit}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.28 }}
+            className="re-detail relative flex flex-col gap-5 overflow-hidden rounded-3xl p-6 sm:flex-row sm:items-start sm:p-8"
+          >
+            <span className="re-detail-num">{String(selectedBenefit + 1).padStart(2, '0')}</span>
+            <span className="re-head-icon relative flex !h-16 !w-16"><BenefitIcon className="h-8 w-8" /></span>
+            <div className="relative space-y-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <h3 className="npd-h3">{benefit.title}</h3>
+                <span className="re-chip">{benefit.tag}</span>
+              </div>
+              <p className="npd-body"><Hl>{benefit.detail}</Hl></p>
             </div>
-            <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">{npdBenefits[selectedBenefit].detail}</p>
-          </div>
-        </div>
+          </motion.div>
+        </AnimatePresence>
       </section>
     </div>
   );

@@ -2,61 +2,15 @@ import { Link } from 'react-router-dom';
 import Navbar from '../components/Navigation/Navbar';
 import Footer from '../components/Navigation/Footer';
 import {
-  FadeIn,
   StaggerContainer,
   StaggerItem,
-  AnimatedCard,
   MagneticButton,
   ScrollReveal,
 } from '../components/Motion/MotionPrimitives';
 import ScrollVideoHero from '../components/Home/ScrollVideoHero';
+import AboutLasakSection from '../components/Home/AboutLasakSection';
 
 export default function Home() {
-  const iaModules = [
-    {
-      title: 'Design Engineering & Workflow',
-      desc: '11-stage industrial product development pipeline, Design Engineer responsibilities, and interactive process simulator.',
-      link: '/workflow?tab=design-engineer',
-      badge: 'WORKFLOW',
-      badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
-    },
-    {
-      title: 'Industrial Projects & Case Studies',
-      desc: 'Real-world engineering case studies including gear reverse engineering, wheelchair frame FEA, and retrofitting.',
-      link: '/projects',
-      badge: 'PROJECTS',
-      badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    },
-    {
-      title: 'Engineering Topics & Drafting',
-      desc: 'Orthographic, Isometric, Sectional drawings, Title Block Studio, BOM trees, and Engineering Analysis.',
-      link: '/topics',
-      badge: 'TOPICS',
-      badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    },
-    {
-      title: 'Gear Engineering Lab',
-      desc: 'Interactive 3D involute gear generator, construction circles, spur/helical/bevel/worm types, and kinematics.',
-      link: '/gear-lab',
-      badge: '3D LAB',
-      badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
-    },
-    {
-      title: 'GD&T & Industrial Standards',
-      desc: 'ASME Y14.5 & ISO standards, Feature Control Frames, material modifiers (MMC/LMC), and ISO 286 fits calculator.',
-      link: '/standards',
-      badge: 'STANDARDS',
-      badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    },
-    {
-      title: 'Sheet Metal Fabrication',
-      desc: 'Bend Allowance, K-Factor calculations, sheet unfolding, and punch pattern design.',
-      link: '/sheet-metal',
-      badge: 'COMING SOON',
-      badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
-    },
-  ];
-
   const platformStats = [
     { value: '11', label: 'Pipeline Stages' },
     { value: '14', label: 'GD&T Controls' },
@@ -73,6 +27,9 @@ export default function Home() {
       {/* Hero — scroll-driven cinematic engineering animation */}
       <ScrollVideoHero />
 
+      {/* About LASAK EDU — institute introduction (replaces Core Information Architecture) */}
+      <AboutLasakSection />
+
       {/* Platform Highlights Strip */}
       <section className="py-10 bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -87,60 +44,6 @@ export default function Home() {
             ))}
           </StaggerContainer>
         </div>
-      </section>
-
-      {/* Information Architecture Grid */}
-      <section className="px-4 sm:px-6 lg:px-8 py-14 max-w-7xl mx-auto w-full space-y-8 flex-1">
-        <FadeIn className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold uppercase tracking-wider mb-3">
-              Engineering Modules
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 font-tech tracking-tight">
-              Core Information Architecture
-            </h2>
-            <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-              Navigational modules derived directly from the mechanical engineering curriculum and industrial CAD/CAE workflows.
-            </p>
-          </div>
-          <Link
-            to="/topics"
-            className="text-xs font-bold text-blue-600 hover:text-blue-700 hover:underline shrink-0"
-          >
-            Browse All Topics →
-          </Link>
-        </FadeIn>
-
-        <StaggerContainer staggerDelay={0.06} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {iaModules.map((item, idx) => (
-            <StaggerItem key={idx} className="h-full">
-              <AnimatedCard className="h-full p-6 rounded-2xl bg-white border border-slate-200 hover:border-blue-300 transition-colors duration-200 flex flex-col justify-between group shadow-sm hover:shadow-md">
-                <div>
-                  <div className="flex justify-between items-center mb-3">
-                    <span className={`text-[10px] font-bold px-2.5 py-1 rounded-md border ${item.badgeClass}`}>
-                      {item.badge}
-                    </span>
-                  </div>
-                  <h3 className="text-lg font-bold text-slate-900 mb-2 group-hover:text-blue-600 transition-colors font-tech">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm text-slate-600 leading-relaxed mb-6">
-                    {item.desc}
-                  </p>
-                </div>
-                <div className="pt-4 border-t border-slate-100">
-                  <Link
-                    to={item.link}
-                    className="text-xs font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1.5"
-                  >
-                    <span>Explore Module</span>
-                    <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>
-                  </Link>
-                </div>
-              </AnimatedCard>
-            </StaggerItem>
-          ))}
-        </StaggerContainer>
       </section>
 
       {/* Bottom CTA Section matching Lasak EDU */}

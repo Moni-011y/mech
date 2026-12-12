@@ -10,13 +10,17 @@ export default function ProjectHeroBanner({
   title,
   tagline,
   children,
+  size = 'default',
 }: {
   num: string;
   chapter: string;
   title: string;
   tagline?: string;
   children: ReactNode;
+  /** 'lg' = larger, more readable title and definition (used by the Reverse Engineering chapter) */
+  size?: 'default' | 'lg';
 }) {
+  const lg = size === 'lg';
   return (
     <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#0a1628] p-6 text-white shadow-[0_30px_60px_-30px_rgba(10,22,40,0.65)] sm:p-10">
       {/* accent glows */}
@@ -55,16 +59,16 @@ export default function ProjectHeroBanner({
         </div>
 
         <div className="space-y-2">
-          <h1 className="font-tech text-3xl font-black tracking-tight sm:text-5xl">
+          <h1 className={`font-tech font-black tracking-tight ${lg ? 'text-[clamp(2.1rem,4.4vw,3.25rem)] leading-[1.08]' : 'text-3xl sm:text-5xl'}`}>
             <span style={{ color: 'color-mix(in srgb, var(--color-accent) 55%, white)' }}>{num}</span>
             <span className="mx-3 text-white/30">/</span>
             {title}
           </h1>
-          {tagline && <p className="text-base font-medium text-white/75 sm:text-lg">“{tagline}”</p>}
+          {tagline && <p className={`font-medium text-white/75 ${lg ? 'text-[clamp(1.125rem,1.6vw,1.375rem)]' : 'text-base sm:text-lg'}`}>“{tagline}”</p>}
         </div>
 
         <div
-          className="max-w-4xl rounded-2xl border border-white/10 bg-white/[0.06] p-4 text-sm leading-relaxed text-white/80 sm:p-5 [&_strong]:text-white [&_.border-t]:border-white/10"
+          className={`max-w-4xl rounded-2xl border border-white/10 bg-white/[0.06] text-white/80 ${lg ? 'p-5 text-[clamp(1.0625rem,1.35vw,1.25rem)] leading-[1.75] sm:p-7' : 'p-4 text-sm leading-relaxed sm:p-5'} [&_strong]:text-white [&_.border-t]:border-white/10`}
           style={{ borderLeft: '3px solid var(--color-accent)' }}
         >
           {children}

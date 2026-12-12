@@ -62,7 +62,7 @@ const PROJECT_TABS = [
   },
   {
     id: 'npd',
-    accent: '#EA580C',
+    accent: '#0891B2',
     Icon: Rocket as LucideIcon,
     num: '04',
     title: 'NEW PRODUCT DEVELOPMENT',
