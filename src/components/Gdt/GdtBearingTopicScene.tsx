@@ -372,12 +372,21 @@ interface GdtBearingTopicSceneProps {
   onSelect: (id: string) => void;
 }
 
+/*
+ * Intro music: one complete playback per full page load.
+ * This state lives at module level, so it survives re-renders, React Strict Mode's double mount,
+ * switching tabs or topics, and in-app navigation away and back. Only a full page refresh (which
+ * re-evaluates this module) resets it and lets the music play once more.
+ */
+const introAudio = { finished: false, position: 0 };
+
 export const GdtBearingTopicScene: React.FC<GdtBearingTopicSceneProps> = ({ topics, activeId, onSelect }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasWrapRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isVisible, setIsVisible] = useState(false);
   const [audioMuted, setAudioMuted] = useState(false);
+  const [audioFinished, setAudioFinished] = useState(introAudio.finished);
   const webglAvailable = useWebGLAvailable();
   const { state: timeline, setFocus } = useGdtSceneTimeline(isVisible && webglAvailable);
 
@@ -389,37 +398,54 @@ export const GdtBearingTopicScene: React.FC<GdtBearingTopicSceneProps> = ({ topi
     return () => observer.disconnect();
   }, []);
 
-  // Play the ambient cinematic audio once the scene scrolls into view; pause
-  // when it leaves.
+  // Play the intro music automatically when the guide opens. Muting pauses it; if it is
+  // interrupted (muted, or the guide is left before it ends) it later continues from the same
+  // point instead of restarting. Once it has ended it never plays again until a page refresh.
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
     audio.volume = 0.7;
-    if (isVisible && !audioMuted) {
-      audio.currentTime = 0;
+    if (!audioMuted && !audioFinished) {
+      if (introAudio.position > 0 && audio.currentTime < introAudio.position) {
+        audio.currentTime = introAudio.position;
+      }
       audio.play().catch(() => {});
     } else {
       audio.pause();
     }
-  }, [isVisible, audioMuted]);
+  }, [audioMuted, audioFinished]);
 
-  // Browsers block unmuted autoplay until the page has seen ANY user
-  // gesture (not necessarily on this component) — so retry playback on the
-  // very first interaction anywhere on the page, instead of requiring the
-  // visitor to find and use the mute button themselves.
   useEffect(() => {
-    const tryResumeOnGesture = () => {
-      const audio = audioRef.current;
-      if (audio && isVisible && !audioMuted && audio.paused) {
-        audio.play().catch(() => {});
-      }
+    const audio = audioRef.current;
+    if (!audio) return;
+    const finish = () => {
+      introAudio.finished = true;
+      introAudio.position = 0;
+      setAudioFinished(true);
     };
-    const events: (keyof DocumentEventMap)[] = ['pointerdown', 'keydown', 'touchstart', 'wheel'];
-    events.forEach((evt) => document.addEventListener(evt, tryResumeOnGesture, { passive: true }));
+    audio.addEventListener('ended', finish);
     return () => {
-      events.forEach((evt) => document.removeEventListener(evt, tryResumeOnGesture));
+      audio.removeEventListener('ended', finish);
+      if (!introAudio.finished) introAudio.position = audio.currentTime;
+      audio.pause(); // the single <audio> element goes with this component: no stray instances
     };
-  }, [isVisible, audioMuted]);
+  }, []);
+
+  // After a refresh browsers refuse to start sound until the visitor interacts with the page
+  // (a click, tap or key press; scrolling does not count). If the music was held back, start
+  // it on that first interaction.
+  useEffect(() => {
+    if (audioMuted || audioFinished) return;
+    const tryStart = () => {
+      const audio = audioRef.current;
+      if (audio && audio.paused && !audio.ended && !introAudio.finished) audio.play().catch(() => {});
+    };
+    const events: (keyof DocumentEventMap)[] = ['pointerdown', 'keydown', 'touchstart', 'click'];
+    events.forEach((evt) => document.addEventListener(evt, tryStart, { passive: true }));
+    return () => {
+      events.forEach((evt) => document.removeEventListener(evt, tryStart));
+    };
+  }, [audioMuted, audioFinished]);
 
   useEffect(() => {
     setFocus(!!activeId);
@@ -479,14 +505,16 @@ export const GdtBearingTopicScene: React.FC<GdtBearingTopicSceneProps> = ({ topi
       </div>
 
       <audio ref={audioRef} src="/audio/gdt-bearing-ambience.mp3" preload="auto" />
-      <button
-        type="button"
-        onClick={() => setAudioMuted((m) => !m)}
-        aria-label={audioMuted ? 'Unmute ambient sound' : 'Mute ambient sound'}
-        className="absolute top-4 right-4 flex h-7 w-7 items-center justify-center rounded-full border border-cyan-500/30 bg-slate-900/60 text-cyan-300/80 hover:text-cyan-200 hover:border-cyan-400/60 transition"
-      >
-        {audioMuted ? '🔇' : '🔊'}
-      </button>
+      {!audioFinished && (
+        <button
+          type="button"
+          onClick={() => setAudioMuted((m) => !m)}
+          aria-label={audioMuted ? 'Unmute ambient sound' : 'Mute ambient sound'}
+          className="absolute top-4 right-4 flex h-7 w-7 items-center justify-center rounded-full border border-cyan-500/30 bg-slate-900/60 text-cyan-300/80 hover:text-cyan-200 hover:border-cyan-400/60 transition"
+        >
+          {audioMuted ? '🔇' : '🔊'}
+        </button>
+      )}
     </div>
   );
 };
