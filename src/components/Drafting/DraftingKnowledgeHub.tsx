@@ -1,6 +1,21 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import OrthographicProjectionVideoPlayer from './OrthographicProjectionVideoPlayer';
 import Anatomy3DExperience from './Anatomy3DExperience';
+import { ArrowRight, Crosshair, Radio, ScanSearch } from 'lucide-react';
+import { HeroDraftingSheet, DraftThumb, type DraftThumbKind } from './DraftingIllustrations';
+
+/* one card per section of the page; titles are the section headings, descriptions summarise each section's own content */
+const LEARNING_PATH: { id: string; title: string; desc: string; thumb: DraftThumbKind }[] = [
+  { id: 'drafting-overview', title: 'What Is Engineering Drafting?', desc: 'The definition of drafting and the six professionals who rely on engineering drawings.', thumb: 'overview' },
+  { id: 'drafting-types', title: 'Explore Drawing Types', desc: 'Orthographic, isometric, sectional, detail, assembly, schematic and manufacturing drawings.', thumb: 'types' },
+  { id: 'drafting-views', title: 'Understanding Drawing Views', desc: 'Front, top, side, isometric and section views, their roles and projection rules.', thumb: 'views' },
+  { id: 'drafting-anatomy', title: 'Anatomy of a Manufacturing Drawing', desc: 'An interactive drawing sheet: explore each annotated element and its manufacturing purpose.', thumb: 'anatomy' },
+  { id: 'drafting-standards', title: 'Engineering Drawing Standards', desc: 'ASME, ISO and BIS drawing standards, and how ASME and ISO practice differ.', thumb: 'standards' },
+  { id: 'drafting-titleblock', title: 'Understanding the Drawing Title Block', desc: 'Title block fields explained on two sample drawings: a mounting bracket and a drive shaft.', thumb: 'titleblock' },
+  { id: 'drafting-workflow', title: 'Industry Drafting Workflow', desc: 'The 10 standard industry stages from CAD model to released drawing.', thumb: 'workflow' },
+  { id: 'drafting-benefits', title: 'Benefits of Engineering Drafting', desc: 'Clear communication, manufacturing accuracy, inspection support and documentation control.', thumb: 'benefits' },
+  { id: 'drafting-bestpractices', title: 'Industry Best Practices & Release Gate', desc: '10 core best practices and the final design-release verification checklist.', thumb: 'bestpractices' },
+];
 
 interface DraftingKnowledgeHubProps {
   onBack?: () => void;
@@ -30,6 +45,49 @@ export default function DraftingKnowledgeHub({ onBack }: DraftingKnowledgeHubPro
 
   // Section 10: Workflow active step
   const [activeWorkflowStep, setActiveWorkflowStep] = useState<number>(1);
+
+  // reveal each section as it scrolls into view (CSS transition on .dk-in)
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const sections = Array.from(root.querySelectorAll<HTMLElement>(':scope > section'));
+    if (!('IntersectionObserver' in window)) {
+      sections.forEach((el) => el.classList.add('dk-in'));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => {
+        if (e.isIntersecting) {
+          e.target.classList.add('dk-in');
+          io.unobserve(e.target);
+        }
+      }),
+      { threshold: 0.06, rootMargin: '0px 0px -40px 0px' },
+    );
+    sections.forEach((el) => {
+      el.classList.add('dk-reveal');
+      io.observe(el);
+    });
+    return () => io.disconnect();
+  }, []);
+
+  // keep the sub-navigation highlight in step with the section being read
+  useEffect(() => {
+    const ids = ['drafting-overview', 'drafting-types', 'drafting-views', 'drafting-anatomy', 'drafting-standards', 'drafting-titleblock', 'drafting-workflow', 'drafting-bestpractices'];
+    const io = new IntersectionObserver(
+      (entries) => {
+        const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (vis) setActiveSection(vis.target.id);
+      },
+      { rootMargin: '-140px 0px -55% 0px' },
+    );
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
+    return () => io.disconnect();
+  }, []);
 
   // Track scroll position for Back to Top
   useEffect(() => {
@@ -61,11 +119,11 @@ export default function DraftingKnowledgeHub({ onBack }: DraftingKnowledgeHubPro
   };
 
   return (
-    <div className="space-y-12 pb-20 animate-fadeIn text-text-primary">
+    <div ref={rootRef} className="dk-view space-y-14 sm:space-y-16 pb-20 animate-fadeIn text-text-primary">
       {/* ─────────────────────────────────────────────────────────────
           1. STICKY SUB-NAVIGATION & HEADER BAR
           ───────────────────────────────────────────────────────────── */}
-      <div className="sticky top-16 z-30 bg-surface/95 backdrop-blur-md border-b border-border shadow-md -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 transition-all">
+      <div className="dk-subnav sticky top-16 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 transition-all">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 overflow-x-auto no-scrollbar">
           <div className="flex items-center gap-2 shrink-0">
             {onBack && (
@@ -117,146 +175,86 @@ export default function DraftingKnowledgeHub({ onBack }: DraftingKnowledgeHubPro
       {/* ─────────────────────────────────────────────────────────────
           2. HERO SECTION
           ───────────────────────────────────────────────────────────── */}
-      <section id="drafting-hero" className="relative rounded-2xl overflow-hidden bg-surface border border-border p-6 sm:p-10 shadow-xl">
-        {/* Technical Blueprint Grid Pattern Background */}
-        <div
-          className="absolute inset-0 opacity-[0.04] pointer-events-none"
-          style={{
-            backgroundImage: `radial-gradient(#14b8a6 1px, transparent 1px), linear-gradient(to right, rgba(20,184,166,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(20,184,166,0.08) 1px, transparent 1px)`,
-            backgroundSize: '24px 24px',
-          }}
-        />
-
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <section id="drafting-hero" className="dk-hero relative overflow-hidden">
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           {/* Left Column: Heading, Subtitle & Info Cards */}
-          <div className="lg:col-span-7 space-y-6">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/30 text-accent font-mono text-xs font-semibold uppercase tracking-wider">
+          <div className="lg:col-span-6 space-y-6">
+            <div className="space-y-4">
+              <div className="dk-eyebrow">
                 <span className="w-1.5 h-1.5 rounded-full bg-accent" />
                 Engineering Drawing Standards • ISO / ASME
               </div>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-text-primary tracking-tight">
-                ENGINEERING <span className="text-accent underline decoration-accent/40 underline-offset-8">DRAFTING</span>
+              <h1 className="dk-h1">
+                Engineering <span className="dk-h1-accent">Drafting</span>
               </h1>
-              <p className="text-base sm:text-lg font-medium text-accent/90 italic pt-1">
+              <p className="dk-quote">
                 “Transforming 3D CAD models into accurate, manufacturing-ready engineering drawings.”
               </p>
             </div>
 
-            <p className="text-sm text-text-secondary leading-relaxed max-w-2xl">
+            <p className="dk-lead max-w-2xl">
               Engineering Drafting communicates component geometry, dimensions, tolerances, materials, manufacturing requirements, and inspection information. It acts as the legal, contractual graphic language bridging conceptual mechanical design with physical precision machining and quality assurance.
             </p>
 
-            {/* 3 Compact Information Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-              <div className="p-3.5 rounded-xl bg-surface-elevated/80 border border-border hover:border-accent/50 transition shadow-sm space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-accent text-base">📡</span>
-                  <h4 className="text-xs font-bold text-text-primary">Technical Communication</h4>
-                </div>
-                <p className="text-[11px] text-text-secondary leading-tight">
-                  Universal graphic language across design, machining, and assembly teams.
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-surface-elevated/80 border border-border hover:border-accent/50 transition shadow-sm space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-accent text-base">🎯</span>
-                  <h4 className="text-xs font-bold text-text-primary">Manufacturing Accuracy</h4>
-                </div>
-                <p className="text-[11px] text-text-secondary leading-tight">
-                  Unambiguous dimensions, fits, and surface textures for zero-defect production.
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-surface-elevated/80 border border-border hover:border-accent/50 transition shadow-sm space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-accent text-base">🔍</span>
-                  <h4 className="text-xs font-bold text-text-primary">Quality Inspection</h4>
-                </div>
-                <p className="text-[11px] text-text-secondary leading-tight">
-                  Defines GD&T datum reference frames and CMM verification criteria.
-                </p>
-              </div>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" onClick={() => scrollToSection('drafting-overview')} className="dk-btn-primary">
+                Start Learning <ArrowRight size={18} />
+              </button>
+              <button type="button" onClick={() => scrollToSection('drafting-types')} className="dk-btn-ghost">
+                Explore Drawing Types
+              </button>
             </div>
           </div>
 
-          {/* Right Column: Blueprint-Inspired CAD Drawing Animation Preview */}
-          <div className="lg:col-span-5 flex flex-col items-center justify-center">
-            <div className="w-full max-w-md bg-[#0a1120] border-2 border-accent/40 rounded-xl p-4 shadow-2xl relative overflow-hidden group">
-              {/* CAD Crosshair grid */}
-              <div className="flex justify-between items-center text-[10px] font-mono text-accent/70 pb-2 border-b border-accent/20">
-                <span className="flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-                  CAD VIEWPORT [ORTHOGRAPHIC 1st ANGLE]
+          {/* Right Column: animated drawing sheet */}
+          <div className="lg:col-span-6">
+            <HeroDraftingSheet />
+          </div>
+        </div>
+
+        {/* 3 Compact Information Cards */}
+        <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-4 mt-10">
+          {[
+            { icon: Radio, title: 'Technical Communication', desc: 'Universal graphic language across design, machining, and assembly teams.' },
+            { icon: Crosshair, title: 'Manufacturing Accuracy', desc: 'Unambiguous dimensions, fits, and surface textures for zero-defect production.' },
+            { icon: ScanSearch, title: 'Quality Inspection', desc: 'Defines GD&T datum reference frames and CMM verification criteria.' },
+          ].map(({ icon: Icon, title, desc }) => (
+            <div key={title} className="dk-info">
+              <span className="dk-info-icon"><Icon size={22} /></span>
+              <div>
+                <h4 className="dk-info-title">{title}</h4>
+                <p className="dk-info-desc">{desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ─────────────────────────────────────────────────────────────
+          LEARNING PATH — one card per section of this page
+          ───────────────────────────────────────────────────────────── */}
+      <section id="drafting-path" className="dk-path">
+        <div className="dk-sec-head">
+          <span className="dk-kicker">COURSE MODULES</span>
+          <h2 className="dk-h2">Drafting Learning Path</h2>
+          <p className="dk-sub">Every topic on this page, in order. Select a module to jump straight to it.</p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {LEARNING_PATH.map((m, i) => (
+            <button key={m.id} type="button" onClick={() => scrollToSection(m.id)} className="dk-topic group">
+              <div className="dk-topic-art">
+                <DraftThumb kind={m.thumb} />
+                <span className="dk-topic-num">{String(i + 1).padStart(2, '0')}</span>
+              </div>
+              <div className="dk-topic-body">
+                <h3 className="dk-topic-title">{m.title}</h3>
+                <p className="dk-topic-desc">{m.desc}</p>
+                <span className="dk-topic-go">
+                  Open module <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
                 </span>
-                <span>SCALE 1:2</span>
               </div>
-
-              {/* Blueprint Vector Illustration */}
-              <div className="py-4 flex justify-center">
-                <svg viewBox="0 0 320 200" className="w-full h-auto text-accent">
-                  <defs>
-                    <pattern id="cadGrid" width="20" height="20" patternUnits="userSpaceOnUse">
-                      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(20, 184, 166, 0.12)" strokeWidth="0.8" />
-                    </pattern>
-                  </defs>
-                  <rect width="320" height="200" fill="url(#cadGrid)" />
-
-                  {/* Centerlines (Chain line) */}
-                  <line x1="20" y1="95" x2="150" y2="95" stroke="#14b8a6" strokeWidth="0.8" strokeDasharray="10 3 2 3" opacity="0.6" />
-                  <line x1="85" y1="30" x2="85" y2="160" stroke="#14b8a6" strokeWidth="0.8" strokeDasharray="10 3 2 3" opacity="0.6" />
-
-                  {/* FRONT VIEW (Stepped Shaft / Flange) */}
-                  <g>
-                    {/* Outer Profile */}
-                    <rect x="40" y="60" width="90" height="70" fill="rgba(20, 184, 166, 0.08)" stroke="#14b8a6" strokeWidth="1.8" />
-                    <rect x="55" y="45" width="60" height="100" fill="rgba(20, 184, 166, 0.05)" stroke="#14b8a6" strokeWidth="1.8" />
-                    {/* Center Bore (Hidden lines) */}
-                    <line x1="40" y1="80" x2="130" y2="80" stroke="#f59e0b" strokeWidth="1.2" strokeDasharray="4 2" />
-                    <line x1="40" y1="110" x2="130" y2="110" stroke="#f59e0b" strokeWidth="1.2" strokeDasharray="4 2" />
-                    {/* Dimension Line */}
-                    <line x1="30" y1="45" x2="30" y2="145" stroke="#94a3b8" strokeWidth="0.8" />
-                    <line x1="26" y1="45" x2="38" y2="45" stroke="#94a3b8" strokeWidth="0.8" />
-                    <line x1="26" y1="145" x2="38" y2="145" stroke="#94a3b8" strokeWidth="0.8" />
-                    <text x="14" y="100" fill="#94a3b8" fontSize="8" fontFamily="monospace" transform="rotate(-90 14 100)">⌀100 h7</text>
-                  </g>
-
-                  {/* SIDE VIEW (Concentric Circles) */}
-                  <g transform="translate(220, 95)">
-                    <circle r="48" fill="rgba(20, 184, 166, 0.06)" stroke="#14b8a6" strokeWidth="1.8" />
-                    <circle r="32" fill="none" stroke="#14b8a6" strokeWidth="1.4" />
-                    <circle r="15" fill="none" stroke="#f59e0b" strokeWidth="1.2" strokeDasharray="4 2" />
-                    {/* Center crosshair */}
-                    <line x1="-55" y1="0" x2="55" y2="0" stroke="#14b8a6" strokeWidth="0.8" strokeDasharray="8 2 2 2" opacity="0.7" />
-                    <line x1="0" y1="-55" x2="0" y2="55" stroke="#14b8a6" strokeWidth="0.8" strokeDasharray="8 2 2 2" opacity="0.7" />
-                    {/* Bolt circle holes */}
-                    <circle cx="0" cy="-32" r="3" fill="#38bdf8" />
-                    <circle cx="32" cy="0" r="3" fill="#38bdf8" />
-                    <circle cx="0" cy="32" r="3" fill="#38bdf8" />
-                    <circle cx="-32" cy="0" r="3" fill="#38bdf8" />
-                  </g>
-
-                  {/* Isometric Preview inset top right */}
-                  <g transform="translate(230, 25)">
-                    <polygon points="15,0 35,10 20,20 0,10" fill="rgba(20,184,166,0.2)" stroke="#14b8a6" strokeWidth="1" />
-                    <polygon points="0,10 20,20 20,35 0,25" fill="rgba(20,184,166,0.3)" stroke="#14b8a6" strokeWidth="1" />
-                    <polygon points="20,20 35,10 35,25 20,35" fill="rgba(20,184,166,0.4)" stroke="#14b8a6" strokeWidth="1" />
-                  </g>
-
-                  {/* Corner datum marker */}
-                  <polygon points="280,180 300,180 290,165" fill="#14b8a6" opacity="0.8" />
-                  <text x="290" y="195" fill="#14b8a6" fontSize="9" fontFamily="monospace" textAnchor="middle">DATUM [A]</text>
-                </svg>
-              </div>
-
-              {/* View labels */}
-              <div className="grid grid-cols-2 text-center text-[10px] font-mono text-text-secondary pt-2 border-t border-accent/20">
-                <span className="text-accent">FRONT ELEVATION</span>
-                <span className="text-accent">RIGHT PROFILE VIEW</span>
-              </div>
-            </div>
-          </div>
+            </button>
+          ))}
         </div>
       </section>
 
@@ -456,10 +454,12 @@ export default function DraftingKnowledgeHub({ onBack }: DraftingKnowledgeHubPro
                 <div className="lg:col-span-5 flex flex-col gap-2">
                   {orthoViewMode === 'video' ? (
                     <div className="flex flex-col gap-2">
-                      <OrthographicProjectionVideoPlayer
-                        onToggleDiagram={() => setOrthoViewMode('schematic')}
-                        showDiagramToggle={true}
-                      />
+                      <div className="dk-keep">
+                        <OrthographicProjectionVideoPlayer
+                          onToggleDiagram={() => setOrthoViewMode('schematic')}
+                          showDiagramToggle={true}
+                        />
+                      </div>
                       <p className="text-[10px] font-mono text-text-secondary text-center">
                         Direct perpendicular projection ensures true lengths, hole alignments, and precise dimensional coordinates.
                       </p>
@@ -1032,7 +1032,7 @@ export default function DraftingKnowledgeHub({ onBack }: DraftingKnowledgeHubPro
         </div>
 
         {/* 5 Interactive View Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
           {[
             {
               id: 'front',
@@ -1080,13 +1080,13 @@ export default function DraftingKnowledgeHub({ onBack }: DraftingKnowledgeHubPro
               }`}
             >
               <div>
-                <div className="flex justify-between items-center mb-1">
-                  <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-bold ${
+                <div className="flex flex-wrap justify-between items-center gap-1 mb-1.5">
+                  <span className={`whitespace-nowrap text-[10px] font-mono px-1.5 py-0.5 rounded font-bold ${
                     activeView === view.id ? 'bg-accent text-background' : 'bg-surface text-text-secondary'
                   }`}>
                     VIEW #{view.num}
                   </span>
-                  <span className="text-[10px] font-mono text-accent">{view.badge}</span>
+                  <span className="whitespace-nowrap text-[10px] font-mono text-accent">{view.badge}</span>
                 </div>
                 <h4 className="text-xs font-bold text-text-primary">{view.title}</h4>
                 <p className="text-[11px] text-text-secondary mt-1 line-clamp-2">{view.desc}</p>
@@ -1225,7 +1225,9 @@ export default function DraftingKnowledgeHub({ onBack }: DraftingKnowledgeHubPro
         </div>
 
         {/* Interactive 3D Engineering Learning Experience */}
-        <Anatomy3DExperience />
+        <div className="dk-keep">
+          <Anatomy3DExperience />
+        </div>
       </section>
 
       {/* ─────────────────────────────────────────────────────────────
@@ -1580,7 +1582,7 @@ export default function DraftingKnowledgeHub({ onBack }: DraftingKnowledgeHubPro
         {/* Horizontal Stepper (Desktop) / Vertical Stepper (Mobile) */}
         <div className="space-y-4">
           {/* Step Pill Indicators */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-1.5">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             {[
               '1. 3D Model',
               '2. 2D Drawing',
@@ -1599,14 +1601,14 @@ export default function DraftingKnowledgeHub({ onBack }: DraftingKnowledgeHubPro
                 <button
                   key={stepNum}
                   onClick={() => setActiveWorkflowStep(stepNum)}
-                  className={`p-2 rounded-lg text-center transition flex flex-col items-center border text-[11px] font-mono ${
+                  className={`px-2 py-2.5 rounded-xl text-center transition flex flex-col items-center border text-[11px] font-mono ${
                     isSelected
                       ? 'bg-accent text-background font-bold border-accent shadow-md'
                       : 'bg-surface-elevated text-text-secondary border-border hover:border-accent/40'
                   }`}
                 >
-                  <span className="text-xs font-bold">0{stepNum}</span>
-                  <span className="truncate w-full mt-0.5">{name.replace(/^\d+\.\s*/, '')}</span>
+                  <span className="text-xs font-bold">{String(stepNum).padStart(2, '0')}</span>
+                  <span className="w-full mt-0.5 leading-snug">{name.replace(/^\d+\.\s*/, '')}</span>
                 </button>
               );
             })}
