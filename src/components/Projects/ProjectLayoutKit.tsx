@@ -31,9 +31,9 @@ export function SectionHeader({ eyebrow, title, subtitle, icon: Icon }: { eyebro
         </span>
         <div className="min-w-0">
           <span className="re-eyebrow">{eyebrow}</span>
-          <h2 className="mt-3 text-[clamp(1.75rem,3.2vw,2.25rem)] font-black leading-[1.15] tracking-tight text-slate-900">{title}</h2>
+          <h2 className="mt-3 text-[clamp(1.575rem,2.88vw,2.025rem)] font-black leading-[1.15] tracking-tight text-slate-900">{title}</h2>
           <span aria-hidden className="mt-3 block h-1 w-20 rounded-full bg-gradient-to-r from-[var(--color-accent)] to-transparent" />
-          {subtitle && <p className="mt-3 text-[clamp(1rem,1.2vw,1.125rem)] text-slate-600">{subtitle}</p>}
+          {subtitle && <p className="mt-3 text-[clamp(0.9rem,1.08vw,1.012rem)] text-slate-600">{subtitle}</p>}
         </div>
       </div>
     </Reveal>
@@ -50,7 +50,7 @@ export function IconTile({ children, size = 'md' }: { children: ReactNode; size?
 
 export function Note({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 text-[clamp(1.0625rem,1.3vw,1.1875rem)] leading-[1.75] text-slate-700" style={{ borderLeft: '4px solid var(--color-accent)' }}>
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 text-[clamp(0.956rem,1.17vw,1.069rem)] leading-[1.75] text-slate-700" style={{ borderLeft: '4px solid var(--color-accent)' }}>
       {children}
     </div>
   );
@@ -58,7 +58,7 @@ export function Note({ children }: { children: ReactNode }) {
 
 export function Caption({ children }: { children: ReactNode }) {
   return (
-    <p className="flex items-start gap-2 text-[clamp(0.95rem,1.1vw,1.03rem)] font-medium leading-relaxed text-slate-500">
+    <p className="flex items-start gap-2 text-[clamp(0.855rem,0.99vw,0.927rem)] font-medium leading-relaxed text-slate-500">
       <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-accent)]" />
       <span>{children}</span>
     </p>
@@ -69,7 +69,7 @@ export function ToggleBtn({ active, onClick, children }: { active: boolean; onCl
   return (
     <button
       onClick={onClick}
-      className={`rounded-[12px] px-3.5 py-2 font-mono text-[14px] font-bold transition ${
+      className={`rounded-[12px] px-3.5 py-2 font-mono text-[12.5px] font-bold transition ${
         active ? 'bg-[var(--color-accent)] text-white shadow-md' : 'border border-slate-200 bg-white text-slate-700 hover:border-slate-300'
       }`}
     >

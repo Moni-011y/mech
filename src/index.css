@@ -449,7 +449,7 @@ html, body, #root {
   position: absolute; right: 1.25rem; top: -.75rem; pointer-events: none; user-select: none;
   font-size: 7.5rem; font-weight: 900; line-height: 1; color: color-mix(in srgb, var(--re-acc) 8%, transparent);
 }
-.re-subhead { font-size: clamp(1.05rem, 1.3vw, 1.2rem); font-weight: 900; letter-spacing: .04em; text-transform: uppercase; color: var(--re-acc); }
+.re-subhead { font-size: clamp(0.945rem,1.17vw,1.08rem); font-weight: 900; letter-spacing: .04em; text-transform: uppercase; color: var(--re-acc); }
 .re-mini { border-radius: 1rem; border: 1px solid #e2e8f0; background: #f8fbff; transition: border-color .2s ease, box-shadow .2s ease; }
 .re-mini:hover { border-color: color-mix(in srgb, var(--re-acc) 35%, #e2e8f0); box-shadow: 0 10px 22px -18px rgba(15,23,42,.5); }
 .re-illustration, .re-project {
@@ -489,10 +489,10 @@ html, body, #root {
 @media (prefers-reduced-motion: reduce) { .pt-doc, .pt-doc:hover { transition: none; transform: none; } }
 /* ── New Product Development chapter: blueprint panels, terminology highlights, light CSS motion ── */
 .npd-view .text-slate-900 { color: #0b2545; }
-.npd-body { font-size: clamp(1.125rem, 1.35vw, 1.3125rem); line-height: 1.8; color: #334155; }
-.npd-support { font-size: clamp(1rem, 1.15vw, 1.125rem); line-height: 1.7; color: #475569; }
-.npd-h3 { font-size: clamp(1.375rem, 2.1vw, 1.75rem); font-weight: 900; line-height: 1.2; letter-spacing: -.01em; color: #0b2545; }
-.npd-h4 { font-size: clamp(1.125rem, 1.4vw, 1.3rem); font-weight: 800; line-height: 1.3; color: #0b2545; }
+.npd-body { font-size: clamp(1.012rem,1.215vw,1.181rem); line-height: 1.8; color: #334155; }
+.npd-support { font-size: clamp(0.9rem,1.035vw,1.012rem); line-height: 1.7; color: #475569; }
+.npd-h3 { font-size: clamp(1.238rem,1.89vw,1.575rem); font-weight: 900; line-height: 1.2; letter-spacing: -.01em; color: #0b2545; }
+.npd-h4 { font-size: clamp(1.012rem,1.26vw,1.17rem); font-weight: 800; line-height: 1.3; color: #0b2545; }
 .npd-term {
   font-weight: 700; color: #0b2545; padding: 0 .12em; border-radius: .2em;
   background: linear-gradient(transparent 60%, color-mix(in srgb, var(--color-accent) 22%, transparent) 60%);
@@ -527,7 +527,7 @@ html, body, #root {
 .npd-badge-review { color: #b45309; background: #fffbeb; border: 1px solid #fde68a; }
 .npd-flow-chip {
   display: inline-flex; align-items: center; gap: .55rem; padding: .55rem 1rem; border-radius: .9rem;
-  font-weight: 800; font-size: clamp(.95rem, 1.1vw, 1.05rem); color: #0b2545; background: #fff;
+  font-weight: 800; font-size: clamp(0.855rem,0.99vw,0.945rem); color: #0b2545; background: #fff;
   border: 1px solid color-mix(in srgb, var(--color-accent) 25%, #e2e8f0);
   box-shadow: 0 8px 18px -16px rgba(15,23,42,.6);
 }

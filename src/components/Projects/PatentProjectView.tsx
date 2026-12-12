@@ -141,9 +141,9 @@ function PatentDrawingIllustration() {
       <div className="relative mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <span className="re-eyebrow">INVENTION → PROTECTED IP</span>
-          <h3 className="mt-2 text-[clamp(1.35rem,2.4vw,1.75rem)] font-black text-slate-900">From a mechanical invention to a patent drawing</h3>
+          <h3 className="mt-2 text-[clamp(1.215rem,2.16vw,1.575rem)] font-black text-slate-900">From a mechanical invention to a patent drawing</h3>
         </div>
-        <span className="font-mono text-[13px] font-semibold text-slate-500">Hover a reference numeral to trace the part</span>
+        <span className="font-mono text-[11.5px] font-semibold text-slate-500">Hover a reference numeral to trace the part</span>
       </div>
 
       <div className="relative grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
@@ -234,7 +234,7 @@ function PatentDrawingIllustration() {
                     onFocus={() => setHover(p.ref)}
                     onBlur={() => setHover(null)}
                     onClick={() => setHover((h) => (h === p.ref ? null : p.ref))}
-                    className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[15px] transition ${hover === p.ref ? 'bg-[color-mix(in_srgb,var(--color-accent)_10%,white)] text-slate-900' : 'text-slate-600 hover:bg-slate-50'}`}
+                    className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[13.5px] transition ${hover === p.ref ? 'bg-[color-mix(in_srgb,var(--color-accent)_10%,white)] text-slate-900' : 'text-slate-600 hover:bg-slate-50'}`}
                   >
                     <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border font-mono text-[11px] font-black ${hover === p.ref ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white' : 'border-slate-300 text-slate-700'}`}>{p.ref}</span>
                     <span className="font-semibold">{p.name}</span>
@@ -257,7 +257,7 @@ function PatentDrawingIllustration() {
             <span className="re-head-icon flex !h-12 !w-12"><Scale className="h-6 w-6" /></span>
             <div>
               <div className="text-[12.5px] font-bold uppercase tracking-[0.16em] text-[var(--color-accent)]">Key IP terminology</div>
-              <div className="text-[clamp(1.1rem,1.4vw,1.25rem)] font-black text-slate-900">What protects the invention</div>
+              <div className="text-[clamp(0.99rem,1.26vw,1.125rem)] font-black text-slate-900">What protects the invention</div>
             </div>
           </div>
           <dl className="space-y-3.5">
@@ -272,14 +272,14 @@ function PatentDrawingIllustration() {
               >
                 <ShieldCheck className="mt-1 h-5 w-5 shrink-0 text-[var(--color-accent)]" />
                 <div>
-                  <dt className="text-[clamp(1.02rem,1.25vw,1.125rem)] font-extrabold text-slate-900">{t.term}</dt>
-                  <dd className="text-[clamp(0.98rem,1.1vw,1.0625rem)] leading-snug text-slate-600">{t.text}</dd>
+                  <dt className="text-[clamp(0.918rem,1.125vw,1.012rem)] font-extrabold text-slate-900">{t.term}</dt>
+                  <dd className="text-[clamp(0.882rem,0.99vw,0.956rem)] leading-snug text-slate-600">{t.text}</dd>
                 </div>
               </motion.div>
             ))}
           </dl>
           <div className="mt-auto pt-5">
-            <div className="flex items-center gap-2 rounded-xl border border-dashed border-[color-mix(in_srgb,var(--color-accent)_45%,transparent)] bg-[color-mix(in_srgb,var(--color-accent)_6%,white)] px-3 py-2 font-mono text-[13px] font-bold text-[var(--color-accent)]">
+            <div className="flex items-center gap-2 rounded-xl border border-dashed border-[color-mix(in_srgb,var(--color-accent)_45%,transparent)] bg-[color-mix(in_srgb,var(--color-accent)_6%,white)] px-3 py-2 font-mono text-[11.5px] font-bold text-[var(--color-accent)]">
               <Stamp className="h-4 w-4" /> Indian Patent Office (IPO) / USPTO
             </div>
           </div>
@@ -438,10 +438,10 @@ export default function PatentProjectView() {
                     <span className={`rounded-full border px-2.5 py-0.5 font-mono text-[12px] font-bold ${item.tagColor.replace('-400', '-600')} ${item.tagBg}`}>{item.tag}</span>
                   </div>
                   <div className="relative flex-1">
-                    <h3 className="text-[clamp(1.2rem,1.6vw,1.375rem)] font-black text-slate-900">{item.title}</h3>
-                    <p className="mt-2 text-[clamp(1.0625rem,1.25vw,1.15rem)] leading-relaxed text-slate-600">{item.desc}</p>
+                    <h3 className="text-[clamp(1.08rem,1.44vw,1.238rem)] font-black text-slate-900">{item.title}</h3>
+                    <p className="mt-2 text-[clamp(0.956rem,1.125vw,1.035rem)] leading-relaxed text-slate-600">{item.desc}</p>
                   </div>
-                  <span className={`relative text-[14px] font-bold ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>
+                  <span className={`relative text-[12.5px] font-bold ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>
                     {isActive ? '▼ EXPANDED' : 'Click to expand →'}
                   </span>
                 </button>
@@ -463,10 +463,10 @@ export default function PatentProjectView() {
             <IconTile size="xl">{pillar.icon}</IconTile>
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-3">
-                <h3 className="text-[clamp(1.35rem,2.2vw,1.75rem)] font-black text-slate-900">{pillar.title}</h3>
+                <h3 className="text-[clamp(1.215rem,1.98vw,1.575rem)] font-black text-slate-900">{pillar.title}</h3>
                 <span className={`rounded-full border px-2.5 py-0.5 font-mono text-[12px] font-bold ${pillar.tagColor.replace('-400', '-600')} ${pillar.tagBg}`}>{pillar.tag}</span>
               </div>
-              <p className="text-[clamp(1.0625rem,1.35vw,1.25rem)] leading-[1.8] text-slate-700">{pillar.detail}</p>
+              <p className="text-[clamp(0.956rem,1.215vw,1.125rem)] leading-[1.8] text-slate-700">{pillar.detail}</p>
             </div>
           </motion.div>
         </AnimatePresence>
@@ -504,9 +504,9 @@ export default function PatentProjectView() {
                       >
                         <Icon className="h-6 w-6" strokeWidth={2.1} />
                       </span>
-                      <span className={`font-mono text-[13px] font-black ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>{st.num}</span>
-                      <span className={`text-[clamp(0.92rem,1.02vw,1rem)] font-extrabold leading-snug ${isActive ? 'text-slate-900' : 'text-slate-600'}`}>{st.title}</span>
-                      <span className="text-[13.5px] leading-snug text-slate-500">{st.action}</span>
+                      <span className={`font-mono text-[11.5px] font-black ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>{st.num}</span>
+                      <span className={`text-[clamp(0.828rem,0.918vw,0.9rem)] font-extrabold leading-snug ${isActive ? 'text-slate-900' : 'text-slate-600'}`}>{st.title}</span>
+                      <span className="text-[12px] leading-snug text-slate-500">{st.action}</span>
                     </button>
                   </li>
                 );
@@ -530,11 +530,11 @@ export default function PatentProjectView() {
               <div className="space-y-2">
                 <div className="flex items-center gap-3">
                   <span className="re-chip">STAGE {stage.num} DETAILS</span>
-                  <span className="text-[14px] font-semibold text-slate-400">{activeStage + 1} of {patentProcessStages.length}</span>
+                  <span className="text-[12.5px] font-semibold text-slate-400">{activeStage + 1} of {patentProcessStages.length}</span>
                 </div>
-                <h3 className="text-[clamp(1.4rem,2.4vw,1.85rem)] font-black leading-tight text-slate-900">{stage.title}</h3>
+                <h3 className="text-[clamp(1.26rem,2.16vw,1.665rem)] font-black leading-tight text-slate-900">{stage.title}</h3>
               </div>
-              <p className="text-[clamp(1.0625rem,1.35vw,1.25rem)] leading-[1.7] text-slate-700">
+              <p className="text-[clamp(0.956rem,1.215vw,1.125rem)] leading-[1.7] text-slate-700">
                 <strong className="font-bold text-[var(--color-accent)]">{stage.action}</strong> — {stage.detail}
               </p>
             </div>
@@ -551,9 +551,9 @@ export default function PatentProjectView() {
                     <div key={item.label} className="re-mini space-y-3 p-5">
                       <div className="flex items-center gap-3">
                         <IconTile>{item.icon}</IconTile>
-                        <span className="text-[clamp(1.05rem,1.3vw,1.175rem)] font-extrabold text-slate-900">{item.label}</span>
+                        <span className="text-[clamp(0.945rem,1.17vw,1.058rem)] font-extrabold text-slate-900">{item.label}</span>
                       </div>
-                      <p className="text-[clamp(1rem,1.15vw,1.0625rem)] leading-relaxed text-slate-600">{item.detail}</p>
+                      <p className="text-[clamp(0.9rem,1.035vw,0.956rem)] leading-relaxed text-slate-600">{item.detail}</p>
                     </div>
                   ))}
                 </div>
@@ -571,10 +571,10 @@ export default function PatentProjectView() {
                       { concept: 'Single-Hand Braking', desc: 'Linked dual-brake lever on one armrest for single-arm mobility users.' },
                     ].map((c, i) => (
                       <div key={c.concept} className="re-mini flex items-start gap-4 p-5">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--color-accent)_14%,white)] font-mono text-[14px] font-black text-[var(--color-accent)]">C{i + 1}</span>
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--color-accent)_14%,white)] font-mono text-[12.5px] font-black text-[var(--color-accent)]">C{i + 1}</span>
                         <div className="space-y-1">
-                          <div className="text-[clamp(1.05rem,1.3vw,1.175rem)] font-extrabold text-slate-900">{c.concept}</div>
-                          <div className="text-[clamp(1rem,1.15vw,1.0625rem)] leading-relaxed text-slate-600">{c.desc}</div>
+                          <div className="text-[clamp(0.945rem,1.17vw,1.058rem)] font-extrabold text-slate-900">{c.concept}</div>
+                          <div className="text-[clamp(0.9rem,1.035vw,0.956rem)] leading-relaxed text-slate-600">{c.desc}</div>
                         </div>
                       </div>
                     ))}
@@ -595,8 +595,8 @@ export default function PatentProjectView() {
                     ].map((d) => (
                       <div key={d.item} className="re-mini space-y-2 p-5 text-center">
                         <div className="flex justify-center"><IconTile size="lg">{d.icon}</IconTile></div>
-                        <div className="text-[clamp(1.02rem,1.25vw,1.125rem)] font-extrabold text-slate-900">{d.item}</div>
-                        <div className="font-mono text-[clamp(0.95rem,1.1vw,1.02rem)] text-slate-500">{d.tool}</div>
+                        <div className="text-[clamp(0.918rem,1.125vw,1.012rem)] font-extrabold text-slate-900">{d.item}</div>
+                        <div className="font-mono text-[clamp(0.855rem,0.99vw,0.918rem)] text-slate-500">{d.tool}</div>
                       </div>
                     ))}
                   </div>
@@ -614,8 +614,8 @@ export default function PatentProjectView() {
                       { part: 'Wheel Assembly', spec: '24" pneumatic rear wheels + 4" front swivel casters with sealed bearings' },
                     ].map((p) => (
                       <div key={p.part} className="re-mini space-y-2 p-5" style={{ borderTop: '3px solid var(--color-accent)' }}>
-                        <div className="text-[clamp(1.05rem,1.3vw,1.175rem)] font-extrabold text-[var(--color-accent)]">{p.part}</div>
-                        <div className="text-[clamp(1rem,1.15vw,1.0625rem)] leading-relaxed text-slate-700">{p.spec}</div>
+                        <div className="text-[clamp(0.945rem,1.17vw,1.058rem)] font-extrabold text-[var(--color-accent)]">{p.part}</div>
+                        <div className="text-[clamp(0.9rem,1.035vw,0.956rem)] leading-relaxed text-slate-700">{p.spec}</div>
                       </div>
                     ))}
                   </div>
@@ -635,12 +635,12 @@ export default function PatentProjectView() {
                     ].map((row) => (
                       <div key={row.test} className="re-mini space-y-2 p-4">
                         <div className="flex items-start justify-between gap-2">
-                          <div className="text-[clamp(1rem,1.2vw,1.125rem)] font-extrabold text-slate-900">{row.test}</div>
-                          <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[13px] font-black ${row.pass ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                          <div className="text-[clamp(0.9rem,1.08vw,1.012rem)] font-extrabold text-slate-900">{row.test}</div>
+                          <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11.5px] font-black ${row.pass ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
                             {row.pass ? '✅ PASS' : '❌ FAIL'}
                           </span>
                         </div>
-                        <div className="font-mono text-[clamp(0.95rem,1.1vw,1.02rem)] text-slate-600">Result: {row.result} | Target: {row.target}</div>
+                        <div className="font-mono text-[clamp(0.855rem,0.99vw,0.918rem)] text-slate-600">Result: {row.result} | Target: {row.target}</div>
                       </div>
                     ))}
                   </div>
@@ -665,8 +665,8 @@ export default function PatentProjectView() {
                         <div className="flex items-center gap-3">
                           <IconTile>{d.icon}</IconTile>
                           <div>
-                            <div className="text-[clamp(1.05rem,1.3vw,1.175rem)] font-extrabold text-slate-900">{d.doc}</div>
-                            <div className="text-[clamp(0.98rem,1.1vw,1.0625rem)] leading-snug text-slate-600">{d.desc}</div>
+                            <div className="text-[clamp(0.945rem,1.17vw,1.058rem)] font-extrabold text-slate-900">{d.doc}</div>
+                            <div className="text-[clamp(0.882rem,0.99vw,0.956rem)] leading-snug text-slate-600">{d.desc}</div>
                           </div>
                         </div>
                         <div aria-hidden className="mt-4 space-y-1.5">
@@ -685,14 +685,14 @@ export default function PatentProjectView() {
               <button
                 onClick={() => setActiveStage((i) => Math.max(0, i - 1))}
                 disabled={activeStage === 0}
-                className="inline-flex items-center gap-1.5 rounded-[12px] border border-slate-200 bg-white px-4 py-2 text-[15px] font-bold text-slate-700 transition hover:border-slate-300 disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-[12px] border border-slate-200 bg-white px-4 py-2 text-[13.5px] font-bold text-slate-700 transition hover:border-slate-300 disabled:opacity-40"
               >
                 <ChevronLeft className="h-4 w-4" /> Previous
               </button>
               <button
                 onClick={() => setActiveStage((i) => Math.min(patentProcessStages.length - 1, i + 1))}
                 disabled={activeStage === patentProcessStages.length - 1}
-                className="inline-flex items-center gap-1.5 rounded-[12px] bg-[var(--color-accent)] px-4 py-2 text-[15px] font-bold text-white shadow-md transition hover:brightness-110 disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-[12px] bg-[var(--color-accent)] px-4 py-2 text-[13.5px] font-bold text-white shadow-md transition hover:brightness-110 disabled:opacity-40"
               >
                 Next stage <ChevronRight className="h-4 w-4" />
               </button>
@@ -722,7 +722,7 @@ export default function PatentProjectView() {
                   transition={{ duration: 0.3, delay: idx * 0.06 }}
                   className="flex items-center gap-2"
                 >
-                  <span className={`rounded-xl border px-3.5 py-2 text-[clamp(0.95rem,1.1vw,1.05rem)] font-bold shadow-sm ${
+                  <span className={`rounded-xl border px-3.5 py-2 text-[clamp(0.855rem,0.99vw,0.945rem)] font-bold shadow-sm ${
                     idx === 0 ? 'border-red-200 bg-red-50 text-red-600' :
                     idx === arr.length - 1 ? 'border-emerald-200 bg-emerald-50 text-emerald-700' :
                     'border-[color-mix(in_srgb,var(--color-accent)_30%,transparent)] bg-white text-[var(--color-accent)]'
@@ -741,8 +741,8 @@ export default function PatentProjectView() {
           <div className="relative flex flex-col items-start justify-between gap-5 border-b border-slate-200 pb-6 lg:flex-row lg:items-end">
             <div>
               <span className="re-eyebrow"><Accessibility className="h-4 w-4" /> BOOK PRACTICAL EXAMPLE</span>
-              <h2 className="mt-3 font-tech text-[clamp(1.75rem,3.2vw,2.4rem)] font-black leading-tight tracking-tight text-slate-900">SPECIALIZED WHEELCHAIR DEVELOPMENT</h2>
-              <p className="mt-2 text-[clamp(1.0625rem,1.35vw,1.25rem)] text-slate-600">Interactive 3D Patent Innovation Model &amp; Demonstration</p>
+              <h2 className="mt-3 font-tech text-[clamp(1.575rem,2.88vw,2.16rem)] font-black leading-tight tracking-tight text-slate-900">SPECIALIZED WHEELCHAIR DEVELOPMENT</h2>
+              <p className="mt-2 text-[clamp(0.956rem,1.215vw,1.125rem)] text-slate-600">Interactive 3D Patent Innovation Model &amp; Demonstration</p>
             </div>
 
             {/* View Mode Toggle: Demonstration Video (Default) vs Interactive 3D */}
@@ -751,7 +751,7 @@ export default function PatentProjectView() {
                 <button
                   key={m}
                   onClick={() => setDisplayMode(m)}
-                  className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[15px] font-bold transition-all ${
+                  className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13.5px] font-bold transition-all ${
                     displayMode === m ? 'bg-[var(--color-accent)] text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
@@ -775,11 +775,11 @@ export default function PatentProjectView() {
 
             <div className="space-y-4 lg:col-span-5">
               <div className="flex items-center justify-between gap-3">
-                <h3 className="flex items-center gap-2 text-[clamp(1.1rem,1.4vw,1.25rem)] font-black uppercase tracking-wide text-slate-900">
+                <h3 className="flex items-center gap-2 text-[clamp(0.99rem,1.26vw,1.125rem)] font-black uppercase tracking-wide text-slate-900">
                   <Sparkles className="h-5 w-5 text-[var(--color-accent)]" /> Textbook Listed Features
                 </h3>
                 {displayMode === 'video' && (
-                  <button onClick={() => setDisplayMode('3d')} className="shrink-0 text-[14px] font-bold text-[var(--color-accent)] hover:underline">
+                  <button onClick={() => setDisplayMode('3d')} className="shrink-0 text-[12.5px] font-bold text-[var(--color-accent)] hover:underline">
                     View 3D Highlight →
                   </button>
                 )}
@@ -794,19 +794,19 @@ export default function PatentProjectView() {
                       onClick={() => setSelectedFeature(feat.name)}
                       className={`re-card flex w-full items-start gap-4 rounded-2xl border p-4 text-left ${isSelected ? 're-card-active' : ''}`}
                     >
-                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-mono text-[14px] font-black ${isSelected ? 'bg-[var(--color-accent)] text-white' : 'bg-slate-100 text-slate-500'}`}>
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-mono text-[12.5px] font-black ${isSelected ? 'bg-[var(--color-accent)] text-white' : 'bg-slate-100 text-slate-500'}`}>
                         {String(i + 1).padStart(2, '0')}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-[clamp(1.05rem,1.3vw,1.175rem)] font-extrabold text-slate-900">{feat.name}</span>
+                          <span className="text-[clamp(0.945rem,1.17vw,1.058rem)] font-extrabold text-slate-900">{feat.name}</span>
                           {isSelected && (
                             <span className="font-mono text-[12px] font-bold text-[var(--color-accent)]">
                               {displayMode === '3d' ? '▶ HIGHLIGHTED IN 3D' : '▶ SELECTED FEATURE'}
                             </span>
                           )}
                         </span>
-                        <span className="mt-1 block text-[clamp(1rem,1.15vw,1.0625rem)] leading-relaxed text-slate-600">{feat.desc}</span>
+                        <span className="mt-1 block text-[clamp(0.9rem,1.035vw,0.956rem)] leading-relaxed text-slate-600">{feat.desc}</span>
                       </span>
                     </button>
                   );
@@ -839,12 +839,12 @@ export default function PatentProjectView() {
                     <IconTile>{b.icon}</IconTile>
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
-                        <span className="text-[clamp(1.05rem,1.3vw,1.175rem)] font-extrabold text-slate-900">{b.title}</span>
+                        <span className="text-[clamp(0.945rem,1.17vw,1.058rem)] font-extrabold text-slate-900">{b.title}</span>
                         <span className={`rounded-full border px-2 py-0.5 font-mono text-[11.5px] font-bold ${b.tagColor.replace('-400', '-600')} ${b.tagBg}`}>{b.tag}</span>
                       </span>
-                      <span className="mt-1 block text-[clamp(0.98rem,1.1vw,1.0625rem)] leading-snug text-slate-600">{b.desc}</span>
+                      <span className="mt-1 block text-[clamp(0.882rem,0.99vw,0.956rem)] leading-snug text-slate-600">{b.desc}</span>
                     </span>
-                    <span className={`hidden shrink-0 text-[13px] font-bold sm:block ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>
+                    <span className={`hidden shrink-0 text-[11.5px] font-bold sm:block ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>
                       {isActive ? '▼ EXPANDED' : 'Click to expand →'}
                     </span>
                   </button>
@@ -870,10 +870,10 @@ export default function PatentProjectView() {
                     <IconTile size="xl">{benefit.icon}</IconTile>
                     <div>
                       <span className={`rounded-full border px-2.5 py-0.5 font-mono text-[12px] font-bold ${benefit.tagColor.replace('-400', '-600')} ${benefit.tagBg}`}>{benefit.tag}</span>
-                      <h3 className="mt-2 text-[clamp(1.35rem,2.2vw,1.75rem)] font-black leading-tight text-slate-900">{benefit.title}</h3>
+                      <h3 className="mt-2 text-[clamp(1.215rem,1.98vw,1.575rem)] font-black leading-tight text-slate-900">{benefit.title}</h3>
                     </div>
                   </div>
-                  <p className="text-[clamp(1.0625rem,1.35vw,1.25rem)] leading-[1.8] text-slate-700">{benefit.detail}</p>
+                  <p className="text-[clamp(0.956rem,1.215vw,1.125rem)] leading-[1.8] text-slate-700">{benefit.detail}</p>
                 </div>
               </motion.div>
             </AnimatePresence>

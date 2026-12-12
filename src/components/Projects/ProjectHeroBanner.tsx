@@ -59,16 +59,16 @@ export default function ProjectHeroBanner({
         </div>
 
         <div className="space-y-2">
-          <h1 className={`font-tech font-black tracking-tight ${lg ? 'text-[clamp(2.1rem,4.4vw,3.25rem)] leading-[1.08]' : 'text-3xl sm:text-5xl'}`}>
+          <h1 className={`font-tech font-black tracking-tight ${lg ? 'text-[clamp(1.89rem,3.96vw,2.925rem)] leading-[1.08]' : 'text-3xl sm:text-5xl'}`}>
             <span style={{ color: 'color-mix(in srgb, var(--color-accent) 55%, white)' }}>{num}</span>
             <span className="mx-3 text-white/30">/</span>
             {title}
           </h1>
-          {tagline && <p className={`font-medium text-white/75 ${lg ? 'text-[clamp(1.125rem,1.6vw,1.375rem)]' : 'text-base sm:text-lg'}`}>“{tagline}”</p>}
+          {tagline && <p className={`font-medium text-white/75 ${lg ? 'text-[clamp(1.012rem,1.44vw,1.238rem)]' : 'text-base sm:text-lg'}`}>“{tagline}”</p>}
         </div>
 
         <div
-          className={`max-w-4xl rounded-2xl border border-white/10 bg-white/[0.06] text-white/80 ${lg ? 'p-5 text-[clamp(1.0625rem,1.35vw,1.25rem)] leading-[1.75] sm:p-7' : 'p-4 text-sm leading-relaxed sm:p-5'} [&_strong]:text-white [&_.border-t]:border-white/10`}
+          className={`max-w-4xl rounded-2xl border border-white/10 bg-white/[0.06] text-white/80 ${lg ? 'p-5 text-[clamp(0.956rem,1.215vw,1.125rem)] leading-[1.75] sm:p-7' : 'p-4 text-sm leading-relaxed sm:p-5'} [&_strong]:text-white [&_.border-t]:border-white/10`}
           style={{ borderLeft: '3px solid var(--color-accent)' }}
         >
           {children}

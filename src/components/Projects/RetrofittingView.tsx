@@ -170,16 +170,16 @@ function RetrofitIllustration() {
       <div className="relative mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <span className="re-eyebrow">RETROFIT AT A GLANCE</span>
-          <h3 className="mt-2 text-[clamp(1.35rem,2.4vw,1.75rem)] font-black text-slate-900">Same mechanical frame, modern control &amp; automation</h3>
+          <h3 className="mt-2 text-[clamp(1.215rem,2.16vw,1.575rem)] font-black text-slate-900">Same mechanical frame, modern control &amp; automation</h3>
         </div>
-        <span className="font-mono text-[13px] font-semibold text-slate-500">Manual loading → semi-automatic pneumatic</span>
+        <span className="font-mono text-[11.5px] font-semibold text-slate-500">Manual loading → semi-automatic pneumatic</span>
       </div>
 
       <div className="relative grid grid-cols-1 items-center gap-4 lg:grid-cols-[1fr_auto_1fr]">
         {/* BEFORE */}
         <motion.figure initial={{ opacity: 0, x: -20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }} className="re-stage rounded-2xl p-3 sm:p-4">
           <figcaption className="mb-1 flex items-center justify-between px-1">
-            <span className="text-[clamp(1rem,1.2vw,1.125rem)] font-black text-slate-900">Legacy Manual Machine</span>
+            <span className="text-[clamp(0.9rem,1.08vw,1.012rem)] font-black text-slate-900">Legacy Manual Machine</span>
             <span className="rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-[12.5px] font-bold text-red-600">BEFORE</span>
           </figcaption>
           <svg viewBox="0 0 360 216" className="h-auto w-full" role="img" aria-label="Legacy manual machine with hand lever loading">
@@ -203,13 +203,13 @@ function RetrofitIllustration() {
         {/* RETROFIT arrow */}
         <div className="flex items-center justify-center lg:flex-col">
           <span className="re-head-icon flex !h-14 !w-14 rotate-90 lg:rotate-0"><ArrowRight className="h-7 w-7" /></span>
-          <span className="ml-3 font-mono text-[13px] font-black tracking-[0.16em] text-[var(--color-accent)] lg:ml-0 lg:mt-2">RETROFIT</span>
+          <span className="ml-3 font-mono text-[11.5px] font-black tracking-[0.16em] text-[var(--color-accent)] lg:ml-0 lg:mt-2">RETROFIT</span>
         </div>
 
         {/* AFTER */}
         <motion.figure initial={{ opacity: 0, x: 20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.15 }} className="re-stage rounded-2xl p-3 sm:p-4">
           <figcaption className="mb-1 flex items-center justify-between px-1">
-            <span className="text-[clamp(1rem,1.2vw,1.125rem)] font-black text-slate-900">Retrofitted Machine</span>
+            <span className="text-[clamp(0.9rem,1.08vw,1.012rem)] font-black text-slate-900">Retrofitted Machine</span>
             <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[12.5px] font-bold text-emerald-700">AFTER</span>
           </figcaption>
           <svg viewBox="0 0 360 216" className="h-auto w-full" role="img" aria-label="Machine retrofitted with pneumatic cylinder, sensors and PLC">
@@ -402,9 +402,9 @@ export default function RetrofittingView() {
                     className={`re-card flex h-full w-full flex-col gap-3 rounded-2xl border p-5 text-left ${isSelected ? 're-card-active' : ''}`}
                   >
                     <IconTile>{card.icon}</IconTile>
-                    <span className="block text-[clamp(1.1rem,1.4vw,1.25rem)] font-black text-slate-900">{card.title}</span>
-                    <span className="block flex-1 text-[clamp(1rem,1.15vw,1.0625rem)] leading-snug text-slate-600">{card.summary}</span>
-                    <span className={`text-[14px] font-bold ${isSelected ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>
+                    <span className="block text-[clamp(0.99rem,1.26vw,1.125rem)] font-black text-slate-900">{card.title}</span>
+                    <span className="block flex-1 text-[clamp(0.9rem,1.035vw,0.956rem)] leading-snug text-slate-600">{card.summary}</span>
+                    <span className={`text-[12.5px] font-bold ${isSelected ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>
                       {isSelected ? '▶ Viewing Detail' : 'Click to inspect'}
                     </span>
                   </button>
@@ -428,17 +428,17 @@ export default function RetrofittingView() {
                   <div className="flex items-center gap-4">
                     <IconTile size="lg">{why.icon}</IconTile>
                     <div>
-                      <div className="text-[13px] font-bold uppercase tracking-[0.16em] text-[var(--color-accent)]">Retrofit Benefit</div>
-                      <h3 className="text-[clamp(1.35rem,2.2vw,1.75rem)] font-black leading-tight text-slate-900">{why.title}</h3>
+                      <div className="text-[11.5px] font-bold uppercase tracking-[0.16em] text-[var(--color-accent)]">Retrofit Benefit</div>
+                      <h3 className="text-[clamp(1.215rem,1.98vw,1.575rem)] font-black leading-tight text-slate-900">{why.title}</h3>
                     </div>
                   </div>
-                  <p className="text-[clamp(1.0625rem,1.35vw,1.25rem)] leading-[1.8] text-slate-700">
+                  <p className="text-[clamp(0.956rem,1.215vw,1.125rem)] leading-[1.8] text-slate-700">
                     <strong className="font-bold text-[var(--color-accent)]">{why.title}: </strong>
                     {why.detail}
                   </p>
                   <div className="flex items-start gap-3 rounded-2xl border border-[color-mix(in_srgb,var(--color-accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--color-accent)_7%,white)] p-4">
                     <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-accent)]" />
-                    <p className="text-[clamp(1rem,1.15vw,1.125rem)] font-semibold leading-relaxed text-slate-800">{why.summary}</p>
+                    <p className="text-[clamp(0.9rem,1.035vw,1.012rem)] font-semibold leading-relaxed text-slate-800">{why.summary}</p>
                   </div>
                 </div>
               </motion.div>
@@ -472,9 +472,9 @@ export default function RetrofittingView() {
                     <span className="font-mono text-[12.5px] font-semibold text-slate-400">SECTOR 0{idx + 1}</span>
                   </div>
                   <span className="re-chip relative w-fit">{a.subtitle}</span>
-                  <h4 className="relative text-[clamp(1.15rem,1.5vw,1.3rem)] font-black text-slate-900">{a.title}</h4>
-                  <p className="relative flex-1 text-[clamp(1rem,1.15vw,1.0625rem)] leading-relaxed text-slate-600">{a.desc}</p>
-                  <span className={`relative text-[14px] font-bold ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>
+                  <h4 className="relative text-[clamp(1.035rem,1.35vw,1.17rem)] font-black text-slate-900">{a.title}</h4>
+                  <p className="relative flex-1 text-[clamp(0.9rem,1.035vw,0.956rem)] leading-relaxed text-slate-600">{a.desc}</p>
+                  <span className={`relative text-[12.5px] font-bold ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>
                     {isActive ? '▼ ACTIVE' : 'Click to expand →'}
                   </span>
                 </button>
@@ -499,10 +499,10 @@ export default function RetrofittingView() {
             })()}
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-3">
-                <h3 className="text-[clamp(1.35rem,2.2vw,1.75rem)] font-black text-slate-900">{app.title}</h3>
+                <h3 className="text-[clamp(1.215rem,1.98vw,1.575rem)] font-black text-slate-900">{app.title}</h3>
                 <span className="re-chip">{app.subtitle}</span>
               </div>
-              <p className="text-[clamp(1.0625rem,1.35vw,1.25rem)] leading-[1.8] text-slate-700">{app.desc}</p>
+              <p className="text-[clamp(0.956rem,1.215vw,1.125rem)] leading-[1.8] text-slate-700">{app.desc}</p>
             </div>
           </motion.div>
         </AnimatePresence>
@@ -540,8 +540,8 @@ export default function RetrofittingView() {
                       >
                         <Icon className="h-6 w-6" strokeWidth={2.1} />
                       </span>
-                      <span className={`font-mono text-[13px] font-black ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>{st.num}</span>
-                      <span className={`text-[clamp(0.9rem,1vw,0.98rem)] font-extrabold leading-snug ${isActive ? 'text-slate-900' : 'text-slate-600'}`}>{st.title}</span>
+                      <span className={`font-mono text-[11.5px] font-black ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>{st.num}</span>
+                      <span className={`text-[clamp(0.81rem,0.9vw,0.882rem)] font-extrabold leading-snug ${isActive ? 'text-slate-900' : 'text-slate-600'}`}>{st.title}</span>
                     </button>
                   </li>
                 );
@@ -565,11 +565,11 @@ export default function RetrofittingView() {
               <div className="space-y-2">
                 <div className="flex items-center gap-3">
                   <span className="re-chip">STAGE {stage.num} DETAILS</span>
-                  <span className="text-[14px] font-semibold text-slate-400">{activeWorkflowStage + 1} of {workflowStages.length}</span>
+                  <span className="text-[12.5px] font-semibold text-slate-400">{activeWorkflowStage + 1} of {workflowStages.length}</span>
                 </div>
-                <h3 className="text-[clamp(1.4rem,2.4vw,1.85rem)] font-black leading-tight text-slate-900">{stage.title}</h3>
+                <h3 className="text-[clamp(1.26rem,2.16vw,1.665rem)] font-black leading-tight text-slate-900">{stage.title}</h3>
               </div>
-              <p className="text-[clamp(1.0625rem,1.35vw,1.25rem)] leading-[1.7] text-slate-700">{stage.desc}</p>
+              <p className="text-[clamp(0.956rem,1.215vw,1.125rem)] leading-[1.7] text-slate-700">{stage.desc}</p>
             </div>
 
             <div className="relative">
@@ -584,9 +584,9 @@ export default function RetrofittingView() {
                     <div key={item.label} className="re-mini space-y-3 p-5">
                       <div className="flex items-center gap-3">
                         <IconTile>{item.icon}</IconTile>
-                        <span className="text-[clamp(1.05rem,1.3vw,1.175rem)] font-extrabold text-slate-900">{item.label}</span>
+                        <span className="text-[clamp(0.945rem,1.17vw,1.058rem)] font-extrabold text-slate-900">{item.label}</span>
                       </div>
-                      <p className="text-[clamp(1rem,1.15vw,1.0625rem)] leading-relaxed text-slate-600">{item.detail}</p>
+                      <p className="text-[clamp(0.9rem,1.035vw,0.956rem)] leading-relaxed text-slate-600">{item.detail}</p>
                     </div>
                   ))}
                 </div>
@@ -607,8 +607,8 @@ export default function RetrofittingView() {
                       style={{ borderLeft: `4px solid ${item.severity === 'CRITICAL' ? '#ef4444' : item.severity === 'HIGH' ? '#f59e0b' : '#0ea5e9'}` }}
                     >
                       <div className="space-y-1.5">
-                        <div className="text-[clamp(1.05rem,1.3vw,1.175rem)] font-extrabold text-slate-900">{item.problem}</div>
-                        <div className="text-[clamp(1rem,1.15vw,1.0625rem)] leading-relaxed text-slate-600">{item.desc}</div>
+                        <div className="text-[clamp(0.945rem,1.17vw,1.058rem)] font-extrabold text-slate-900">{item.problem}</div>
+                        <div className="text-[clamp(0.9rem,1.035vw,0.956rem)] leading-relaxed text-slate-600">{item.desc}</div>
                       </div>
                       <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[12.5px] font-black ${
                         item.severity === 'CRITICAL' ? 'border-red-200 bg-red-50 text-red-600' :
@@ -633,8 +633,8 @@ export default function RetrofittingView() {
                     ].map((c, i) => (
                       <div key={c.comp} className="re-mini space-y-2 p-5 text-center">
                         <ComponentGlyph kind={i} />
-                        <div className="text-[clamp(1.02rem,1.25vw,1.125rem)] font-extrabold text-slate-900">{c.comp}</div>
-                        <div className="font-mono text-[clamp(0.95rem,1.1vw,1.02rem)] text-slate-600">{c.spec}</div>
+                        <div className="text-[clamp(0.918rem,1.125vw,1.012rem)] font-extrabold text-slate-900">{c.comp}</div>
+                        <div className="font-mono text-[clamp(0.855rem,0.99vw,0.918rem)] text-slate-600">{c.spec}</div>
                       </div>
                     ))}
                   </div>
@@ -657,8 +657,8 @@ export default function RetrofittingView() {
                       <div key={f.file} className="re-mini flex items-center gap-4 p-4">
                         <IconTile>{f.icon}</IconTile>
                         <div>
-                          <div className="text-[clamp(1.02rem,1.25vw,1.125rem)] font-extrabold text-slate-900">{f.file}</div>
-                          <div className="font-mono text-[clamp(0.95rem,1.1vw,1.02rem)] text-slate-500">{f.type}</div>
+                          <div className="text-[clamp(0.918rem,1.125vw,1.012rem)] font-extrabold text-slate-900">{f.file}</div>
+                          <div className="font-mono text-[clamp(0.855rem,0.99vw,0.918rem)] text-slate-500">{f.type}</div>
                         </div>
                       </div>
                     ))}
@@ -678,10 +678,10 @@ export default function RetrofittingView() {
                     ].map((item, i) => (
                       <div key={item.op} className="re-mini space-y-2 p-5">
                         <div className="flex items-center gap-2.5">
-                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[color-mix(in_srgb,var(--color-accent)_14%,white)] font-mono text-[14px] font-black text-[var(--color-accent)]">{i + 1}</span>
-                          <span className="text-[clamp(1.05rem,1.3vw,1.175rem)] font-extrabold text-[var(--color-accent)]">{item.op}</span>
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[color-mix(in_srgb,var(--color-accent)_14%,white)] font-mono text-[12.5px] font-black text-[var(--color-accent)]">{i + 1}</span>
+                          <span className="text-[clamp(0.945rem,1.17vw,1.058rem)] font-extrabold text-[var(--color-accent)]">{item.op}</span>
                         </div>
-                        <div className="text-[clamp(1rem,1.15vw,1.0625rem)] leading-relaxed text-slate-600">{item.detail}</div>
+                        <div className="text-[clamp(0.9rem,1.035vw,0.956rem)] leading-relaxed text-slate-600">{item.detail}</div>
                       </div>
                     ))}
                   </div>
@@ -705,7 +705,7 @@ export default function RetrofittingView() {
                         <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${item.done ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
                           <Check className="h-4 w-4" strokeWidth={3} />
                         </span>
-                        <span className="text-[clamp(1rem,1.15vw,1.0625rem)] font-medium leading-snug text-slate-800">{item.task}</span>
+                        <span className="text-[clamp(0.9rem,1.035vw,0.956rem)] font-medium leading-snug text-slate-800">{item.task}</span>
                       </div>
                     ))}
                   </div>
@@ -725,12 +725,12 @@ export default function RetrofittingView() {
                     ].map((row) => (
                       <div key={row.test} className="re-mini space-y-2 p-4">
                         <div className="flex items-start justify-between gap-2">
-                          <div className="text-[clamp(1rem,1.2vw,1.125rem)] font-extrabold text-slate-900">{row.test}</div>
-                          <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[13px] font-black ${row.pass ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                          <div className="text-[clamp(0.9rem,1.08vw,1.012rem)] font-extrabold text-slate-900">{row.test}</div>
+                          <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11.5px] font-black ${row.pass ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
                             {row.pass ? '✅ PASS' : '❌ FAIL'}
                           </span>
                         </div>
-                        <div className="font-mono text-[clamp(0.95rem,1.1vw,1.02rem)] text-slate-600">Result: {row.result} | Target: {row.target}</div>
+                        <div className="font-mono text-[clamp(0.855rem,0.99vw,0.918rem)] text-slate-600">Result: {row.result} | Target: {row.target}</div>
                       </div>
                     ))}
                   </div>
@@ -743,14 +743,14 @@ export default function RetrofittingView() {
               <button
                 onClick={() => setActiveWorkflowStage((i) => Math.max(0, i - 1))}
                 disabled={activeWorkflowStage === 0}
-                className="inline-flex items-center gap-1.5 rounded-[12px] border border-slate-200 bg-white px-4 py-2 text-[15px] font-bold text-slate-700 transition hover:border-slate-300 disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-[12px] border border-slate-200 bg-white px-4 py-2 text-[13.5px] font-bold text-slate-700 transition hover:border-slate-300 disabled:opacity-40"
               >
                 <ChevronLeft className="h-4 w-4" /> Previous
               </button>
               <button
                 onClick={() => setActiveWorkflowStage((i) => Math.min(workflowStages.length - 1, i + 1))}
                 disabled={activeWorkflowStage === workflowStages.length - 1}
-                className="inline-flex items-center gap-1.5 rounded-[12px] bg-[var(--color-accent)] px-4 py-2 text-[15px] font-bold text-white shadow-md transition hover:brightness-110 disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-[12px] bg-[var(--color-accent)] px-4 py-2 text-[13.5px] font-bold text-white shadow-md transition hover:brightness-110 disabled:opacity-40"
               >
                 Next stage <ChevronRight className="h-4 w-4" />
               </button>
@@ -771,18 +771,18 @@ export default function RetrofittingView() {
             {/* cycle-time highlight (values from the case study below) */}
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-6">
               <div className="rounded-2xl border border-red-100 bg-red-50/70 p-4 text-center sm:p-5">
-                <div className="text-[13px] font-bold uppercase tracking-[0.14em] text-red-500">Manual</div>
-                <div className="font-tech text-[clamp(2rem,4.5vw,3rem)] font-black leading-none text-red-600">45<span className="text-[0.45em]"> sec</span></div>
-                <div className="mt-1 text-[14px] font-semibold text-slate-500">per part</div>
+                <div className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-red-500">Manual</div>
+                <div className="font-tech text-[clamp(1.8rem,4.05vw,2.7rem)] font-black leading-none text-red-600">45<span className="text-[0.45em]"> sec</span></div>
+                <div className="mt-1 text-[12.5px] font-semibold text-slate-500">per part</div>
               </div>
               <div className="flex flex-col items-center gap-1">
                 <span className="re-head-icon flex !h-12 !w-12"><ArrowRight className="h-6 w-6" /></span>
                 <span className="font-mono text-[12px] font-black text-[var(--color-accent)]">+460%</span>
               </div>
               <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4 text-center sm:p-5">
-                <div className="text-[13px] font-bold uppercase tracking-[0.14em] text-emerald-600">Retrofitted</div>
-                <div className="font-tech text-[clamp(2rem,4.5vw,3rem)] font-black leading-none text-emerald-600">8<span className="text-[0.45em]"> sec</span></div>
-                <div className="mt-1 text-[14px] font-semibold text-slate-500">per stroke</div>
+                <div className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-emerald-600">Retrofitted</div>
+                <div className="font-tech text-[clamp(1.8rem,4.05vw,2.7rem)] font-black leading-none text-emerald-600">8<span className="text-[0.45em]"> sec</span></div>
+                <div className="mt-1 text-[12.5px] font-semibold text-slate-500">per stroke</div>
               </div>
             </div>
 
@@ -794,10 +794,10 @@ export default function RetrofittingView() {
               ].map((b, i) => (
                 <Reveal key={b.title} delay={i * 0.07}>
                   <div className={`h-full space-y-2 rounded-2xl border p-5 transition-transform duration-300 hover:-translate-y-1 ${b.bg}`}>
-                    <div className={`flex items-center gap-2.5 text-[clamp(1.1rem,1.4vw,1.25rem)] font-black ${b.color}`}>
+                    <div className={`flex items-center gap-2.5 text-[clamp(0.99rem,1.26vw,1.125rem)] font-black ${b.color}`}>
                       <span className="text-[1.5rem]">{b.icon}</span>{b.title}
                     </div>
-                    <p className="text-[clamp(1rem,1.2vw,1.0875rem)] leading-relaxed text-slate-700">{b.desc}</p>
+                    <p className="text-[clamp(0.9rem,1.08vw,0.979rem)] leading-relaxed text-slate-700">{b.desc}</p>
                   </div>
                 </Reveal>
               ))}
@@ -812,10 +812,10 @@ export default function RetrofittingView() {
           <div className="relative flex flex-col items-start justify-between gap-5 border-b border-slate-200 pb-6 lg:flex-row lg:items-end">
             <div>
               <span className="re-eyebrow"><Wrench className="h-4 w-4" /> BOOK CASE STUDY EXAMPLE</span>
-              <h2 className="mt-3 font-tech text-[clamp(1.6rem,3vw,2.25rem)] font-black leading-tight tracking-tight text-slate-900">
+              <h2 className="mt-3 font-tech text-[clamp(1.44rem,2.7vw,2.025rem)] font-black leading-tight tracking-tight text-slate-900">
                 MANUAL LOADING → SEMI-AUTOMATIC PNEUMATIC SYSTEM
               </h2>
-              <p className="mt-2 text-[clamp(1.0625rem,1.35vw,1.25rem)] text-slate-600">Interactive 3D Machine Retrofit Transformation</p>
+              <p className="mt-2 text-[clamp(0.956rem,1.215vw,1.125rem)] text-slate-600">Interactive 3D Machine Retrofit Transformation</p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -825,7 +825,7 @@ export default function RetrofittingView() {
                   <button
                     key={m}
                     onClick={() => setDisplayMode(m)}
-                    className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[15px] font-bold transition-all ${
+                    className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13.5px] font-bold transition-all ${
                       displayMode === m ? 'bg-[var(--color-accent)] text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
                     }`}
                   >
@@ -838,7 +838,7 @@ export default function RetrofittingView() {
               {displayMode === '3d' && (
                 <button
                   onClick={() => setIsAutomated(!isAutomated)}
-                  className={`rounded-[12px] px-4 py-2 font-mono text-[14px] font-bold text-white shadow-lg transition ${
+                  className={`rounded-[12px] px-4 py-2 font-mono text-[12.5px] font-bold text-white shadow-lg transition ${
                     isAutomated ? 'bg-[var(--color-accent)]' : 'bg-red-500'
                   }`}
                 >
@@ -862,7 +862,7 @@ export default function RetrofittingView() {
             </div>
 
             <div className="space-y-4 lg:col-span-4">
-              <h3 className="flex items-center gap-2 text-[clamp(1.1rem,1.4vw,1.25rem)] font-black uppercase tracking-wide text-slate-900">
+              <h3 className="flex items-center gap-2 text-[clamp(0.99rem,1.26vw,1.125rem)] font-black uppercase tracking-wide text-slate-900">
                 <ShieldCheck className="h-5 w-5 text-[var(--color-accent)]" /> Textbook Verified Benefits
               </h3>
               {[
@@ -871,8 +871,8 @@ export default function RetrofittingView() {
                 { t: '🛡️ Improved Safety', d: 'Proximity sensors and dual palm buttons ensure hand isolation before double-acting cylinder extension.' },
               ].map((b) => (
                 <div key={b.t} className="space-y-1.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md" style={{ borderLeft: '4px solid var(--color-accent)' }}>
-                  <div className="text-[clamp(1.02rem,1.25vw,1.125rem)] font-extrabold text-[var(--color-accent)]">{b.t}</div>
-                  <p className="text-[clamp(0.98rem,1.1vw,1.0625rem)] leading-relaxed text-slate-600">{b.d}</p>
+                  <div className="text-[clamp(0.918rem,1.125vw,1.012rem)] font-extrabold text-[var(--color-accent)]">{b.t}</div>
+                  <p className="text-[clamp(0.882rem,0.99vw,0.956rem)] leading-relaxed text-slate-600">{b.d}</p>
                 </div>
               ))}
             </div>

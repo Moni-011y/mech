@@ -154,9 +154,9 @@ export default function Industrial3dModelingView() {
                     <span className="re-head-icon flex !h-12 !w-12"><Icon className="h-6 w-6" /></span>
                     <span className="re-chip">{b.tag}</span>
                   </div>
-                  <h4 className="relative text-[clamp(1.3rem,1.7vw,1.6rem)] font-black leading-tight text-slate-900">{b.title}</h4>
+                  <h4 className="relative text-[clamp(1.17rem,1.53vw,1.44rem)] font-black leading-tight text-slate-900">{b.title}</h4>
                   <p className="npd-support relative flex-1">{b.desc}</p>
-                  <span className={`relative text-[14px] font-bold ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>
+                  <span className={`relative text-[12.5px] font-bold ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>
                     {isActive ? '▼ EXPANDED' : 'Click to expand →'}
                   </span>
                 </button>
@@ -205,11 +205,11 @@ export default function Industrial3dModelingView() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="h-2.5 w-2.5 rounded-full" style={{ background: ph.color }} />
-                    <span className="text-[clamp(1.1rem,1.3vw,1.25rem)] font-black text-[#0b2545]">{ph.phase}</span>
+                    <span className="text-[clamp(0.99rem,1.17vw,1.125rem)] font-black text-[#0b2545]">{ph.phase}</span>
                   </div>
                   <span className="font-mono text-[12.5px] font-bold text-slate-400">PHASE {pi + 1}</span>
                 </div>
-                <div className="mt-1 font-mono text-[13px] font-semibold text-slate-500">{ph.steps}</div>
+                <div className="mt-1 font-mono text-[11.5px] font-semibold text-slate-500">{ph.steps}</div>
                 <ol className="mt-4 space-y-2.5">
                   {ph.items.map(({ step, icon: Icon }, ii) => {
                     const stepNo = WORKFLOW_PHASES.slice(0, pi).reduce((n, p) => n + p.items.length, 0) + ii + 1;
@@ -219,7 +219,7 @@ export default function Industrial3dModelingView() {
                         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white" style={{ background: ph.color }}>
                           <Icon className="h-4 w-4" />
                         </span>
-                        <span className="min-w-0 flex-1 text-[clamp(1rem,1.1vw,1.06rem)] font-bold text-[#0b2545]">{step}</span>
+                        <span className="min-w-0 flex-1 text-[clamp(0.9rem,0.99vw,0.954rem)] font-bold text-[#0b2545]">{step}</span>
                         <span className="font-mono text-[12.5px] font-black text-slate-400">{String(stepNo).padStart(2, '0')}</span>
                       </li>
                     );
@@ -261,7 +261,7 @@ export default function Industrial3dModelingView() {
                     <span className="absolute right-3 top-3 font-mono text-[12.5px] font-bold text-slate-400">MODEL {String(i + 1).padStart(2, '0')}</span>
                   </div>
                   <div className="flex flex-1 flex-col gap-2 p-5">
-                    <h3 className="text-[clamp(1.4rem,1.8vw,1.7rem)] font-black leading-tight text-[#0b2545]">{g.title}</h3>
+                    <h3 className="text-[clamp(1.26rem,1.62vw,1.53rem)] font-black leading-tight text-[#0b2545]">{g.title}</h3>
                     <p className="npd-support flex-1">{g.use}</p>
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {g.features.map((f) => <span key={f} className="re-chip">{f}</span>)}
@@ -321,7 +321,7 @@ export default function Industrial3dModelingView() {
                   <li key={o.num}>
                     <button onClick={() => setActiveBottleOp(idx)} aria-current={isActive ? 'step' : undefined} className="group flex w-full flex-col items-center gap-2 text-center">
                       <span
-                        className={`relative z-[1] grid h-12 w-12 place-items-center rounded-2xl font-mono text-[15px] font-black transition-all duration-300 ${
+                        className={`relative z-[1] grid h-12 w-12 place-items-center rounded-2xl font-mono text-[13.5px] font-black transition-all duration-300 ${
                           isActive
                             ? 'scale-110 bg-[var(--color-accent)] text-white shadow-[0_0_0_6px_color-mix(in_srgb,var(--color-accent)_18%,transparent)]'
                             : done
@@ -331,7 +331,7 @@ export default function Industrial3dModelingView() {
                       >
                         {done ? <CircleCheck className="h-5 w-5" /> : o.num}
                       </span>
-                      <span className={`text-[clamp(0.88rem,1vw,0.98rem)] font-extrabold leading-snug ${isActive ? 'text-[#0b2545]' : 'text-slate-600'}`}>{o.name}</span>
+                      <span className={`text-[clamp(0.792rem,0.9vw,0.882rem)] font-extrabold leading-snug ${isActive ? 'text-[#0b2545]' : 'text-slate-600'}`}>{o.name}</span>
                     </button>
                   </li>
                 );
@@ -361,7 +361,7 @@ export default function Industrial3dModelingView() {
                   className="npd-blueprint flex flex-col gap-5 rounded-2xl p-5 sm:p-6 lg:col-span-5"
                 >
                   <div className="space-y-1.5">
-                    <span className="text-[13px] font-bold uppercase tracking-[0.16em] text-[var(--color-accent)]">STEP {op.num} OPERATION</span>
+                    <span className="text-[11.5px] font-bold uppercase tracking-[0.16em] text-[var(--color-accent)]">STEP {op.num} OPERATION</span>
                     <h3 className="npd-h3">{op.name}</h3>
                     <p className="npd-body">{op.desc}</p>
                   </div>
@@ -371,8 +371,8 @@ export default function Industrial3dModelingView() {
                     <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
                       {bottleOpDetails[activeBottleOp].map((r) => (
                         <div key={r.label} className="flex items-start justify-between gap-3 px-4 py-3">
-                          <span className="text-[clamp(0.95rem,1.05vw,1.02rem)] font-semibold text-slate-500">{r.label}</span>
-                          <span className="text-right text-[clamp(0.98rem,1.1vw,1.06rem)] font-bold text-[#0b2545]">{r.value}</span>
+                          <span className="text-[clamp(0.855rem,0.945vw,0.918rem)] font-semibold text-slate-500">{r.label}</span>
+                          <span className="text-right text-[clamp(0.882rem,0.99vw,0.954rem)] font-bold text-[#0b2545]">{r.value}</span>
                         </div>
                       ))}
                     </div>
@@ -382,14 +382,14 @@ export default function Industrial3dModelingView() {
                     <button
                       onClick={() => setActiveBottleOp((s) => Math.max(0, s - 1))}
                       disabled={activeBottleOp === 0}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[15px] font-bold text-slate-700 transition hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[13.5px] font-bold text-slate-700 transition hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <ChevronLeft className="h-4 w-4" /> Previous
                     </button>
                     <button
                       onClick={() => setActiveBottleOp((s) => Math.min(waterBottleOps.length - 1, s + 1))}
                       disabled={activeBottleOp === waterBottleOps.length - 1}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-accent)] px-4 py-2.5 text-[15px] font-bold text-white shadow-md transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-accent)] px-4 py-2.5 text-[13.5px] font-bold text-white shadow-md transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Next step <ChevronRight className="h-4 w-4" />
                     </button>

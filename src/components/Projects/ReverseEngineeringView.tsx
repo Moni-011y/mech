@@ -163,9 +163,9 @@ function ReversePipelineIllustration() {
       <div className="relative mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <span className="re-eyebrow">PROCESS AT A GLANCE</span>
-          <h3 className="mt-2 text-[clamp(1.35rem,2.4vw,1.75rem)] font-black text-slate-900">From physical part to manufacturing drawing</h3>
+          <h3 className="mt-2 text-[clamp(1.215rem,2.16vw,1.575rem)] font-black text-slate-900">From physical part to manufacturing drawing</h3>
         </div>
-        <span className="font-mono text-[13px] font-semibold text-slate-500">Gear Hub Shaft · AISI 1045</span>
+        <span className="font-mono text-[11.5px] font-semibold text-slate-500">Gear Hub Shaft · AISI 1045</span>
       </div>
 
       <div className="relative -mx-4 overflow-x-auto px-4 pb-2 [scrollbar-width:thin]">
@@ -194,8 +194,8 @@ function ReversePipelineIllustration() {
                   {art[i]}
                 </svg>
                 <div className="mt-1 text-[12px] font-black tracking-[0.14em] text-[var(--color-accent)]">0{i + 1}</div>
-                <div className="text-[clamp(1rem,1.2vw,1.125rem)] font-extrabold text-slate-900">{s.label}</div>
-                <div className="text-[14px] text-slate-500">{s.sub}</div>
+                <div className="text-[clamp(0.9rem,1.08vw,1.012rem)] font-extrabold text-slate-900">{s.label}</div>
+                <div className="text-[12.5px] text-slate-500">{s.sub}</div>
               </div>
               {i < stages.length - 1 && (
                 <span aria-hidden className="re-flow absolute -right-[13px] top-[62px] z-[1] flex h-6 w-6 items-center justify-center rounded-full bg-white shadow ring-1 ring-slate-200">
@@ -459,8 +459,8 @@ export default function ReverseEngineeringView() {
                   >
                     <IconTile>{card.icon}</IconTile>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[clamp(1rem,1.2vw,1.125rem)] font-extrabold tracking-wide text-slate-900">{card.title}</span>
-                      <span className="mt-1 block text-[clamp(0.98rem,1.1vw,1.0625rem)] leading-snug text-slate-600">{card.summary}</span>
+                      <span className="block text-[clamp(0.9rem,1.08vw,1.012rem)] font-extrabold tracking-wide text-slate-900">{card.title}</span>
+                      <span className="mt-1 block text-[clamp(0.882rem,0.99vw,0.956rem)] leading-snug text-slate-600">{card.summary}</span>
                     </span>
                     <ChevronRight className={`h-5 w-5 shrink-0 transition-transform ${isSelected ? 'translate-x-0.5 text-[var(--color-accent)]' : 'text-slate-300 group-hover:text-slate-400'}`} />
                   </button>
@@ -485,14 +485,14 @@ export default function ReverseEngineeringView() {
                   <div className="flex items-center gap-4">
                     <IconTile size="lg">{why.icon}</IconTile>
                     <div>
-                      <div className="text-[13px] font-bold uppercase tracking-[0.16em] text-[var(--color-accent)]">Textbook Context</div>
-                      <h3 className="text-[clamp(1.35rem,2.2vw,1.75rem)] font-black leading-tight text-slate-900">{why.title}</h3>
+                      <div className="text-[11.5px] font-bold uppercase tracking-[0.16em] text-[var(--color-accent)]">Textbook Context</div>
+                      <h3 className="text-[clamp(1.215rem,1.98vw,1.575rem)] font-black leading-tight text-slate-900">{why.title}</h3>
                     </div>
                   </div>
-                  <p className="text-[clamp(1.0625rem,1.35vw,1.25rem)] leading-[1.8] text-slate-700">{why.explanation}</p>
+                  <p className="text-[clamp(0.956rem,1.215vw,1.125rem)] leading-[1.8] text-slate-700">{why.explanation}</p>
                   <div className="flex items-start gap-3 rounded-2xl border border-[color-mix(in_srgb,var(--color-accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--color-accent)_7%,white)] p-4">
                     <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-accent)]" />
-                    <p className="text-[clamp(1rem,1.15vw,1.125rem)] font-semibold leading-relaxed text-slate-800">{why.summary}</p>
+                    <p className="text-[clamp(0.9rem,1.035vw,1.012rem)] font-semibold leading-relaxed text-slate-800">{why.summary}</p>
                   </div>
                 </div>
               </motion.div>
@@ -520,9 +520,9 @@ export default function ReverseEngineeringView() {
                       <IconTile size="lg">{app.icon}</IconTile>
                       <span className="re-chip">SECTOR 0{idx + 1}</span>
                     </div>
-                    <h4 className="text-[clamp(1.25rem,1.9vw,1.5rem)] font-black text-slate-900">{app.title}</h4>
-                    <p className="mt-1 text-[clamp(1.0625rem,1.3vw,1.1875rem)] font-bold text-[var(--color-accent)]">{app.subtitle}</p>
-                    <p className="mt-3 text-[clamp(1.0625rem,1.3vw,1.1875rem)] leading-[1.75] text-slate-600">{app.detail}</p>
+                    <h4 className="text-[clamp(1.125rem,1.71vw,1.35rem)] font-black text-slate-900">{app.title}</h4>
+                    <p className="mt-1 text-[clamp(0.956rem,1.17vw,1.069rem)] font-bold text-[var(--color-accent)]">{app.subtitle}</p>
+                    <p className="mt-3 text-[clamp(0.956rem,1.17vw,1.069rem)] leading-[1.75] text-slate-600">{app.detail}</p>
                   </div>
                 </button>
               </Reveal>
@@ -550,15 +550,15 @@ export default function ReverseEngineeringView() {
                       className={`re-step relative flex w-full items-center gap-4 rounded-2xl border p-3 pr-4 text-left ${isActive ? 're-step-active' : ''}`}
                     >
                       <span
-                        className={`relative z-[1] flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full font-tech text-[15px] font-black ${
+                        className={`relative z-[1] flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full font-tech text-[13.5px] font-black ${
                           isActive ? 'bg-[var(--color-accent)] text-white shadow-[0_0_0_5px_color-mix(in_srgb,var(--color-accent)_20%,transparent)]' : done ? 'bg-[color-mix(in_srgb,var(--color-accent)_18%,white)] text-[var(--color-accent)]' : 'bg-white text-slate-500 ring-1 ring-slate-200'
                         }`}
                       >
                         {done ? <Check className="h-4 w-4" strokeWidth={3} /> : s.num}
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-[clamp(1rem,1.2vw,1.125rem)] font-extrabold text-slate-900">{s.title}</span>
-                        <span className="block text-[clamp(0.95rem,1.05vw,1.03rem)] text-slate-500">{s.action}</span>
+                        <span className="block text-[clamp(0.9rem,1.08vw,1.012rem)] font-extrabold text-slate-900">{s.title}</span>
+                        <span className="block text-[clamp(0.855rem,0.945vw,0.927rem)] text-slate-500">{s.action}</span>
                       </span>
                     </button>
                   </li>
@@ -582,12 +582,12 @@ export default function ReverseEngineeringView() {
                 <div className="relative space-y-3 border-b border-slate-200 pb-5">
                   <div className="flex items-center gap-3">
                     <span className="re-chip">STEP {step.num} DETAILS</span>
-                    <span className="text-[14px] font-semibold text-slate-400">{activeWorkflowStep + 1} of {workflowSteps.length}</span>
+                    <span className="text-[12.5px] font-semibold text-slate-400">{activeWorkflowStep + 1} of {workflowSteps.length}</span>
                   </div>
-                  <h3 className="text-[clamp(1.35rem,2.2vw,1.75rem)] font-black leading-tight text-slate-900">
+                  <h3 className="text-[clamp(1.215rem,1.98vw,1.575rem)] font-black leading-tight text-slate-900">
                     {step.title} <span className="text-[var(--color-accent)]">— {step.action}</span>
                   </h3>
-                  <p className="text-[clamp(1.0625rem,1.35vw,1.25rem)] leading-[1.75] text-slate-700">{step.desc}</p>
+                  <p className="text-[clamp(0.956rem,1.215vw,1.125rem)] leading-[1.75] text-slate-700">{step.desc}</p>
                   <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
                     <div className="h-full rounded-full bg-[var(--color-accent)] transition-all duration-500" style={{ width: `${((activeWorkflowStep + 1) / workflowSteps.length) * 100}%` }} />
                   </div>
@@ -600,7 +600,7 @@ export default function ReverseEngineeringView() {
                       <Note>
                         <strong className="text-[var(--color-accent)] font-bold">Product Selection Stage:</strong> Gear Hub Shaft identified from industrial lathe gearbox. Physical part cleaned, inspected for fracture wear, and mounted on inspection V-blocks.
                       </Note>
-                      <p className="flex items-center gap-2 text-[clamp(0.98rem,1.1vw,1.0625rem)] font-medium text-slate-500">
+                      <p className="flex items-center gap-2 text-[clamp(0.882rem,0.99vw,0.956rem)] font-medium text-slate-500">
                         <Box className="h-5 w-5 text-[var(--color-accent)]" />
                         Interactive 3D Preview: Rotate the component to inspect physical features.
                       </p>
@@ -615,7 +615,7 @@ export default function ReverseEngineeringView() {
                           <button
                             key={t.name}
                             onClick={() => setSelectedTool(t.name)}
-                            className={`rounded-[12px] border px-4 py-2.5 text-[clamp(0.98rem,1.1vw,1.0625rem)] font-bold transition ${
+                            className={`rounded-[12px] border px-4 py-2.5 text-[clamp(0.882rem,0.99vw,0.956rem)] font-bold transition ${
                               selectedTool === t.name
                                 ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white shadow-md'
                                 : 'border-slate-200 bg-white text-slate-700 hover:border-[color-mix(in_srgb,var(--color-accent)_50%,transparent)]'
@@ -627,11 +627,11 @@ export default function ReverseEngineeringView() {
                       </div>
                       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h4 className="text-[clamp(1.125rem,1.5vw,1.3rem)] font-extrabold text-slate-900">{tool.name} Metrology Demo</h4>
+                          <h4 className="text-[clamp(1.012rem,1.35vw,1.17rem)] font-extrabold text-slate-900">{tool.name} Metrology Demo</h4>
                           <span className="re-chip">Accuracy: {tool.precision}</span>
                         </div>
-                        <p className="text-[clamp(1.0625rem,1.3vw,1.1875rem)] leading-relaxed text-slate-600">{tool.use}</p>
-                        <div className="rounded-xl border border-[color-mix(in_srgb,var(--color-accent)_25%,transparent)] bg-[#0b1a33] p-4 font-mono text-[clamp(0.95rem,1.1vw,1.05rem)] leading-relaxed text-sky-200">
+                        <p className="text-[clamp(0.956rem,1.17vw,1.069rem)] leading-relaxed text-slate-600">{tool.use}</p>
+                        <div className="rounded-xl border border-[color-mix(in_srgb,var(--color-accent)_25%,transparent)] bg-[#0b1a33] p-4 font-mono text-[clamp(0.855rem,0.99vw,0.945rem)] leading-relaxed text-sky-200">
                           ▶ Demonstration: {tool.demo}
                         </div>
                       </div>
@@ -641,12 +641,12 @@ export default function ReverseEngineeringView() {
                   {activeWorkflowStep === 2 && (
                     <div className="space-y-4">
                       <h4 className="re-subhead">Parametric CAD Software Reconstruction</h4>
-                      <p className="text-[clamp(1.0625rem,1.3vw,1.1875rem)] leading-relaxed text-slate-600">
+                      <p className="text-[clamp(0.956rem,1.17vw,1.069rem)] leading-relaxed text-slate-600">
                         Reconstructing feature timeline using 3D CAD modeling software mentioned in textbook:
                       </p>
                       <div className="grid grid-cols-2 gap-3">
                         {['SOLIDWORKS', 'Creo Parametric', 'CATIA V5/V6', 'Siemens NX CAD'].map((cad) => (
-                          <div key={cad} className="re-mini flex items-center gap-3 p-4 text-[clamp(1rem,1.2vw,1.125rem)] font-extrabold text-slate-800">
+                          <div key={cad} className="re-mini flex items-center gap-3 p-4 text-[clamp(0.9rem,1.08vw,1.012rem)] font-extrabold text-slate-800">
                             <Cpu className="h-5 w-5 shrink-0 text-[var(--color-accent)]" />
                             {cad}
                           </div>
@@ -660,7 +660,7 @@ export default function ReverseEngineeringView() {
                       <h4 className="re-subhead">Transition: 3D CAD Model → 2D Manufacturing Drawing</h4>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {['📐 Dimensions (ISO 2768-m)', '🎯 Tolerances (H7/js6 Fit)', '⌖ GD&T Runout (0.02 A)', '⚙️ Material (AISI 1045)'].map((d) => (
-                          <div key={d} className="re-mini p-4 font-mono text-[clamp(0.98rem,1.15vw,1.0625rem)] font-semibold text-slate-800">{d}</div>
+                          <div key={d} className="re-mini p-4 font-mono text-[clamp(0.882rem,1.035vw,0.956rem)] font-semibold text-slate-800">{d}</div>
                         ))}
                       </div>
                     </div>
@@ -678,13 +678,13 @@ export default function ReverseEngineeringView() {
                         ].map((row) => (
                           <div key={row.dim} className="re-mini space-y-2 p-4">
                             <div className="flex items-start justify-between gap-2">
-                              <div className="text-[clamp(1rem,1.2vw,1.125rem)] font-extrabold text-slate-900">{row.dim}</div>
-                              <div className={`shrink-0 rounded-full px-2.5 py-0.5 text-[13px] font-black ${row.pass ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                              <div className="text-[clamp(0.9rem,1.08vw,1.012rem)] font-extrabold text-slate-900">{row.dim}</div>
+                              <div className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11.5px] font-black ${row.pass ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
                                 {row.pass ? '✅ PASS' : '❌ FAIL'}
                               </div>
                             </div>
-                            <div className="font-mono text-[clamp(0.92rem,1.05vw,1rem)] text-slate-600">Measured: {row.measured} | CAD: {row.spec}</div>
-                            <div className="font-mono text-[clamp(0.92rem,1.05vw,1rem)] font-bold text-slate-500">Δ {row.delta}</div>
+                            <div className="font-mono text-[clamp(0.828rem,0.945vw,0.9rem)] text-slate-600">Measured: {row.measured} | CAD: {row.spec}</div>
+                            <div className="font-mono text-[clamp(0.828rem,0.945vw,0.9rem)] font-bold text-slate-500">Δ {row.delta}</div>
                           </div>
                         ))}
                       </div>
@@ -705,11 +705,11 @@ export default function ReverseEngineeringView() {
                           <div key={gdt.name} className="re-mini space-y-2 p-4">
                             <div className="flex items-center gap-3">
                               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-2 border-slate-800 bg-white text-xl font-bold text-slate-900">{gdt.symbol}</span>
-                              <span className="text-[clamp(1rem,1.2vw,1.125rem)] font-extrabold text-slate-900">{gdt.name}</span>
+                              <span className="text-[clamp(0.9rem,1.08vw,1.012rem)] font-extrabold text-slate-900">{gdt.name}</span>
                               <span className="re-chip ml-auto">{gdt.value}</span>
                             </div>
-                            <div className="text-[clamp(1rem,1.15vw,1.0625rem)] leading-snug text-slate-600">{gdt.desc}</div>
-                            <div className="font-mono text-[clamp(0.92rem,1.05vw,1rem)] font-semibold text-slate-500">Datum Ref: {gdt.datum}</div>
+                            <div className="text-[clamp(0.9rem,1.035vw,0.956rem)] leading-snug text-slate-600">{gdt.desc}</div>
+                            <div className="font-mono text-[clamp(0.828rem,0.945vw,0.9rem)] font-semibold text-slate-500">Datum Ref: {gdt.datum}</div>
                           </div>
                         ))}
                       </div>
@@ -729,11 +729,11 @@ export default function ReverseEngineeringView() {
                           <div key={pkg.dept} className="re-mini space-y-3 p-4">
                             <div className="flex items-center gap-2.5">
                               <span className="text-2xl">{pkg.icon}</span>
-                              <span className="text-[clamp(1rem,1.2vw,1.125rem)] font-extrabold text-slate-900">{pkg.dept}</span>
+                              <span className="text-[clamp(0.9rem,1.08vw,1.012rem)] font-extrabold text-slate-900">{pkg.dept}</span>
                             </div>
                             <ul className="space-y-2">
                               {pkg.items.map((item) => (
-                                <li key={item} className="flex items-start gap-2 text-[clamp(0.98rem,1.1vw,1.0625rem)] leading-snug text-slate-600">
+                                <li key={item} className="flex items-start gap-2 text-[clamp(0.882rem,0.99vw,0.956rem)] leading-snug text-slate-600">
                                   <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-accent)]" />
                                   {item}
                                 </li>
@@ -751,14 +751,14 @@ export default function ReverseEngineeringView() {
                   <button
                     onClick={() => setActiveWorkflowStep((i) => Math.max(0, i - 1))}
                     disabled={activeWorkflowStep === 0}
-                    className="inline-flex items-center gap-1.5 rounded-[12px] border border-slate-200 bg-white px-4 py-2 text-[15px] font-bold text-slate-700 transition hover:border-slate-300 disabled:opacity-40"
+                    className="inline-flex items-center gap-1.5 rounded-[12px] border border-slate-200 bg-white px-4 py-2 text-[13.5px] font-bold text-slate-700 transition hover:border-slate-300 disabled:opacity-40"
                   >
                     <ChevronLeft className="h-4 w-4" /> Previous
                   </button>
                   <button
                     onClick={() => setActiveWorkflowStep((i) => Math.min(workflowSteps.length - 1, i + 1))}
                     disabled={activeWorkflowStep === workflowSteps.length - 1}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-accent)] px-4 py-2 text-[15px] font-bold text-white shadow-md transition hover:brightness-110 disabled:opacity-40"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-accent)] px-4 py-2 text-[13.5px] font-bold text-white shadow-md transition hover:brightness-110 disabled:opacity-40"
                   >
                     Next step <ChevronRight className="h-4 w-4" />
                   </button>
@@ -792,10 +792,10 @@ export default function ReverseEngineeringView() {
                     <span className={`rounded-full border px-2.5 py-0.5 font-mono text-[12px] font-bold ${b.tagColor.replace('-400', '-600')} ${b.tagBg}`}>{b.tag}</span>
                   </div>
                   <div className="flex-1">
-                    <h4 className="text-[clamp(1.2rem,1.6vw,1.375rem)] font-black text-slate-900">{b.title}</h4>
-                    <p className="mt-2 text-[clamp(1.0625rem,1.25vw,1.15rem)] leading-relaxed text-slate-600">{b.summary}</p>
+                    <h4 className="text-[clamp(1.08rem,1.44vw,1.238rem)] font-black text-slate-900">{b.title}</h4>
+                    <p className="mt-2 text-[clamp(0.956rem,1.125vw,1.035rem)] leading-relaxed text-slate-600">{b.summary}</p>
                   </div>
-                  <span className={`text-[14px] font-bold ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>
+                  <span className={`text-[12.5px] font-bold ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>
                     {isActive ? '▼ EXPANDED' : 'Click to expand →'}
                   </span>
                 </button>
@@ -817,10 +817,10 @@ export default function ReverseEngineeringView() {
             <IconTile size="xl">{benefit.icon}</IconTile>
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-3">
-                <h3 className="text-[clamp(1.35rem,2.2vw,1.75rem)] font-black text-slate-900">{benefit.title}</h3>
+                <h3 className="text-[clamp(1.215rem,1.98vw,1.575rem)] font-black text-slate-900">{benefit.title}</h3>
                 <span className={`rounded-full border px-2.5 py-0.5 font-mono text-[12px] font-bold ${benefit.tagColor.replace('-400', '-600')} ${benefit.tagBg}`}>{benefit.tag}</span>
               </div>
-              <p className="text-[clamp(1.0625rem,1.35vw,1.25rem)] leading-[1.8] text-slate-700">{benefit.detail}</p>
+              <p className="text-[clamp(0.956rem,1.215vw,1.125rem)] leading-[1.8] text-slate-700">{benefit.detail}</p>
             </div>
           </motion.div>
         </AnimatePresence>
@@ -832,10 +832,10 @@ export default function ReverseEngineeringView() {
           <div className="relative flex flex-col items-start justify-between gap-5 border-b border-slate-200 pb-6 lg:flex-row lg:items-end">
             <div>
               <span className="re-eyebrow"><Ruler className="h-4 w-4" /> PRACTICAL BOOK CASE STUDY</span>
-              <h2 className="mt-3 font-tech text-[clamp(1.85rem,3.4vw,2.5rem)] font-black leading-tight tracking-tight text-slate-900">
+              <h2 className="mt-3 font-tech text-[clamp(1.665rem,3.06vw,2.25rem)] font-black leading-tight tracking-tight text-slate-900">
                 GEAR HUB SHAFT PROJECT
               </h2>
-              <p className="mt-2 text-[clamp(1.0625rem,1.35vw,1.25rem)] text-slate-600">
+              <p className="mt-2 text-[clamp(0.956rem,1.215vw,1.125rem)] text-slate-600">
                 <strong className="font-bold text-slate-800">Objective:</strong> Develop manufacturing drawings from an existing sample component.
               </p>
             </div>
@@ -847,7 +847,7 @@ export default function ReverseEngineeringView() {
                   <button
                     key={m}
                     onClick={() => setProjectDisplayMode(m)}
-                    className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[15px] font-bold transition-all ${
+                    className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13.5px] font-bold transition-all ${
                       projectDisplayMode === m ? 'bg-[var(--color-accent)] text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
                     }`}
                   >
@@ -882,7 +882,7 @@ export default function ReverseEngineeringView() {
             {/* Project Details Panel */}
             <div className="space-y-5 lg:col-span-4">
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <h3 className="mb-4 flex items-center gap-2 text-[clamp(1.1rem,1.4vw,1.25rem)] font-black uppercase tracking-wide text-slate-900">
+                <h3 className="mb-4 flex items-center gap-2 text-[clamp(0.99rem,1.26vw,1.125rem)] font-black uppercase tracking-wide text-slate-900">
                   <ClipboardList className="h-5 w-5 text-[var(--color-accent)]" /> Book Project Activities
                 </h3>
                 <ol className="space-y-3">
@@ -893,7 +893,7 @@ export default function ReverseEngineeringView() {
                     'GD&T Application (Concentricity & Runout)',
                     'Manufacturing Support (CNC Turning & Hobbing)',
                   ].map((a, i) => (
-                    <li key={a} className="flex items-start gap-3 text-[clamp(1rem,1.15vw,1.0625rem)] leading-snug text-slate-700">
+                    <li key={a} className="flex items-start gap-3 text-[clamp(0.9rem,1.035vw,0.956rem)] leading-snug text-slate-700">
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--color-accent)_14%,white)] text-[12px] font-black text-[var(--color-accent)]">{i + 1}</span>
                       {a}
                     </li>
@@ -902,7 +902,7 @@ export default function ReverseEngineeringView() {
               </div>
 
               <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                <div className="bg-[#0b1a33] px-5 py-3 font-mono text-[13px] font-bold uppercase tracking-wider text-sky-200">Component Specification Sheet</div>
+                <div className="bg-[#0b1a33] px-5 py-3 font-mono text-[11.5px] font-bold uppercase tracking-wider text-sky-200">Component Specification Sheet</div>
                 <dl className="divide-y divide-slate-100">
                   {[
                     ['Material:', 'Steel AISI 1045 (Medium Carbon)'],
@@ -910,7 +910,7 @@ export default function ReverseEngineeringView() {
                     ['Number of Teeth:', 'Z = 24'],
                     ['Shaft Journal:', 'Ø50.00 mm (h6 tolerance)'],
                   ].map(([k, v]) => (
-                    <div key={k} className="flex justify-between gap-3 px-5 py-3 text-[clamp(0.98rem,1.1vw,1.0625rem)]">
+                    <div key={k} className="flex justify-between gap-3 px-5 py-3 text-[clamp(0.882rem,0.99vw,0.956rem)]">
                       <dt className="font-semibold text-slate-500">{k}</dt>
                       <dd className="text-right font-bold text-slate-900">{v}</dd>
                     </div>

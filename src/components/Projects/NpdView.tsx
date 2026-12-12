@@ -234,8 +234,8 @@ export default function NpdView() {
                     >
                       <Icon className="h-6 w-6" strokeWidth={2.1} />
                     </span>
-                    <span className={`font-mono text-[13px] font-black ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>{st.num}</span>
-                    <span className={`text-[clamp(0.9rem,1vw,1rem)] font-extrabold leading-snug ${isActive ? 'text-[#0b2545]' : 'text-slate-600'}`}>{st.title}</span>
+                    <span className={`font-mono text-[11.5px] font-black ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>{st.num}</span>
+                    <span className={`text-[clamp(0.81rem,0.9vw,0.9rem)] font-extrabold leading-snug ${isActive ? 'text-[#0b2545]' : 'text-slate-600'}`}>{st.title}</span>
                   </button>
                 </li>
               );
@@ -258,7 +258,7 @@ export default function NpdView() {
             <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start">
               <span className="re-head-icon flex !h-16 !w-16"><StageIcon className="h-8 w-8" /></span>
               <div className="min-w-0 space-y-2">
-                <div className="text-[13px] font-bold uppercase tracking-[0.16em] text-[var(--color-accent)]">STAGE {stage.num} DETAILS</div>
+                <div className="text-[11.5px] font-bold uppercase tracking-[0.16em] text-[var(--color-accent)]">STAGE {stage.num} DETAILS</div>
                 <h3 className="npd-h3">{stage.title}</h3>
                 <span className="re-chip">{stage.action}</span>
                 <p className="npd-body max-w-3xl pt-1"><Hl>{stage.desc}</Hl></p>
@@ -342,11 +342,11 @@ export default function NpdView() {
                           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                             <div className="npd-metric">
                               <div className="font-mono text-[12.5px] font-bold uppercase tracking-wider text-slate-500">Result</div>
-                              <div className="text-[clamp(1.05rem,1.3vw,1.2rem)] font-black text-[#0b2545]">{row.result}</div>
+                              <div className="text-[clamp(0.945rem,1.17vw,1.08rem)] font-black text-[#0b2545]">{row.result}</div>
                             </div>
                             <div className="npd-metric">
                               <div className="font-mono text-[12.5px] font-bold uppercase tracking-wider text-slate-500">Target</div>
-                              <div className="text-[clamp(1.05rem,1.3vw,1.2rem)] font-black text-[var(--color-accent)]"><Hl>{row.target}</Hl></div>
+                              <div className="text-[clamp(0.945rem,1.17vw,1.08rem)] font-black text-[var(--color-accent)]"><Hl>{row.target}</Hl></div>
                             </div>
                           </div>
                         </div>
@@ -411,15 +411,15 @@ export default function NpdView() {
               <button
                 onClick={() => setActiveNpdStage((s) => Math.max(0, s - 1))}
                 disabled={activeNpdStage === 0}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[15px] font-bold text-slate-700 transition hover:border-slate-300 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[13.5px] font-bold text-slate-700 transition hover:border-slate-300 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronLeft className="h-4 w-4" /> Previous
               </button>
-              <span className="font-mono text-[13px] font-bold text-slate-400">{activeNpdStage + 1} / {npdTimeline.length}</span>
+              <span className="font-mono text-[11.5px] font-bold text-slate-400">{activeNpdStage + 1} / {npdTimeline.length}</span>
               <button
                 onClick={() => setActiveNpdStage((s) => Math.min(npdTimeline.length - 1, s + 1))}
                 disabled={activeNpdStage === npdTimeline.length - 1}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-accent)] px-4 py-2.5 text-[15px] font-bold text-white shadow-md transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-accent)] px-4 py-2.5 text-[13.5px] font-bold text-white shadow-md transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Next stage <ChevronRight className="h-4 w-4" />
               </button>
@@ -544,7 +544,7 @@ export default function NpdView() {
                   {displayMode === 'video' && (
                     <button
                       onClick={() => setDisplayMode('3d')}
-                      className="shrink-0 font-mono text-[13px] font-bold text-[var(--color-accent)] hover:underline"
+                      className="shrink-0 font-mono text-[11.5px] font-bold text-[var(--color-accent)] hover:underline"
                     >
                       View 3D Stage →
                     </button>
@@ -558,7 +558,7 @@ export default function NpdView() {
                       key={st.num}
                       onClick={() => setActiveNpdStage(idx)}
                       title={st.title}
-                      className={`rounded-lg py-2 font-mono text-[13px] font-black transition ${
+                      className={`rounded-lg py-2 font-mono text-[11.5px] font-black transition ${
                         idx === activeNpdStage ? 'bg-[var(--color-accent)] text-white shadow-md' : 'border border-slate-200 bg-white text-slate-500 hover:border-slate-300'
                       }`}
                     >
@@ -566,7 +566,7 @@ export default function NpdView() {
                     </button>
                   ))}
                 </div>
-                <div className="text-[clamp(1rem,1.15vw,1.1rem)] font-extrabold text-[#0b2545]">{stage.title}</div>
+                <div className="text-[clamp(0.9rem,1.035vw,0.99rem)] font-extrabold text-[#0b2545]">{stage.title}</div>
 
                 <div className="space-y-3">
                   <div className="re-stage flex gap-3 rounded-xl p-4">
@@ -580,7 +580,7 @@ export default function NpdView() {
                     <LogOut className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
                     <div>
                       <div className="font-mono text-[12.5px] font-bold uppercase tracking-wider text-emerald-700">Stage Output:</div>
-                      <div className="mt-0.5 text-[clamp(1rem,1.15vw,1.125rem)] font-bold leading-relaxed text-[#0b2545]"><Hl>{STAGE_OUTPUTS[activeNpdStage]}</Hl></div>
+                      <div className="mt-0.5 text-[clamp(0.9rem,1.035vw,1.012rem)] font-bold leading-relaxed text-[#0b2545]"><Hl>{STAGE_OUTPUTS[activeNpdStage]}</Hl></div>
                     </div>
                   </div>
                 </div>
@@ -616,7 +616,7 @@ export default function NpdView() {
                   </div>
                   <h4 className="npd-h4 relative">{b.title}</h4>
                   <p className="npd-support relative flex-1">{b.desc}</p>
-                  <span className={`relative text-[14px] font-bold ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>
+                  <span className={`relative text-[12.5px] font-bold ${isActive ? 'text-[var(--color-accent)]' : 'text-slate-400'}`}>
                     {isActive ? '▼ EXPANDED' : 'Click to expand →'}
                   </span>
                 </button>
