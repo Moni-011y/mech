@@ -139,8 +139,8 @@ export const TOPICS_MENU_TREE: TopicMenuItem[] = [
     title: 'SHEET METAL',
     link: '/topics/sheet-metal',
     icon: '✂️',
-    badge: 'COMING SOON',
-    desc: 'K-Factor, Bend Allowance, Flat Pattern & Press Brake',
+    badge: 'NEW',
+    desc: 'Fundamentals: thickness, bending, neutral axis, K-factor & flat pattern',
   },
 ];
 

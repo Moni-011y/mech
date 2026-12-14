@@ -12,6 +12,8 @@ import TitleBlockLearningSection from '../components/TitleBlock/TitleBlockLearni
 import EngineeringAnalysisSection from '../components/Analysis/EngineeringAnalysisSection';
 import GearsHub from '../components/Gear/GearsHub';
 import { BomAssemblyExplorer } from '../components/Topics/TopicVisuals';
+import SheetMetalHub from '../components/SheetMetal/SheetMetalHub';
+import SheetMetalFundamentals from '../components/SheetMetal/SheetMetalFundamentals';
 
 // Mini 3D Gear for the GEARS Card
 function MiniGear3D() {
@@ -261,22 +263,26 @@ export default function Topics() {
                 </div>
               </div>
 
-              {/* Card 6: SHEET METAL (COMING SOON) */}
-              <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-3 flex flex-col justify-between">
+              {/* Card 6: SHEET METAL */}
+              <div
+                onClick={() => navigate('/topics/sheet-metal')}
+                className="bg-white p-6 rounded-2xl border border-slate-200 hover:border-blue-300 transition-all cursor-pointer space-y-3 group shadow-sm hover:shadow-md flex flex-col justify-between"
+              >
                 <div>
                   <div className="flex justify-between items-center mb-2">
-                    <span className="text-2xl p-2 rounded-xl bg-white border border-slate-200">✂️</span>
-                    <span className="text-[10px] font-mono px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 border border-amber-200 font-bold">
-                      STATUS: COMING SOON
+                    <span className="text-2xl p-2 rounded-xl bg-slate-50 border border-slate-200">✂️</span>
+                    <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      NEW · CHAPTERS 1–3
                     </span>
                   </div>
-                  <h3 className="text-lg font-bold text-slate-900 font-tech">SHEET METAL</h3>
+                  <h3 className="text-lg font-bold text-slate-900 group-hover:text-blue-600 transition font-tech">SHEET METAL</h3>
                   <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                    K-Factor calculation, bend allowance, bend deduction, flat pattern unwrapping, and press brake tooling selection.
+                    Fundamentals of sheet metal: materials, thickness, bending deformation, bend radius and angle, neutral axis, K-factor and flat patterns.
                   </p>
                 </div>
-                <div className="text-xs font-mono text-amber-700 font-semibold pt-3 border-t border-slate-200">
-                  ⏳ UNDER DEVELOPMENT
+                <div className="text-xs font-mono text-blue-600 font-semibold pt-3 border-t border-slate-100 flex items-center justify-between">
+                  <span>INTERACTIVE 3D MODULE</span>
+                  <span>→</span>
                 </div>
               </div>
             </div>
@@ -387,18 +393,8 @@ export default function Topics() {
         )}
 
         {/* 6. SHEET METAL VIEW */}
-        {isRoute('/topics/sheet-metal') && (
-          <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm text-center space-y-4">
-            <span className="text-3xl">✂️</span>
-            <h2 className="text-2xl font-bold text-slate-900 font-tech">SHEET METAL MODULE</h2>
-            <span className="inline-block px-3 py-1 rounded-md bg-amber-50 text-amber-700 text-xs font-mono font-bold border border-amber-200">
-              STATUS: COMING SOON
-            </span>
-            <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
-              K-Factor calculations, bend allowance, bend deduction, flat pattern DXF unwrapping, and press brake punch/die selection modules are under active development.
-            </p>
-          </div>
-        )}
+        {isRoute('/topics/sheet-metal') &&
+          (isRoute('/topics/sheet-metal/fundamentals') ? <SheetMetalFundamentals /> : <SheetMetalHub />)}
       </main>
 
       <Footer />

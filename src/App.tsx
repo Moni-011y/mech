@@ -8,7 +8,6 @@ import GearLab from './pages/GearLab';
 import GdtLab from './pages/GdtLab';
 import BomLab from './pages/BomLab';
 
-import SheetMetal from './pages/SheetMetal';
 import GdtFundamentals from './pages/GdtFundamentals';
 import ToleranceModule from './pages/ToleranceModule';
 import BilateralIntroductionPage from './pages/BilateralIntroductionPage';
@@ -50,7 +49,7 @@ function App() {
           <Route path="/standards/tolerance/geometrical/:symbolId" element={<GdtSymbolPage />} />
           <Route path="/standards/tolerance/limit/stacked" element={<StackedLimitPage />} />
           <Route path="/standards/tolerance/limit/single-line" element={<SingleLineLimitPage />} />
-          <Route path="/sheet-metal" element={<SheetMetal />} />
+          <Route path="/sheet-metal" element={<Navigate to="/topics/sheet-metal" replace />} />
           {/* Catch-all route redirects to home */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
