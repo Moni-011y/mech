@@ -52,7 +52,7 @@ export const GEAR_CALC_TYPES: TypeSpec[] = [
     title: 'Manual Spur Gear Design Calculation',
     intro: 'Straight teeth parallel to the axis, for parallel shafts. Seven-step guided calculation.',
     inputs: [
-      { key: 'z', label: 'Number of Teeth (Z)', def: 30, min: 6, step: 1 },
+      { key: 'z', label: 'Number of Teeth (Z)', def: 30, min: 4, step: 1 },
       { key: 'm', label: 'Module (m) mm', def: 2, min: 0.5, step: 0.5 },
     ],
     assumptions: ['Pressure angle 20°, full-depth involute teeth.', 'Addendum = 1 m, dedendum = 1.25 m.'],
@@ -80,7 +80,7 @@ export const GEAR_CALC_TYPES: TypeSpec[] = [
     title: 'Manual Helical Gear Design Calculation',
     intro: 'Teeth cut at a helix angle β to the axis. Sizes are based on the normal module mn, the module of the hobbing cutter.',
     inputs: [
-      { key: 'z', label: 'Number of Teeth (Z)', def: 30, min: 6, step: 1 },
+      { key: 'z', label: 'Number of Teeth (Z)', def: 30, min: 4, step: 1 },
       { key: 'mn', label: 'Normal Module (mn) mm', def: 2, min: 0.5, step: 0.5 },
       { key: 'beta', label: 'Helix Angle (β) °', def: 20, min: 1, max: 45, step: 1 },
       { key: 'b', label: 'Face Width (b) mm', def: 30, min: 1, step: 1 },
@@ -119,8 +119,8 @@ export const GEAR_CALC_TYPES: TypeSpec[] = [
     title: 'Manual Straight Bevel Gear Design Calculation',
     intro: 'Conical gears for intersecting shafts. Dimensions are taken at the large (heel) end of the teeth; shafts at 90°.',
     inputs: [
-      { key: 'z1', label: 'Pinion Teeth (Z₁)', def: 20, min: 6, step: 1 },
-      { key: 'z2', label: 'Gear Teeth (Z₂)', def: 40, min: 6, step: 1 },
+      { key: 'z1', label: 'Pinion Teeth (Z₁)', def: 20, min: 4, step: 1 },
+      { key: 'z2', label: 'Gear Teeth (Z₂)', def: 40, min: 4, step: 1 },
       { key: 'm', label: 'Module at Large End (m) mm', def: 3, min: 0.5, step: 0.5 },
     ],
     assumptions: ['Shaft angle Σ = 90°, pressure angle 20°.', 'Equal addendum on pinion and gear: ha = m, hf = 1.25 m (a simplification; Gleason proportions use unequal addendums).'],
@@ -161,7 +161,7 @@ export const GEAR_CALC_TYPES: TypeSpec[] = [
     intro: 'A screw-like worm drives a wheel on a shaft at 90°. Gives large speed reductions in one stage.',
     inputs: [
       { key: 'z1', label: 'Worm Starts (Z₁)', def: 2, min: 1, max: 6, step: 1 },
-      { key: 'z2', label: 'Wheel Teeth (Z₂)', def: 40, min: 20, step: 1 },
+      { key: 'z2', label: 'Wheel Teeth (Z₂)', def: 40, min: 4, step: 1 },
       { key: 'm', label: 'Axial Module (m) mm', def: 4, min: 0.5, step: 0.5 },
       { key: 'q', label: 'Diameter Factor (q)', def: 10, min: 6, max: 20, step: 1 },
     ],
@@ -195,7 +195,7 @@ export const GEAR_CALC_TYPES: TypeSpec[] = [
     title: 'Manual Rack & Pinion Design Calculation',
     intro: 'A pinion meshing with a straight toothed bar converts rotation into linear motion.',
     inputs: [
-      { key: 'z', label: 'Pinion Teeth (Z)', def: 20, min: 6, step: 1 },
+      { key: 'z', label: 'Pinion Teeth (Z)', def: 20, min: 4, step: 1 },
       { key: 'm', label: 'Module (m) mm', def: 2, min: 0.5, step: 0.5 },
       { key: 'n', label: 'Pinion Speed (n) rpm', def: 60, min: 1, step: 1 },
       { key: 'Lr', label: 'Rack Length (L) mm', def: 500, min: 10, step: 10 },
@@ -228,8 +228,8 @@ export const GEAR_CALC_TYPES: TypeSpec[] = [
     title: 'Manual Internal Gear Design Calculation',
     intro: 'Teeth cut on the inside of a ring. The pinion runs inside it in the same direction of rotation.',
     inputs: [
-      { key: 'z', label: 'Internal Gear Teeth (Z₂)', def: 60, min: 20, step: 1 },
-      { key: 'zp', label: 'Pinion Teeth (Z₁)', def: 20, min: 6, step: 1 },
+      { key: 'z', label: 'Internal Gear Teeth (Z₂)', def: 60, min: 4, step: 1 },
+      { key: 'zp', label: 'Pinion Teeth (Z₁)', def: 20, min: 4, step: 1 },
       { key: 'm', label: 'Module (m) mm', def: 2, min: 0.5, step: 0.5 },
     ],
     assumptions: ['Pressure angle 20°, full-depth teeth.', 'For an internal gear the addendum points inward, so the tip circle is smaller than the pitch circle.'],
@@ -279,22 +279,46 @@ function SectionLabel({ text }: { text: string }) {
 }
 
 function NumberInput({ spec, value, onChange }: { spec: InputSpec; value: number; onChange: (v: number) => void }) {
+  return <BoundedNumberInput label={spec.label} value={value} onChange={onChange} min={spec.min} max={spec.max} step={spec.step} />;
+}
+
+/**
+ * Number box that lets the user type freely (e.g. "1" on the way to "12" while the minimum is 4).
+ * Values inside [min, max] apply immediately; anything else is clamped when the box loses focus.
+ */
+export function BoundedNumberInput({ label, value, onChange, min, max, step }: { label: string; value: number; onChange: (v: number) => void; min: number; max?: number; step?: number }) {
+  const [text, setText] = useState(String(value));
+  const hi = max ?? Infinity;
+  // reset / switching gear type changes the value from outside
+  useEffect(() => {
+    setText((t) => (Number(t) === value && t.trim() !== '' ? t : String(value)));
+  }, [value]);
+  const commit = () => {
+    const n = Number(text);
+    const v = text.trim() === '' || !Number.isFinite(n) ? value : Math.min(hi, Math.max(min, n));
+    setText(String(v));
+    if (v !== value) onChange(v);
+  };
   return (
     <div>
-      <label className="block text-[11px] font-mono text-text-secondary mb-1">{spec.label}</label>
+      <label className="block text-[11px] font-mono text-text-secondary mb-1">{label}</label>
       <input
         type="number"
-        value={value}
-        min={spec.min}
-        max={spec.max}
-        step={spec.step}
+        value={text}
+        min={min}
+        max={max}
+        step={step ?? 1}
         onChange={(e) => {
-          const raw = Number(e.target.value);
-          if (!Number.isFinite(raw)) return;
-          onChange(Math.min(spec.max ?? Infinity, Math.max(spec.min, raw)));
+          const t = e.target.value;
+          setText(t);
+          const n = Number(t);
+          if (t.trim() !== '' && Number.isFinite(n) && n >= min && n <= hi) onChange(n);
         }}
+        onBlur={commit}
+        onKeyDown={(e) => { if (e.key === 'Enter') commit(); }}
         className="w-full bg-background border border-border p-2 rounded-lg text-text-primary font-mono text-sm focus:outline-none focus:border-accent/60 transition"
       />
+      <span className="block text-[10px] font-mono text-text-secondary/70 mt-1">min {min}{max !== undefined ? ` · max ${max}` : ''}</span>
     </div>
   );
 }

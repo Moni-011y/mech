@@ -8,7 +8,7 @@ import BevelGearVideoPlayer from './BevelGearVideoPlayer';
 import WormGearVideoPlayer from './WormGearVideoPlayer';
 import RackPinionVideoPlayer from './RackPinionVideoPlayer';
 import InternalGearVideoPlayer from './InternalGearVideoPlayer';
-import { GEAR_CALC_TYPES, GearTypeCalc, findCalcType } from './GearTypeCalcs';
+import { GEAR_CALC_TYPES, GearTypeCalc, findCalcType, BoundedNumberInput } from './GearTypeCalcs';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 interface GearsHubProps {
@@ -70,19 +70,7 @@ function SupplBadge() {
 }
 
 function CalcInput({ label, value, onChange, min, step }: { label: string; value: number; onChange: (v: number) => void; min?: number; step?: number }) {
-  return (
-    <div>
-      <label className="block text-[11px] font-mono text-text-secondary mb-1">{label}</label>
-      <input
-        type="number"
-        value={value}
-        min={min ?? 1}
-        step={step ?? 1}
-        onChange={(e) => onChange(Math.max(min ?? 1, Number(e.target.value)))}
-        className="w-full bg-background border border-border p-2 rounded-lg text-text-primary font-mono text-sm focus:outline-none focus:border-accent/60 transition"
-      />
-    </div>
-  );
+  return <BoundedNumberInput label={label} value={value} onChange={onChange} min={min ?? 1} step={step} />;
 }
 
 function ResultRow({ label, value, unit, highlight }: { label: string; value: string; unit: string; highlight?: boolean }) {
@@ -1793,7 +1781,7 @@ function TopicModule() {
         <div className="bg-surface rounded-2xl border border-border p-6 space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <CalcInput label="Module (m) mm" value={m} onChange={setM} min={0.5} step={0.5} />
-            <CalcInput label="Number of Teeth (Z)" value={z} onChange={setZ} min={6} />
+            <CalcInput label="Number of Teeth (Z)" value={z} onChange={setZ} min={4} />
           </div>
           <div className="bg-surface-elevated rounded-xl border border-accent/30 p-4 font-mono text-sm space-y-1">
             <div className="text-text-secondary text-xs">Formula substitution:</div>
