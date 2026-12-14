@@ -20,6 +20,8 @@ const SEARCH_DATABASE: SearchItem[] = [
   { id: '8', title: 'Wheelchair Frame FEA Analysis', category: 'Projects', desc: 'Static structural FEA simulation, equivalent stress, deformation, and factor of safety.', link: '/projects' },
   { id: '9', title: 'Bill of Materials (BOM)', category: 'Topics', desc: 'EBOM, MBOM, Service BOM, single-level, and multi-level assembly BOM trees.', link: '/bom-calculator' },
   { id: '10', title: 'Drawing Title Block Studio', category: 'Topics', desc: 'ISO/ASME compliant drawing sheet title blocks, projection angles, and revisions.', link: '/topics' },
+  { id: '11', title: 'Fundamentals of Sheet Metal', category: 'Topics', desc: 'Thickness, bending deformation, neutral axis, bend radius and angle, flat pattern and K-factor.', link: '/topics/sheet-metal/fundamentals' },
+  { id: '12', title: 'Sheet Metal Design', category: 'Topics', desc: 'Sheet metal hub: learning modules and the handbook roadmap.', link: '/topics/sheet-metal' },
 ];
 
 export default function SearchModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {

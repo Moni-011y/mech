@@ -106,6 +106,11 @@ export default function Footer() {
                   Engineering Analysis (FEA)
                 </Link>
               </li>
+              <li>
+                <Link to="/topics/sheet-metal" className="inline-block hover:text-white hover:translate-x-1 transition-all">
+                  Sheet Metal Design
+                </Link>
+              </li>
             </ul>
           </StaggerItem>
 
