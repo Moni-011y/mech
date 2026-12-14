@@ -8,6 +8,7 @@ import BevelGearVideoPlayer from './BevelGearVideoPlayer';
 import WormGearVideoPlayer from './WormGearVideoPlayer';
 import RackPinionVideoPlayer from './RackPinionVideoPlayer';
 import InternalGearVideoPlayer from './InternalGearVideoPlayer';
+import { GEAR_CALC_TYPES, GearTypeCalc, findCalcType } from './GearTypeCalcs';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 interface GearsHubProps {
@@ -36,7 +37,7 @@ const SUBTOPICS = [
   { label: 'GEAR RATIO', path: '/topics/gears/ratio', icon: '🔢', subtitle: 'Speed reduction and torque multiplication formulas.' },
   { label: 'SPEED CALCULATION', path: '/topics/gears/speed-calculation', icon: '⚡', subtitle: 'RPM, gear speed relationships and transmission output.' },
   { label: 'MODULE', path: '/topics/gears/module', icon: '📐', subtitle: 'Module calculation, pitch diameter and metric gear sizing.' },
-  { label: 'MANUAL CALCULATION', path: '/topics/gears/calculation', icon: '🧮', subtitle: 'Step-by-step spur gear design calculations.' },
+  { label: 'MANUAL CALCULATION', path: '/topics/gears/calculation', icon: '🧮', subtitle: 'Step-by-step design calculations for spur, helical, bevel, worm, rack & pinion and internal gears.' },
   { label: 'HOW TO DRAW', path: '/topics/gears/how-to-draw', icon: '✏️', subtitle: '2D gear drawing and involute tooth profile construction.' },
   { label: 'REVERSE ENGINEERING', path: '/topics/gears/reverse-engineering', icon: '🔍', subtitle: 'Gear measurement, parameter identification and CAD replacement workflow.' },
 ];
@@ -1818,102 +1819,70 @@ function TopicModule() {
 }
 
 // T7 — MANUAL CALCULATION
+const CALC_DIAGRAM: Record<string, () => React.ReactElement> = {
+  spur: SpurGearSVG,
+  helical: HelicalGearSVG,
+  bevel: BevelGearSVG,
+  worm: WormGearSVG,
+  rack: RackPinionSVG,
+  internal: InternalGearSVG,
+};
+
 function TopicManualCalc() {
-  const [z, setZ] = useState(30);
-  const [m, setM] = useState(2);
-  const [showReset, setShowReset] = useState(false);
-  const [activeStep, setActiveStep] = useState<number | null>(null);
-  const d = m * z;
-  const ha = m;
-  const da = d + 2 * m;
-  const hf = 1.25 * m;
-  const df = d - 2 * hf;
-  const p = Math.PI * m;
-  const t = p / 2;
-  useEffect(() => { setShowReset(z !== 30 || m !== 2); }, [z, m]);
-  const reset = () => { setZ(30); setM(2); };
-  const steps = [
-    { num: 1, title: 'Pitch Diameter', formula: 'd = m × Z', calc: `d = ${m} × ${z}`, result: `${d.toFixed(1)} mm`, note: 'Primary gear size parameter.' },
-    { num: 2, title: 'Addendum', formula: 'ha = m', calc: `ha = ${m}`, result: `${ha.toFixed(1)} mm`, note: 'Standard full-depth assumption: addendum equals one module.' },
-    { num: 3, title: 'Outside Diameter', formula: 'da = d + 2m', calc: `da = ${d.toFixed(1)} + 2(${m})`, result: `${da.toFixed(1)} mm`, note: 'Maximum gear envelope diameter.' },
-    { num: 4, title: 'Dedendum', formula: 'hf ≈ 1.25m', calc: `hf = 1.25 × ${m}`, result: `${hf.toFixed(3)} mm`, note: 'Standard full-depth involute system. Provides bottom clearance.' },
-    { num: 5, title: 'Root Diameter', formula: 'df = d − 2hf', calc: `df = ${d.toFixed(1)} − 2(${hf.toFixed(3)})`, result: `${df.toFixed(1)} mm`, note: 'Diameter at tooth root. Critical for stress analysis.' },
-    { num: 6, title: 'Circular Pitch', formula: 'p = πm', calc: `p = π × ${m}`, result: `${p.toFixed(3)} mm`, note: 'Arc length between same point on adjacent teeth.' },
-    { num: 7, title: 'Tooth Thickness', formula: 't = p / 2', calc: `t = ${p.toFixed(3)} / 2`, result: `${t.toFixed(3)} mm`, note: 'Theoretical value; actual thickness is reduced for backlash.' },
-  ];
-  const r1 = useScrollReveal();
+  const { pathname } = useLocation();
+  // /topics/gears/calculation/<type>; anything else (e.g. /calculations) shows the spur gear
+  const seg = pathname.split('/topics/gears/calculation/')[1]?.split('/')[0];
+  const type = findCalcType(seg);
+  const Diagram = CALC_DIAGRAM[type.id];
   return (
     <div className="space-y-8">
-      <div className="bg-surface rounded-2xl border border-border p-6">
-        <span className="text-[10px] font-mono text-accent font-bold">CHAPTERS 9 & 10 • SOURCE CONTENT</span>
-        <h2 className="text-xl font-bold text-text-primary mt-0.5">Manual Spur Gear Design Calculation</h2>
-        <p className="text-xs text-text-secondary mt-1">Seven-step guided calculation. Click any step to expand its explanation.</p>
-      </div>
-
-      {/* Inputs */}
-      <div className="bg-surface rounded-2xl border border-border p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-text-primary">Input Parameters</h3>
-          {showReset && <button onClick={reset} className="text-[11px] font-mono text-red-400 hover:text-red-300 transition border border-red-400/30 rounded px-2 py-1">↺ RESET</button>}
+      <div className="bg-surface rounded-2xl border border-border p-6 grid gap-5 sm:grid-cols-[1fr_180px] items-center">
+        <div>
+          <span className="text-[10px] font-mono text-accent font-bold">CHAPTERS 9 & 10 • MANUAL DESIGN CALCULATION</span>
+          <h2 className="text-xl font-bold text-text-primary mt-0.5">{type.title}</h2>
+          <p className="text-xs text-text-secondary mt-1">{type.intro} Click any step to expand its explanation.</p>
         </div>
-        <div className="grid grid-cols-2 gap-4">
-          <CalcInput label="Number of Teeth (Z)" value={z} onChange={setZ} min={6} />
-          <CalcInput label="Module (m) mm" value={m} onChange={setM} min={0.5} step={0.5} />
+        <div className="hidden sm:block h-28 rounded-xl border border-border bg-surface-elevated p-2">
+          <Diagram />
         </div>
       </div>
 
-      {/* Steps */}
-      <div ref={r1.ref} className={`space-y-3 transition-all duration-700 ${r1.visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-        <SectionLabel text="7-STEP CALCULATION" />
-        {steps.map(s => (
-          <div
-            key={s.num}
-            className={`rounded-xl border overflow-hidden transition-all ${activeStep === s.num ? 'border-accent/60' : 'border-border hover:border-accent/30'}`}
-          >
-            <button
-              className="w-full flex items-center gap-4 p-4 text-left"
-              onClick={() => setActiveStep(activeStep === s.num ? null : s.num)}
+      {/* gear type selector */}
+      <div>
+        <SectionLabel text="SELECT GEAR TYPE" />
+        <div className="flex flex-wrap gap-2 text-xs font-mono" role="tablist" aria-label="Gear type">
+          {GEAR_CALC_TYPES.map((t) => (
+            <Link
+              key={t.id}
+              to={`/topics/gears/calculation/${t.id}`}
+              role="tab"
+              aria-selected={t.id === type.id}
+              className={`px-3 py-1.5 rounded-lg border transition ${
+                t.id === type.id ? 'bg-accent text-background font-bold border-accent' : 'bg-surface-elevated text-text-primary border-border hover:border-accent/40'
+              }`}
             >
-              <div className="w-8 h-8 rounded-full bg-accent/10 border border-accent/30 flex items-center justify-center text-xs font-mono font-bold text-accent shrink-0">{s.num}</div>
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-bold text-text-primary">{s.title}</div>
-                <div className="text-xs font-mono text-text-secondary">{s.formula}</div>
-              </div>
-              <div className="text-right shrink-0">
-                <div className="text-base font-bold text-accent font-mono">{s.result}</div>
-              </div>
-            </button>
-            {activeStep === s.num && (
-              <div className="px-4 pb-4 bg-surface-elevated/50 border-t border-border/40 space-y-2">
-                <div className="font-mono text-sm text-text-primary pt-2">{s.calc} = <strong className="text-accent">{s.result}</strong></div>
-                <p className="text-xs text-text-secondary">{s.note}</p>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-
-      {/* Results Summary */}
-      <div>
-        <SectionLabel text="RESULTS SUMMARY" />
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {steps.map(s => <ResultRow key={s.num} label={s.title} value={s.result.split(' ')[0]} unit={s.result.split(' ')[1] || ''} highlight={s.num === 1} />)}
+              {t.tab}
+            </Link>
+          ))}
         </div>
       </div>
 
-      {/* Second example */}
-      <div>
-        <SectionLabel text="DRAWING EXAMPLE — SOURCE BOOK" />
-        <div className="bg-surface rounded-2xl border border-border p-6 space-y-4">
-          <h4 className="text-sm font-bold text-text-primary">Example Parameters <SourceBadge /></h4>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {[
-              ['Teeth (Z)', '20'], ['Module (m)', '2 mm'], ['Pressure Angle', '20°'],
-              ['Pitch Diameter', '40 mm'], ['Outside Diameter', '44 mm'], ['Root Diameter', '35 mm'],
-            ].map(([l, v]) => <ResultRow key={l} label={l} value={v} unit="" />)}
+      <GearTypeCalc key={type.id} type={type.id} />
+
+      {type.id === 'spur' && (
+        <div>
+          <SectionLabel text="DRAWING EXAMPLE — SOURCE BOOK" />
+          <div className="bg-surface rounded-2xl border border-border p-6 space-y-4">
+            <h4 className="text-sm font-bold text-text-primary">Example Parameters <SourceBadge /></h4>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {[
+                ['Teeth (Z)', '20'], ['Module (m)', '2 mm'], ['Pressure Angle', '20°'],
+                ['Pitch Diameter', '40 mm'], ['Outside Diameter', '44 mm'], ['Root Diameter', '35 mm'],
+              ].map(([l, v]) => <ResultRow key={l} label={l} value={v} unit="" />)}
+            </div>
           </div>
         </div>
-      </div>
+      )}
       <NavRow backPath="/topics/gears" backLabel="GEARS HUB" prev={{ path: '/topics/gears/module', label: 'MODULE' }} next={{ path: '/topics/gears/how-to-draw', label: 'HOW TO DRAW' }} />
     </div>
   );
@@ -2251,7 +2220,7 @@ export default function GearsHub({ onBackToTopics }: GearsHubProps) {
                 key={st.path}
                 to={st.path}
                 className={`px-3 py-1.5 rounded-lg border transition ${
-                  pathname === st.path ? 'bg-accent text-background font-bold border-accent' : 'bg-surface-elevated text-text-primary border-border hover:border-accent/40'
+                  pathname === st.path || pathname.startsWith(st.path + '/') ? 'bg-accent text-background font-bold border-accent' : 'bg-surface-elevated text-text-primary border-border hover:border-accent/40'
                 }`}
               >
                 {st.label}
