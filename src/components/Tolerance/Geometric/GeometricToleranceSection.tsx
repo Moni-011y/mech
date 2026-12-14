@@ -15,6 +15,7 @@ const OBJECTIVES = [
 
 const CAT_TONE: Record<CategoryId, { ring: string; chip: string; sel: string }> = {
   form: { ring: 'hover:border-sky-400', chip: 'bg-sky-500', sel: 'border-sky-500 bg-sky-50' },
+  profile: { ring: 'hover:border-indigo-400', chip: 'bg-indigo-500', sel: 'border-indigo-500 bg-indigo-50' },
   orientation: { ring: 'hover:border-emerald-400', chip: 'bg-emerald-500', sel: 'border-emerald-500 bg-emerald-50' },
   location: { ring: 'hover:border-amber-400', chip: 'bg-amber-500', sel: 'border-amber-500 bg-amber-50' },
   runout: { ring: 'hover:border-violet-400', chip: 'bg-violet-500', sel: 'border-violet-500 bg-violet-50' },
@@ -39,7 +40,7 @@ export default function GeometricToleranceSection() {
         <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900">Geometrical Tolerance (GD&amp;T)</h1>
         <p className="text-base sm:text-lg leading-relaxed text-slate-700">
           Geometrical Dimensioning and Tolerancing (GD&amp;T) is an engineering language used to define the allowable variations in the geometry of a
-          manufactured component. It controls the shape, orientation, location, and runout of features to ensure accurate manufacturing, proper
+          manufactured component. It controls the form, profile, orientation, runout and location of features to ensure accurate manufacturing, proper
           assembly, and interchangeability.
         </p>
         <p className="text-base sm:text-lg leading-relaxed text-slate-700">
@@ -64,7 +65,7 @@ export default function GeometricToleranceSection() {
       {/* 3 · Category cards */}
       <section id="gdt-categories" className="space-y-4 scroll-mt-28">
         <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">GD&amp;T symbol categories</h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {CATEGORIES.map((c) => {
             const tone = CAT_TONE[c.id];
             const on = c.id === cat;

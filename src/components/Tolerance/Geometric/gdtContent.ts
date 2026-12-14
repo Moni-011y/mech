@@ -1,4 +1,4 @@
-export type CategoryId = 'form' | 'orientation' | 'location' | 'runout';
+export type CategoryId = 'form' | 'profile' | 'orientation' | 'runout' | 'location';
 
 export interface SymbolContent {
   id: string; // also the GdtSymbolSvg name and the route slug
@@ -27,6 +27,7 @@ export interface CategoryContent {
   needsDatum: string;
 }
 
+// display order: Form → Profile → Orientation → Runout → Location
 export const CATEGORIES: CategoryContent[] = [
   {
     id: 'form',
@@ -36,17 +37,17 @@ export const CATEGORIES: CategoryContent[] = [
     needsDatum: 'No datum',
   },
   {
-    id: 'orientation',
+    id: 'profile',
     letter: 'B',
-    title: 'Orientation Tolerances',
-    blurb: 'Control the angle of a feature relative to a datum.',
-    needsDatum: 'Datum required',
+    title: 'Profile Tolerances',
+    blurb: 'Control a line or surface relative to its true (basic) profile. Datums are optional.',
+    needsDatum: 'Datum optional',
   },
   {
-    id: 'location',
+    id: 'orientation',
     letter: 'C',
-    title: 'Location Tolerances',
-    blurb: 'Control where a feature sits relative to the specified datums.',
+    title: 'Orientation Tolerances',
+    blurb: 'Control the angle of a feature relative to a datum.',
     needsDatum: 'Datum required',
   },
   {
@@ -56,9 +57,16 @@ export const CATEGORIES: CategoryContent[] = [
     blurb: 'Control variation of rotating features measured around a datum axis.',
     needsDatum: 'Datum axis required',
   },
+  {
+    id: 'location',
+    letter: 'E',
+    title: 'Location Tolerances',
+    blurb: 'Control where a feature sits relative to the specified datums.',
+    needsDatum: 'Datum required',
+  },
 ];
 
-export const SYMBOLS: SymbolContent[] = [
+const SYMBOL_LIST: SymbolContent[] = [
   // ───────────── FORM ─────────────
   {
     id: 'straightness',
@@ -425,7 +433,71 @@ export const SYMBOLS: SymbolContent[] = [
     range: { tol: 0.1, tolMax: 0.2, dev: 0.06, devMax: 0.4 },
     camera: [1.2, 3.2, 9.4],
   },
+  // ───────────── PROFILE ─────────────
+  {
+    id: 'profile-line',
+    name: 'Profile of a Line',
+    category: 'profile',
+    short: 'How closely each line element follows its true curve.',
+    definition:
+      'Profile of a line controls how much each individual line element (cross-section) of a feature may deviate from its true profile, defined by basic dimensions.',
+    purpose: 'Ensures curved or irregular cross-sections, such as cam and airfoil sections, match the designed shape.',
+    howItWorks:
+      'At every cross-section the actual line element must lie between two curves offset from the true profile. By default the zone is bilateral: half the tolerance on each side of the true profile.',
+    zone: 'Two curves offset equally from the true profile in each cross-section, separated by the tolerance value.',
+    example:
+      'A cam follower track is checked section by section: every profile line must stay within 0.10 mm of the basic curve so the follower moves smoothly.',
+    applications: ['Cam profiles', 'Turbine and fan blade sections', 'Extruded profiles', 'Curved guide rails'],
+    keyPoints: [
+      'Checks one line element (cross-section) at a time, not the whole surface.',
+      'The true profile is defined by basic dimensions.',
+      'With no datum it controls form only; with datums it also controls orientation and location.',
+      'The zone is bilateral and equal unless the drawing specifies otherwise.',
+    ],
+    animation: [
+      'A block with a curved top built from its true (basic) profile.',
+      'A single cross-section sweeps across the part, showing two boundary curves.',
+      'The actual line element develops waviness about the true profile.',
+      'The part changes colour when a line element leaves the zone.',
+    ],
+    fcf: { tol: '0.10', diameter: false, datums: ['A'] },
+    range: { tol: 0.1, tolMax: 0.3, dev: 0.06, devMax: 0.4 },
+    camera: [3.4, 3.2, 8.2],
+  },
+  {
+    id: 'profile-surface',
+    name: 'Profile of a Surface',
+    category: 'profile',
+    short: 'How closely an entire surface follows its true shape.',
+    definition:
+      'Profile of a surface controls how much an entire surface may deviate from its true profile in three dimensions, defined by basic dimensions.',
+    purpose: 'Ensures complex 3D surfaces, such as castings, moulded parts and body panels, match the designed shape.',
+    howItWorks:
+      'Every point of the surface must lie between two surfaces offset from the true profile. It controls the whole surface at once, so it can also include form, orientation and location when datums are referenced.',
+    zone: 'Two surfaces offset equally from the true profile, separated by the tolerance value, covering the entire surface.',
+    example:
+      'The curved mating face of a die-cast housing must lie within 0.10 mm of its CAD surface relative to datum A so it seals against the cover.',
+    applications: ['Car body panels', 'Die-cast and moulded housings', 'Curved mating faces', 'Aerodynamic surfaces'],
+    keyPoints: [
+      'Controls the entire surface, not single cross-sections.',
+      'The true surface is defined by basic dimensions or the CAD model.',
+      'Datums are optional; adding them also controls orientation and location.',
+      'The most versatile geometric control for complex shapes.',
+    ],
+    animation: [
+      'A block with a curved top surface built from its true (basic) shape.',
+      'A translucent shell between two offset surfaces covers the whole face.',
+      'The actual surface becomes wavy about the true profile.',
+      'The part changes colour when the surface leaves the zone.',
+    ],
+    fcf: { tol: '0.10', diameter: false, datums: ['A'] },
+    range: { tol: 0.1, tolMax: 0.3, dev: 0.06, devMax: 0.4 },
+    camera: [4.2, 3.6, 7.8],
+  },
 ];
+
+// symbols in the same order as the categories
+export const SYMBOLS: SymbolContent[] = CATEGORIES.flatMap((c) => SYMBOL_LIST.filter((s) => s.category === c.id));
 
 export function symbolsOf(cat: CategoryId) {
   return SYMBOLS.filter((s) => s.category === cat);
@@ -464,6 +536,20 @@ export interface QuizQuestion {
 }
 
 export const QUIZZES: Record<CategoryId, QuizQuestion[]> = {
+  profile: [
+    {
+      q: 'What defines the true profile in a profile tolerance?',
+      options: ['Basic dimensions', 'The size tolerance', 'The surface finish', 'The material'],
+      answer: 0,
+      explanation: 'The true profile is a theoretically exact shape defined by basic (boxed) dimensions or the CAD model.',
+    },
+    {
+      q: 'How is the profile tolerance zone placed by default?',
+      options: ['Bilateral and equal about the true profile', 'Entirely outside the material', 'Entirely inside the material', 'Around a datum axis'],
+      answer: 0,
+      explanation: 'Unless the drawing says otherwise, half of the tolerance lies on each side of the true profile.',
+    },
+  ],
   form: [
     {
       q: 'Which of these controls does NOT need a datum reference?',

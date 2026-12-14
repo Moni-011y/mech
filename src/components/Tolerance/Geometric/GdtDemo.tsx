@@ -10,12 +10,15 @@ import { StraightnessScene, FlatnessScene, CircularityScene, CylindricityScene }
 import { ParallelismScene, PerpendicularityScene, AngularityScene } from './scenes/orientationScenes';
 import { PositionScene, ConcentricityScene, SymmetryScene } from './scenes/locationScenes';
 import { CircularRunoutScene, TotalRunoutScene } from './scenes/runoutScenes';
+import { ProfileLineScene, ProfileSurfaceScene } from './scenes/profileScenes';
 
 export const SCENES: Record<string, ComponentType<SceneProps>> = {
   straightness: StraightnessScene,
   flatness: FlatnessScene,
   circularity: CircularityScene,
   cylindricity: CylindricityScene,
+  'profile-line': ProfileLineScene,
+  'profile-surface': ProfileSurfaceScene,
   parallelism: ParallelismScene,
   perpendicularity: PerpendicularityScene,
   angularity: AngularityScene,

@@ -3,7 +3,6 @@ import { Box, Minus, Pause, PenTool, Play, Plus, RefreshCw, RotateCcw, Scan } fr
 import { SCENES, GdtViewport, useGdtAnimation } from '../Tolerance/Geometric/GdtDemo';
 import { findSymbol } from '../Tolerance/Geometric/gdtContent';
 import { K, STATUS_COL, getStatus, type Status } from '../Tolerance/Geometric/scenes/common';
-import { ProfileLineScene, ProfileSurfaceScene } from '../Tolerance/Geometric/scenes/profileScenes';
 
 /* ─────────────────────────── shared data ─────────────────────────── */
 
@@ -13,21 +12,12 @@ interface Setup {
   dev: number;
 }
 
-// the profile symbols are not part of the Geometrical Tolerance section, so they carry their own setup
-const EXTRA: Record<string, Setup> = {
-  'profile-line': { camera: [3.4, 3.2, 8.2], tol: 0.1, dev: 0.06 },
-  'profile-surface': { camera: [4.2, 3.6, 7.8], tol: 0.1, dev: 0.06 },
-};
-
-const EXTRA_SCENES = { 'profile-line': ProfileLineScene, 'profile-surface': ProfileSurfaceScene };
-
 function setupOf(id: string): Setup | null {
   const s = findSymbol(id);
-  if (s && s.id === id) return { camera: s.camera, tol: s.range.tol, dev: s.range.dev };
-  return EXTRA[id] ?? null;
+  return s ? { camera: s.camera, tol: s.range.tol, dev: s.range.dev } : null;
 }
 
-const sceneOf = (id: string) => SCENES[id] ?? EXTRA_SCENES[id as keyof typeof EXTRA_SCENES];
+const sceneOf = (id: string) => SCENES[id];
 
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -665,11 +655,9 @@ const DRAWINGS: Record<string, { caption: string; draw: Drawing }> = {
           <polyline points={pts(nominal)} fill="none" stroke={INK} strokeWidth={1.1} strokeDasharray="6 4" />
           <polyline points={pts(actual)} fill="none" stroke={col} strokeWidth={3} />
           <line x1={90} y1={245} x2={450} y2={245} stroke={DATUM} strokeWidth={2.4} />
-          <line x1={110} y1={245} x2={110} y2={f(110) - 4} stroke={DATUM} strokeWidth={2.4} />
           <DatumMark at={[300, 245]} dir="down" label="A" />
-          <DatumMark at={[110, 225]} dir="left" label="B" />
           <Basic x={cx + 4} y={200} text="R175" />
-          <Fcf x={150} y={24} cells={['⌓', '0.10', 'A', 'B']} />
+          <Fcf x={150} y={24} cells={['⌓', '0.10', 'A']} />
           <Leader path={[[165, 50], [165, f(165) - z / 2 - 4]]} arrow={arrow} />
         </>
       );
