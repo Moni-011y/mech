@@ -25,7 +25,7 @@ export default function SpecializedWheelchairVideoPlayer({
   const [showControls, setShowControls] = useState<boolean>(true);
   const controlsTimeoutRef = useRef<number | null>(null);
 
-  const videoSrc = '/gemini_generated_video_283d4de1.mp4';
+  const videoSrc = '/specialized_wheelchair_patent_demo.mp4';
 
   useEffect(() => {
     const video = videoRef.current;

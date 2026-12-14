@@ -397,8 +397,8 @@ export default function Navbar() {
                 <Link to="/workflow" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 hover:text-blue-600">Workflow</Link>
                 <Link to="/projects" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 hover:text-blue-600">Projects</Link>
                 <Link to="/topics" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 hover:text-blue-600">Topics</Link>
-                <Link to="/standards/gdt" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 hover:text-blue-600">GD&amp;T</Link>
                 <Link to="/standards/tolerance" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 hover:text-blue-600">Tolerance</Link>
+                <Link to="/standards/gdt" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 hover:text-blue-600">GD&amp;T</Link>
                 <Link to="/bom-calculator" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 hover:text-blue-600">BOM Lab</Link>
                 <Link to="/gear-lab" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-lg bg-blue-600 text-white text-center">3D Gear Lab</Link>
               </div>

@@ -1,114 +1,14 @@
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Accessibility, ArrowRight, Award, ChevronLeft, ChevronRight, FileCheck2, Gauge, Hammer, Landmark, Lightbulb, PenTool,
-  Scale, ShieldCheck, Sparkles, Stamp, Target, Workflow,
+  ArrowRight, Award, ChevronLeft, ChevronRight, FileCheck2, Gauge, Hammer, Landmark, Lightbulb, PenTool,
+  Scale, ShieldCheck, Stamp, Target, Workflow,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Caption, IconTile, Reveal, SectionHeader } from './ProjectLayoutKit';
 import ProjectHeroBanner from './ProjectHeroBanner';
-import { useFrame } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
-import * as THREE from 'three';
-import MechanicalViewer from '../MechanicalViewer/MechanicalViewer';
-import SpecializedWheelchairVideoPlayer from './SpecializedWheelchairVideoPlayer';
-
-// 3D Wheelchair Model based strictly on book's features
-function Wheelchair3D({ activeFeature }: { activeFeature: string | null }) {
-  const wheelLeftRef = useRef<THREE.Group>(null);
-  const wheelRightRef = useRef<THREE.Group>(null);
-
-  useFrame((_, delta) => {
-    if (wheelLeftRef.current && wheelRightRef.current) {
-      wheelLeftRef.current.rotation.z += delta * 0.5;
-      wheelRightRef.current.rotation.z += delta * 0.5;
-    }
-  });
-
-  return (
-    <group position={[0, -2, 0]}>
-      {/* Tubular Main Frame Structure */}
-      <group>
-        {/* Seat Base Bar */}
-        <mesh position={[0, 2, 0]}>
-          <boxGeometry args={[4, 0.4, 4]} />
-          <meshStandardMaterial color={activeFeature === 'Ergonomic Design' ? '#38BDF8' : '#334155'} />
-        </mesh>
-
-        {/* Backrest Frame */}
-        <mesh position={[0, 4.5, -1.9]}>
-          <boxGeometry args={[3.8, 4.5, 0.3]} />
-          <meshStandardMaterial color={activeFeature === 'Ergonomic Design' ? '#38BDF8' : '#1E293B'} />
-        </mesh>
-
-        {/* Armrests */}
-        <mesh position={[-2.1, 3.2, 0]}>
-          <boxGeometry args={[0.3, 0.4, 3.5]} />
-          <meshStandardMaterial color="#64748B" />
-        </mesh>
-        <mesh position={[2.1, 3.2, 0]}>
-          <boxGeometry args={[0.3, 0.4, 3.5]} />
-          <meshStandardMaterial color="#64748B" />
-        </mesh>
-      </group>
-
-      {/* Main Drive Wheels (Left & Right) */}
-      <group ref={wheelLeftRef} position={[-2.4, 2, 0]}>
-        <mesh rotation={[0, 0, Math.PI / 2]}>
-          <torusGeometry args={[2.5, 0.2, 16, 32]} />
-          <meshStandardMaterial color="#0F172A" roughness={0.9} />
-        </mesh>
-        {/* Spokes */}
-        {Array.from({ length: 8 }).map((_, i) => (
-          <mesh key={i} rotation={[0, 0, (i / 8) * Math.PI]}>
-            <cylinderGeometry args={[0.05, 0.05, 5, 8]} />
-            <meshStandardMaterial color="#CBD5E1" metalness={0.9} />
-          </mesh>
-        ))}
-      </group>
-
-      <group ref={wheelRightRef} position={[2.4, 2, 0]}>
-        <mesh rotation={[0, 0, Math.PI / 2]}>
-          <torusGeometry args={[2.5, 0.2, 16, 32]} />
-          <meshStandardMaterial color="#0F172A" roughness={0.9} />
-        </mesh>
-        {/* Spokes */}
-        {Array.from({ length: 8 }).map((_, i) => (
-          <mesh key={i} rotation={[0, 0, (i / 8) * Math.PI]}>
-            <cylinderGeometry args={[0.05, 0.05, 5, 8]} />
-            <meshStandardMaterial color="#CBD5E1" metalness={0.9} />
-          </mesh>
-        ))}
-      </group>
-
-      {/* Front Swivel Caster Wheels */}
-      <mesh position={[-1.5, 0.6, 2.2]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.6, 0.6, 0.3, 16]} />
-        <meshStandardMaterial color="#475569" />
-      </mesh>
-      <mesh position={[1.5, 0.6, 2.2]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.6, 0.6, 0.3, 16]} />
-        <meshStandardMaterial color="#475569" />
-      </mesh>
-
-      {/* Foldable Structure Hinge Bar */}
-      <mesh position={[0, 1.2, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.2, 0.2, 4.2, 16]} />
-        <meshStandardMaterial color={activeFeature === 'Foldable Structure' ? '#F59E0B' : '#16B8A6'} />
-      </mesh>
-
-      {/* Feature Callout Labels */}
-      {activeFeature && (
-        <Html position={[0, 6, 0]} center>
-          <div className="bg-surface-elevated/95 border border-accent text-accent px-3 py-1.5 rounded-lg text-xs font-mono font-bold shadow-2xl whitespace-nowrap">
-            🎯 FEATURE HIGHLIGHT: {activeFeature}
-          </div>
-        </Html>
-      )}
-    </group>
-  );
-}
+import WheelchairShowcase from './Wheelchair/WheelchairShowcase';
 
 const STAGE_ICONS: LucideIcon[] = [Target, Lightbulb, PenTool, Hammer, Gauge, FileCheck2];
 
@@ -291,10 +191,8 @@ function PatentDrawingIllustration() {
 
 export default function PatentProjectView() {
   const [activeStage, setActiveStage] = useState(0);
-  const [selectedFeature, setSelectedFeature] = useState<string | null>('Ergonomic Design');
   const [selectedImportance, setSelectedImportance] = useState(0);
   const [selectedBenefit, setSelectedBenefit] = useState(0);
-  const [displayMode, setDisplayMode] = useState<'video' | '3d'>('video');
 
   const patentImportance = [
     {
@@ -342,13 +240,6 @@ export default function PatentProjectView() {
     { num: '04', title: 'PROTOTYPE DEVELOPMENT', action: 'Physical Fabrication', detail: 'Fabricate functional prototype using lightweight alloy tubing and quick-release pins.' },
     { num: '05', title: 'TESTING', action: 'Load & Ergonomic Trial', detail: 'Perform static payload test, drop test, and user comfort trials.' },
     { num: '06', title: 'PATENT FILING', action: 'IP Protection', detail: 'Prepare patent specifications, claims, and orthographic drawings for IP office submission.' },
-  ];
-
-  const wheelchairFeatures = [
-    { name: 'Ergonomic Design', desc: 'Optimized posture support and lumbar seating angle reducing user fatigue.' },
-    { name: 'Foldable Structure', desc: 'Compact folding linkage for easy transport inside compact vehicle trunks.' },
-    { name: 'Improved Stability', desc: 'Wider wheelbase center of gravity preventing backward tipping on inclines.' },
-    { name: 'User-Friendly Mechanism', desc: 'Intuitive single-lever braking and smooth quick-release wheel locks.' },
   ];
 
   const patentBenefits = [
@@ -735,86 +626,9 @@ export default function PatentProjectView() {
         </Reveal>
       </section>
 
-      {/* PRACTICAL PATENT PROJECT EXAMPLE */}
+      {/* PRACTICAL PATENT PROJECT EXAMPLE — interactive 3D patent innovation showcase */}
       <Reveal>
-        <section className="re-project relative space-y-7 overflow-hidden rounded-[28px] p-6 sm:p-9">
-          <div className="relative flex flex-col items-start justify-between gap-5 border-b border-slate-200 pb-6 lg:flex-row lg:items-end">
-            <div>
-              <span className="re-eyebrow"><Accessibility className="h-4 w-4" /> BOOK PRACTICAL EXAMPLE</span>
-              <h2 className="mt-3 font-tech text-[clamp(1.575rem,2.88vw,2.16rem)] font-black leading-tight tracking-tight text-slate-900">SPECIALIZED WHEELCHAIR DEVELOPMENT</h2>
-              <p className="mt-2 text-[clamp(0.956rem,1.215vw,1.125rem)] text-slate-600">Interactive 3D Patent Innovation Model &amp; Demonstration</p>
-            </div>
-
-            {/* View Mode Toggle: Demonstration Video (Default) vs Interactive 3D */}
-            <div className="flex items-center rounded-[12px] border border-slate-200 bg-white p-1 shadow-sm">
-              {(['video', '3d'] as const).map((m) => (
-                <button
-                  key={m}
-                  onClick={() => setDisplayMode(m)}
-                  className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13.5px] font-bold transition-all ${
-                    displayMode === m ? 'bg-[var(--color-accent)] text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  <span>{m === 'video' ? '🎬' : '🧊'}</span>
-                  <span>{m === 'video' ? 'Patent Video' : 'Interactive 3D CAD'}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="relative grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-            <div className="h-[300px] overflow-hidden rounded-2xl border border-slate-200 shadow-lg sm:h-[460px] lg:col-span-7">
-              {displayMode === 'video' ? (
-                <SpecializedWheelchairVideoPlayer className="w-full h-full" onSwitchTo3d={() => setDisplayMode('3d')} show3dToggle={true} />
-              ) : (
-                <MechanicalViewer>
-                  <Wheelchair3D activeFeature={selectedFeature} />
-                </MechanicalViewer>
-              )}
-            </div>
-
-            <div className="space-y-4 lg:col-span-5">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="flex items-center gap-2 text-[clamp(0.99rem,1.26vw,1.125rem)] font-black uppercase tracking-wide text-slate-900">
-                  <Sparkles className="h-5 w-5 text-[var(--color-accent)]" /> Textbook Listed Features
-                </h3>
-                {displayMode === 'video' && (
-                  <button onClick={() => setDisplayMode('3d')} className="shrink-0 text-[12.5px] font-bold text-[var(--color-accent)] hover:underline">
-                    View 3D Highlight →
-                  </button>
-                )}
-              </div>
-
-              <div className="space-y-3">
-                {wheelchairFeatures.map((feat, i) => {
-                  const isSelected = selectedFeature === feat.name;
-                  return (
-                    <button
-                      key={feat.name}
-                      onClick={() => setSelectedFeature(feat.name)}
-                      className={`re-card flex w-full items-start gap-4 rounded-2xl border p-4 text-left ${isSelected ? 're-card-active' : ''}`}
-                    >
-                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-mono text-[12.5px] font-black ${isSelected ? 'bg-[var(--color-accent)] text-white' : 'bg-slate-100 text-slate-500'}`}>
-                        {String(i + 1).padStart(2, '0')}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-[clamp(0.945rem,1.17vw,1.058rem)] font-extrabold text-slate-900">{feat.name}</span>
-                          {isSelected && (
-                            <span className="font-mono text-[12px] font-bold text-[var(--color-accent)]">
-                              {displayMode === '3d' ? '▶ HIGHLIGHTED IN 3D' : '▶ SELECTED FEATURE'}
-                            </span>
-                          )}
-                        </span>
-                        <span className="mt-1 block text-[clamp(0.9rem,1.035vw,0.956rem)] leading-relaxed text-slate-600">{feat.desc}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </section>
+        <WheelchairShowcase />
       </Reveal>
 
       {/* PATENT BENEFITS */}

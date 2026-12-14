@@ -8,7 +8,7 @@ export default function SingleLineLimitPage() {
   return (
     <BilateralLayout
       crumbs={[
-        { label: 'Standards', to: '/standards' },
+        { label: 'GD&T', to: '/standards' },
         { label: 'Tolerance', to: '/standards/tolerance' },
         { label: 'Limit Tolerance', to: LIMIT_HOME },
         { label: 'Single-Line Limit Dimensions' },

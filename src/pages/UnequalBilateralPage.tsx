@@ -12,7 +12,7 @@ export default function UnequalBilateralPage() {
   return (
     <BilateralLayout
       crumbs={[
-        { label: 'Standards', to: '/standards' },
+        { label: 'GD&T', to: '/standards' },
         { label: 'Tolerance', to: '/standards/tolerance' },
         { label: 'Bilateral Tolerance', to: BILATERAL_HOME },
         { label: 'Unequal Bilateral' },

@@ -2608,7 +2608,7 @@ function FcfBuilder() {
 // ═══════════════════════════════════════════════════
 const TABS = [
   { id: 'theory', label: 'GD&T Fundamentals Guide' },
-  { id: 'lab', label: 'Mechanical Part 3D Lab' },
+  { id: 'lab', label: 'GD&T Symbols' },
   { id: 'fcf', label: 'FCF Builder' },
   { id: 'practice', label: 'Practice Quiz' },
 ];

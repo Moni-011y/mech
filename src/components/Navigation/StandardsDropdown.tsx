@@ -29,20 +29,20 @@ const ToleranceIcon = () => (
 
 const STANDARDS_MENU = [
   {
-    id: 'gdt',
-    title: 'GD&T FUNDAMENTALS',
-    link: '/standards/gdt',
-    desc: 'Geometric Dimensioning & Tolerancing — Symbols, Datums, Feature Control Frames, 3D Viz Lab',
-    detail: '15 Symbols · Datums · FCF Builder · 3D Interactive Lab',
-    Icon: GdtIcon,
-  },
-  {
     id: 'tolerance',
     title: 'TOLERANCE',
     link: '/standards/tolerance',
     desc: 'Dimensional Limits, Fits, Clearance & Interference — Interactive Shaft & Hole 3D Lab',
     detail: 'Limits · Fits · Clearance · Interference · 3D Shaft/Hole',
     Icon: ToleranceIcon,
+  },
+  {
+    id: 'gdt',
+    title: 'GD&T FUNDAMENTALS',
+    link: '/standards/gdt',
+    desc: 'Geometric Dimensioning & Tolerancing — Symbols, Datums, Feature Control Frames, 3D Viz Lab',
+    detail: '15 Symbols · Datums · FCF Builder · 3D Interactive Lab',
+    Icon: GdtIcon,
   },
 ];
 
@@ -88,7 +88,7 @@ export default function StandardsDropdown({ isOpen, onClose, onToggle }: Standar
             : 'text-slate-600 hover:text-blue-600 hover:bg-slate-50'
         }`}
       >
-        Standards
+        GD&amp;T
         <span className={`text-[10px] transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}>▾</span>
       </button>
 

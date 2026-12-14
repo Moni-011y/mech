@@ -21,6 +21,7 @@ const LESSONS = [
   { id: 'ch9-core', label: 'Tolerance Core', icon: BookOpen, color: 'text-blue-600', group: 'LEARN' },
   { id: 'types', label: 'Dimensional Tolerance', icon: Scale, color: 'text-amber-600', group: 'LEARN' },
   { id: 'dim-vs-geom', label: 'Geometrical Tolerance', icon: LayoutGrid, color: 'text-blue-600', group: 'LEARN' },
+  { id: 'geom-vs-dim', label: 'Geometrical vs Dimensional', icon: Scale, color: 'text-emerald-600', group: 'LEARN' },
   { id: 'fits', label: 'Types of Fits', icon: Settings2, color: 'text-violet-600', group: 'EXPLORE' },
   { id: 'calculator', label: 'Tolerance Calculator', icon: Calculator, color: 'text-blue-600', group: 'TOOLS' },
 ];
@@ -231,9 +232,13 @@ export default function ToleranceModule() {
           {activeLesson === 'dim-vs-geom' && (
             <section className="space-y-6">
               <GeometricToleranceSection />
-              <div className="pt-4">
-                <DimVsGeomSection />
-              </div>
+            </section>
+          )}
+
+          {/* ── GEOMETRICAL VS DIMENSIONAL (comparison table) ── */}
+          {activeLesson === 'geom-vs-dim' && (
+            <section className="space-y-6">
+              <DimVsGeomSection />
             </section>
           )}
 

@@ -2,20 +2,13 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import GdtSymbolSvg from '../../Gdt/GdtSymbolSvg';
-import { CATEGORIES, QUIZZES, symbolsOf, type CategoryId } from './gdtContent';
-import { GdtViewport } from './GdtDemo';
-import { PositionScene } from './scenes/locationScenes';
-import { K, getStatus, type Highlight } from './scenes/common';
-import FcfPanel from './FcfPanel';
-import DatumSection from './DatumSection';
-import QuizCard from './QuizCard';
+import { CATEGORIES, symbolsOf, type CategoryId } from './gdtContent';
 
 export const GEOM_HOME = '/standards/tolerance?lesson=dim-vs-geom';
 
 const OBJECTIVES = [
   'Understand the basic principles of GD&T.',
   'Identify and interpret standard GD&T symbols.',
-  'Understand datum references and feature control frames.',
   'Visualize geometric tolerance zones in 3D.',
   'Learn how GD&T is applied in real engineering components.',
 ];
@@ -35,12 +28,8 @@ function initialCategory(): CategoryId {
 
 export default function GeometricToleranceSection() {
   const [cat, setCat] = useState<CategoryId>(initialCategory);
-  const [fcfHl, setFcfHl] = useState<Highlight>('symbol');
   const category = CATEGORIES.find((c) => c.id === cat)!;
   const symbols = symbolsOf(cat);
-
-  const dev = 0.07;
-  const tol = 0.1;
 
   return (
     <div className="space-y-8">
@@ -136,42 +125,8 @@ export default function GeometricToleranceSection() {
             </Link>
           ))}
         </div>
-        <QuizCard key={cat} title={`${category.title} quiz`} questions={QUIZZES[cat]} />
       </section>
 
-      {/* 8 · Feature control frame */}
-      <section id="feature-control-frame" className="scroll-mt-28 space-y-5 rounded-3xl lx-glow lx-glow-white p-5 sm:p-8">
-        <div>
-          <div className="text-[11px] font-bold uppercase tracking-widest text-blue-600">Feature control frame</div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Reading a feature control frame</h2>
-          <p className="mt-2 text-base sm:text-lg leading-relaxed text-slate-700">
-            A feature control frame (FCF) is the rectangular box on a drawing that communicates the geometric characteristic symbol, the tolerance
-            value, the diameter symbol where applicable, the datum references where applicable, and any material condition modifiers (such as MMC
-            or LMC).
-          </p>
-        </div>
-        <div className="grid gap-5 lg:grid-cols-[1fr_1.1fr] items-start">
-          <FcfPanel
-            spec={{
-              symbolId: 'position',
-              symbolName: 'Position',
-              definition: 'Position controls the location of a feature relative to theoretically exact coordinates.',
-              tol: '0.10',
-              diameter: true,
-              datums: ['A', 'B', 'C'],
-              note: 'Material condition modifiers (Ⓜ MMC, Ⓛ LMC) may follow the tolerance or a datum when they apply.',
-            }}
-            onHighlight={setFcfHl}
-            featureLabel="Drilled hole on the plate"
-          />
-          <GdtViewport camera={[0.4, 6.4, 5.6]} className="h-[20rem] sm:h-[24rem]">
-            <PositionScene dv={dev * K} tz={tol * K} status={getStatus(dev, tol)} time={0} hl={fcfHl} devMm={dev} tolMm={tol} />
-          </GdtViewport>
-        </div>
-      </section>
-
-      {/* 9 · Datum reference system */}
-      <DatumSection />
     </div>
   );
 }

@@ -27,7 +27,7 @@ export default function GdtSymbolPage() {
   return (
     <BilateralLayout
       crumbs={[
-        { label: 'Standards', to: '/standards' },
+        { label: 'GD&T', to: '/standards' },
         { label: 'Tolerance', to: '/standards/tolerance' },
         { label: 'Geometrical Tolerance', to: backTo },
         { label: sym.name },

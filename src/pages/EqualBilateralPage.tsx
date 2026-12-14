@@ -11,7 +11,7 @@ export default function EqualBilateralPage() {
   return (
     <BilateralLayout
       crumbs={[
-        { label: 'Standards', to: '/standards' },
+        { label: 'GD&T', to: '/standards' },
         { label: 'Tolerance', to: '/standards/tolerance' },
         { label: 'Bilateral Tolerance', to: BILATERAL_HOME },
         { label: 'Equal Bilateral' },

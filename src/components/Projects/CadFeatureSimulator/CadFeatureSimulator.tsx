@@ -475,10 +475,11 @@ export default function CadFeatureSimulator() {
           </div>
         </div>
 
-        {/* Right: Feature Information Panel */}
-        <div className="xl:col-span-4 bg-surface p-5 sm:p-6 rounded-2xl border border-border shadow-xl space-y-5">
-          {/* Header */}
-          <div className="border-b border-border/50 pb-3 flex items-start justify-between gap-3">
+        {/* Right: Feature Information Panel — on desktop it matches the viewer height and scrolls inside */}
+        <div className="xl:col-span-4 xl:relative xl:self-stretch">
+        <div className="bg-surface p-5 sm:p-6 rounded-2xl border border-border shadow-xl space-y-5 xl:absolute xl:inset-0 xl:overflow-y-auto xl:overscroll-contain xl:pt-0 [scrollbar-width:thin] [scrollbar-color:rgba(100,116,139,.45)_transparent]">
+          {/* Header (stays pinned while the panel scrolls) */}
+          <div className="border-b border-border/50 pb-3 flex items-start justify-between gap-3 xl:sticky xl:top-0 xl:z-10 xl:-mx-6 xl:px-6 xl:pt-6 xl:bg-surface">
             <div>
               <span className="text-[12.5px] font-mono text-accent uppercase font-bold tracking-widest">
                 CAD OPERATION DETAIL
@@ -608,6 +609,7 @@ export default function CadFeatureSimulator() {
               </span>
             </div>
           </div>
+        </div>
         </div>
       </div>
     </div>

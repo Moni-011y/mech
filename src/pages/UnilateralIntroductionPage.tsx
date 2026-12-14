@@ -34,7 +34,7 @@ export default function UnilateralIntroductionPage() {
   return (
     <BilateralLayout
       crumbs={[
-        { label: 'Standards', to: '/standards' },
+        { label: 'GD&T', to: '/standards' },
         { label: 'Tolerance', to: '/standards/tolerance' },
         { label: 'Unilateral Tolerance' },
       ]}
