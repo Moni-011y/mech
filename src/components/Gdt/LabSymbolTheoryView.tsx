@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
+import SymbolAnimationPair from './SymbolAnimationPair';
 
 interface LabSymbolTheoryViewProps {
   symbol: {
@@ -192,6 +193,9 @@ export const LabSymbolTheoryView: React.FC<LabSymbolTheoryViewProps> = ({
             ))}
           </ul>
         </section>
+
+        {/* 3D (left) and 2D (right) animations, directly above Explore Video */}
+        <SymbolAnimationPair key={symbol.id} id={symbol.id} name={symbol.name} />
 
         {/* Bottom Video CTA */}
         <section className="rounded-3xl border border-cyan-300 bg-gradient-to-r from-slate-900 via-slate-800 to-cyan-950 p-6 sm:p-8 text-white shadow-lg">

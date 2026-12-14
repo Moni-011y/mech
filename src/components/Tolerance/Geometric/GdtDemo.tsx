@@ -65,16 +65,41 @@ function CameraRig({ camera, target }: { camera: [number, number, number]; targe
   return null;
 }
 
+// moves the camera along its current view ray so its distance is (default distance / zoom)
+function ZoomRig({ zoom, camera, target }: { zoom: number; camera: [number, number, number]; target: [number, number, number] }) {
+  const cam = useThree((st) => st.camera);
+  const controls = useThree((st) => st.controls) as OrbitControlsImpl | null;
+  useEffect(() => {
+    const t = controls ? controls.target : { x: target[0], y: target[1], z: target[2] };
+    const base = Math.hypot(camera[0] - target[0], camera[1] - target[1], camera[2] - target[2]);
+    const dx = cam.position.x - t.x;
+    const dy = cam.position.y - t.y;
+    const dz = cam.position.z - t.z;
+    const cur = Math.hypot(dx, dy, dz) || 1;
+    const k = base / zoom / cur;
+    cam.position.set(t.x + dx * k, t.y + dy * k, t.z + dz * k);
+    controls?.update();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zoom, controls]);
+  return null;
+}
+
 export function GdtViewport({
   camera,
   children,
   className = 'h-[24rem] sm:h-[30rem]',
   target = [0, 0, 0],
+  zoom,
+  viewKey = 0,
 }: {
   camera: [number, number, number];
   children: ReactNode;
   className?: string;
   target?: [number, number, number];
+  /** optional zoom factor (1 = the default framing), driven by on-screen buttons */
+  zoom?: number;
+  /** bump to restore the default camera framing */
+  viewKey?: number;
 }) {
   return (
     <div className={`relative w-full overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-sky-50 via-white to-blue-50 ${className}`}>
@@ -83,7 +108,8 @@ export function GdtViewport({
           <Studio />
           {children}
         </Suspense>
-        <CameraRig camera={camera} target={target} />
+        <CameraRig key={viewKey} camera={camera} target={target} />
+        {zoom !== undefined && <ZoomRig zoom={zoom} camera={camera} target={target} />}
         <OrbitControls makeDefault enablePan enableZoom={false} enableDamping target={target} />
       </Canvas>
       <div className="pointer-events-none absolute bottom-2 right-3 rounded bg-blue-50 border border-blue-100 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-blue-700">
