@@ -5,12 +5,19 @@ interface OrthographicProjectionVideoPlayerProps {
   className?: string;
   onToggleDiagram?: () => void;
   showDiagramToggle?: boolean;
+  /** video file in /public; defaults to the orthographic projection video */
+  src?: string;
+  title?: string;
+  subtitle?: string;
 }
 
 export default function OrthographicProjectionVideoPlayer({
   className = 'w-full h-auto',
   onToggleDiagram,
   showDiagramToggle = true,
+  src = '/gemini_generated_video_11e7a668.mp4',
+  title = 'Orthographic Projection Arrangement',
+  subtitle = '3D Part → 2D Top, Front & Side Views Alignment',
 }: OrthographicProjectionVideoPlayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -24,7 +31,7 @@ export default function OrthographicProjectionVideoPlayer({
   const [showControls, setShowControls] = useState<boolean>(true);
   const controlsTimeoutRef = useRef<number | null>(null);
 
-  const videoSrc = '/gemini_generated_video_11e7a668.mp4';
+  const videoSrc = src;
 
   useEffect(() => {
     const video = videoRef.current;
@@ -145,11 +152,11 @@ export default function OrthographicProjectionVideoPlayer({
             <div className="flex items-center gap-1.5">
               <span className="font-mono text-accent font-bold text-xs">📐</span>
               <span className="text-xs font-bold tracking-wider text-white uppercase">
-                Orthographic Projection Arrangement
+                {title}
               </span>
             </div>
             <span className="text-[10px] font-mono text-accent-bright/80">
-              3D Part → 2D Top, Front & Side Views Alignment
+              {subtitle}
             </span>
           </div>
         </div>

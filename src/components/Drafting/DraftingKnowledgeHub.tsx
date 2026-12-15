@@ -30,6 +30,7 @@ export default function DraftingKnowledgeHub({ onBack }: DraftingKnowledgeHubPro
   const [selectedDrawingType, setSelectedDrawingType] = useState<'ortho' | 'iso' | 'section' | 'detail' | 'assembly' | 'schematic' | 'mfg'>('ortho');
   // Orthographic view display mode (video vs schematic)
   const [orthoViewMode, setOrthoViewMode] = useState<'video' | 'schematic'>('video');
+  const [isoViewMode, setIsoViewMode] = useState<'video' | 'schematic'>('video');
   // Sectional cutaway view type
   const [activeCutawayType, setActiveCutawayType] = useState<'full' | 'half' | 'offset' | 'revolved'>('full');
 
@@ -556,9 +557,35 @@ export default function DraftingKnowledgeHub({ onBack }: DraftingKnowledgeHubPro
                   </p>
                 </div>
 
-                {/* Isometric Technical Diagram */}
-                <div className="lg:col-span-5 bg-background p-4 rounded-xl border border-border flex flex-col items-center">
-                  <span className="text-[10px] font-mono text-accent mb-2">ISOMETRIC AXES & COMPONENT BLOCK</span>
+                {/* Isometric Drawing Video (with switch to the axes diagram) */}
+                <div className="lg:col-span-5 flex flex-col gap-2">
+                  {isoViewMode === 'video' ? (
+                    <div className="flex flex-col gap-2">
+                      <div className="dk-keep">
+                        <OrthographicProjectionVideoPlayer
+                          src="/gemini_generated_video_ee1b76f2.mp4"
+                          title="Isometric Drawing"
+                          subtitle="3D Part → Isometric Pictorial View (30° Axes)"
+                          onToggleDiagram={() => setIsoViewMode('schematic')}
+                          showDiagramToggle={true}
+                        />
+                      </div>
+                      <p className="text-[10px] font-mono text-text-secondary text-center">
+                        Three axes equally inclined at 120° — provides instant spatial depth without perspective convergence.
+                      </p>
+                    </div>
+                  ) : (
+                  <div className="bg-background p-4 rounded-xl border border-border flex flex-col items-center">
+                  <div className="w-full flex items-center justify-between mb-2">
+                    <span className="text-[10px] font-mono text-accent">ISOMETRIC AXES & COMPONENT BLOCK</span>
+                    <button
+                      onClick={() => setIsoViewMode('video')}
+                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent/20 hover:bg-accent/30 text-accent text-[11px] font-mono font-bold border border-accent/40 transition"
+                    >
+                      <span>🎥</span>
+                      <span>Watch 3D Video</span>
+                    </button>
+                  </div>
                   <svg viewBox="0 0 240 200" className="w-full h-auto text-accent">
                     {/* Isometric axes */}
                     <line x1="120" y1="110" x2="120" y2="25" stroke="#ef4444" strokeWidth="1.5" />
@@ -588,6 +615,8 @@ export default function DraftingKnowledgeHub({ onBack }: DraftingKnowledgeHubPro
                   <p className="text-[10px] font-mono text-text-secondary text-center mt-2">
                     Three axes equally inclined at 120° — provides instant spatial depth without perspective convergence.
                   </p>
+                </div>
+                  )}
                 </div>
               </div>
             </div>
