@@ -190,7 +190,7 @@ function FlatCalc() {
               </>
             ) : (
               <>
-                Flat = {a} + {b} + {a} − 2 × {fmt(d.BD)} = <b className="text-cyan-300">{fmt(flat)} mm</b>
+                Flat = {a} + {b} + {a} − 2 × {fmt(d.BD, 3)} = <b className="text-cyan-300">{fmt(flat)} mm</b>
               </>
             )}
           </div>

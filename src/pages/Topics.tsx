@@ -19,6 +19,8 @@ import BendDeductionPage from '../components/SheetMetal/BendDeductionPage';
 import BendingRadiusPage from '../components/SheetMetal/BendingRadiusPage';
 import FlatPatternPage from '../components/SheetMetal/FlatPatternPage';
 import SolidWorksPage from '../components/SheetMetal/SolidWorksPage';
+import IndustrialExamplesPage from '../components/SheetMetal/IndustrialExamplesPage';
+import ExercisesPage from '../components/SheetMetal/ExercisesPage';
 
 // Mini 3D Gear for the GEARS Card
 function MiniGear3D() {
@@ -409,6 +411,10 @@ export default function Topics() {
             <FlatPatternPage />
           ) : isRoute('/topics/sheet-metal/solidworks') ? (
             <SolidWorksPage />
+          ) : isRoute('/topics/sheet-metal/industrial-examples') ? (
+            <IndustrialExamplesPage />
+          ) : isRoute('/topics/sheet-metal/exercises') ? (
+            <ExercisesPage />
           ) : isRoute('/topics/sheet-metal/fundamentals') ? (
             <SheetMetalFundamentals />
           ) : (

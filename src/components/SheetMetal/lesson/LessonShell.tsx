@@ -14,6 +14,8 @@ export const LESSONS = [
   { path: '/topics/sheet-metal/bending-radius', title: 'Bending Radius' },
   { path: '/topics/sheet-metal/flat-pattern', title: 'Flat Pattern' },
   { path: '/topics/sheet-metal/solidworks', title: 'SolidWorks Workflow' },
+  { path: '/topics/sheet-metal/industrial-examples', title: 'Industrial Examples' },
+  { path: '/topics/sheet-metal/exercises', title: 'Exercises' },
 ];
 
 const SECTIONS = [

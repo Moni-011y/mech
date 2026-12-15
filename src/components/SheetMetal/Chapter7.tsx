@@ -4,7 +4,7 @@ import { Reveal, Topic } from './blocks';
 
 /* Handbook §12 — Industrial best practices, §13 — Career opportunities */
 
-const PRACTICES = [
+export const PRACTICES = [
   { icon: Layers, title: 'Select the correct material', text: 'Choose material based on strength, weight, corrosion resistance, operating environment and manufacturing cost.' },
   { icon: CircleDot, title: 'Maintain suitable bend radii', text: 'Avoid unnecessarily sharp bends. Follow material and tooling recommendations.' },
   { icon: Scissors, title: 'Consider bend relief', text: 'Provide suitable reliefs where required to prevent tearing, overlapping or interference near bends.' },

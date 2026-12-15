@@ -13,7 +13,7 @@ import type { SheetSpec } from './sheetGeometry';
 
 const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
-function SpecTable({ rows, head = ['Parameter', 'Value'] }: { rows: [string, string][]; head?: [string, string] }) {
+export function SpecTable({ rows, head = ['Parameter', 'Value'] }: { rows: [string, string][]; head?: [string, string] }) {
   return (
     <div className="sm-calc">
       <div className="grid grid-cols-2 bg-[#0b2545] px-4 py-2 text-[12px] font-extrabold uppercase tracking-wider text-white">
@@ -238,7 +238,7 @@ function uChannelHalf(K: number): SheetSpec {
   };
 }
 
-function UChannel3D({ K, reveal }: { K: number; reveal: boolean }) {
+export function UChannel3D({ K, reveal }: { K: number; reveal: boolean }) {
   const near = useNearViewport<HTMLDivElement>('100px');
   const clock = useLoopClock(8, true, near.near);
   const t = clock.time;

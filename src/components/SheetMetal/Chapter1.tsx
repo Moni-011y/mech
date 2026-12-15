@@ -15,7 +15,7 @@ const PROCESSES = [
   { name: 'Assembling', icon: Wrench },
 ];
 
-const APPS = [
+export const APPS = [
   {
     icon: Zap,
     industry: 'Electrical & electronics',

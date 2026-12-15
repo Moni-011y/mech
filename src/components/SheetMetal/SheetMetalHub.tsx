@@ -18,8 +18,8 @@ const NEXT: { n: string; title: string; main: string; link?: string }[] = [
   { n: '06', title: 'Bending Radius', main: 'Radius selection and manufacturing', link: '/topics/sheet-metal/bending-radius' },
   { n: '07', title: 'Flat Pattern', main: 'Developed length calculations', link: '/topics/sheet-metal/flat-pattern' },
   { n: '08', title: 'SolidWorks', main: 'Sheet metal features and settings', link: '/topics/sheet-metal/solidworks' },
-  { n: '09', title: 'Industrial Examples', main: 'L, U, Z brackets and enclosures' },
-  { n: '10', title: 'Exercises', main: 'Engineering problems with answers' },
+  { n: '09', title: 'Industrial Examples', main: 'L, U, Z brackets and enclosures', link: '/topics/sheet-metal/industrial-examples' },
+  { n: '10', title: 'Exercises', main: 'Engineering problems with answers', link: '/topics/sheet-metal/exercises' },
 ];
 
 /** static CAD-style illustration: flat blank → L-bracket */
