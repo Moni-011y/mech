@@ -39,6 +39,10 @@ export type SectionShow = {
   regions?: 'none' | 'compression' | 'tension' | 'both';
   kt?: boolean;
   thickness?: boolean;
+  /** tint both flanges (the straight legs either side of the bend) */
+  flanges?: boolean;
+  /** tint the bend region between the two tangent lines */
+  bend?: boolean;
 };
 
 /** cross-section of a single bend: inside / outside surfaces, optional radii, neutral axis, K·t */
@@ -111,6 +115,16 @@ export function BendSectionSvg({
       </defs>
       <polygon points={pts(body)} fill={`url(#h-${uid})`} stroke="none" />
       <polygon points={pts(body)} fill="rgba(226,232,240,.55)" stroke="none" />
+      {show.flanges && (
+        <g className="sm-fade">
+          <polygon points={pts([P(-L1, 0), P(0, 0), P(0, t), P(-L1, t)])} fill="rgba(6,182,212,.35)" />
+          <polygon points={pts([P(...arc(R, th)), along(R), along(Ro), P(...arc(Ro, th))])} fill="rgba(6,182,212,.35)" />
+          <Tag at={[P(-L1 * 0.55, t)[0], P(-L1 * 0.55, t)[1] - 16]} color="#0e7490">
+            Flange
+          </Tag>
+        </g>
+      )}
+      {show.bend && <polygon className="sm-fade" points={pts(band(R, Ro))} fill="rgba(37,99,235,.28)" />}
       {(regions === 'compression' || regions === 'both') && <polygon className="sm-fade" points={pts(band(R, Rn))} fill="rgba(37,99,235,.32)" />}
       {(regions === 'tension' || regions === 'both') && <polygon className="sm-fade" points={pts(band(Rn, Ro))} fill="rgba(239,68,68,.28)" />}
       <polyline points={pts(inside)} fill="none" stroke="#0b2545" strokeWidth={2.4} />

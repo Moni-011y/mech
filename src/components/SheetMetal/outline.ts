@@ -21,7 +21,7 @@ export const CHAPTERS: ChapterRef[] = [
     short: 'Introduction',
     topics: [
       { id: 'sm-1-1', num: '1.1', title: 'What is Sheet Metal?' },
-      { id: 'sm-1-2', num: '1.2', title: 'Applications of Sheet Metal' },
+      { id: 'sm-1-2', num: '1.2', title: 'Industrial Applications' },
       { id: 'sm-1-3', num: '1.3', title: 'Common Sheet Metal Materials' },
     ],
   },
@@ -31,29 +31,64 @@ export const CHAPTERS: ChapterRef[] = [
     title: 'Sheet Metal Fundamentals',
     short: 'Fundamentals',
     topics: [
-      { id: 'sm-2-1', num: '2.1', title: 'Understanding Sheet Thickness' },
-      { id: 'sm-2-2', num: '2.2', title: 'What Happens When Sheet Metal Is Bent?' },
-      { id: 'sm-2-3', num: '2.3', title: 'Understanding Bending Radius' },
-      { id: 'sm-2-4', num: '2.4', title: 'Understanding Bend Angle' },
-      { id: 'sm-2-5', num: '2.5', title: 'Understanding Flange Length' },
-      { id: 'sm-2-6', num: '2.6', title: 'Understanding the Bend Region' },
-      { id: 'sm-2-7', num: '2.7', title: 'What is a Flat Pattern?' },
+      { id: 'sm-2-1', num: '2.1', title: 'Important Sheet Metal Terms' },
+      { id: 'sm-2-2', num: '2.2', title: 'Why These Terms Matter' },
     ],
   },
   {
     id: 'sm-ch3',
     num: '03',
     title: 'X, Y, Z Factors and K-Factor',
-    short: 'X, Y, Z & K-Factor',
+    short: 'X, Y, Z & K',
     topics: [
-      { id: 'sm-3-1', num: '3.1', title: 'K-Factor' },
-      { id: 'sm-3-2', num: '3.2', title: 'What are X, Y and Z Factors?' },
-      { id: 'sm-3-3', num: '3.3', title: 'How K-Factor Affects the Flat Pattern' },
+      { id: 'sm-3', num: '3', title: 'X, Y and Z Factors' },
+      { id: 'sm-4', num: '4', title: 'K-Factor' },
+    ],
+  },
+  {
+    id: 'sm-ch4',
+    num: '04',
+    title: 'Bend Allowance and Bend Deduction',
+    short: 'BA & BD',
+    topics: [
+      { id: 'sm-5', num: '5', title: 'Bend Allowance (BA)' },
+      { id: 'sm-6', num: '6', title: 'Bend Deduction (BD)' },
+    ],
+  },
+  {
+    id: 'sm-ch5',
+    num: '05',
+    title: 'Bending Radius and Flat Pattern',
+    short: 'Radius & Flat',
+    topics: [
+      { id: 'sm-7', num: '7', title: 'Bending Radius' },
+      { id: 'sm-8', num: '8', title: 'Flattening and Flat Pattern Calculation' },
+    ],
+  },
+  {
+    id: 'sm-ch6',
+    num: '06',
+    title: 'Worked Example and SolidWorks Workflow',
+    short: 'Practice',
+    topics: [
+      { id: 'sm-9', num: '9', title: 'Worked Example – L Bracket' },
+      { id: 'sm-10', num: '10', title: 'SolidWorks Sheet Metal Workflow' },
+      { id: 'sm-11', num: '11', title: 'Exercise – U-Channel Design' },
+    ],
+  },
+  {
+    id: 'sm-ch7',
+    num: '07',
+    title: 'Industry Practice and Careers',
+    short: 'Industry',
+    topics: [
+      { id: 'sm-12', num: '12', title: 'Industrial Best Practices' },
+      { id: 'sm-13', num: '13', title: 'Career Opportunities' },
     ],
   },
 ];
 
-const KEY = 'lasak-sm-fundamentals-done';
+const KEY = 'lasak-sm-fundamentals-v2-done';
 const EVT = 'sm-progress';
 
 function read(): string[] {

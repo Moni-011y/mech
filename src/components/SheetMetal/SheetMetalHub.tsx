@@ -77,7 +77,7 @@ export default function SheetMetalHub() {
             <div className="grid items-center gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="sm-eyebrow">Module 01 · Chapters 1–3</span>
+                  <span className="sm-eyebrow">Module 01 · Chapters 1–{CHAPTERS.length}</span>
                   {pct > 0 && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[12px] font-extrabold text-emerald-700">
                       <CheckCircle2 size={14} /> {pct}% complete

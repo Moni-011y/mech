@@ -8,6 +8,14 @@ import { CHAPTERS, scrollToId, useSmProgress, type ChapterRef } from './outline'
 import Chapter1 from './Chapter1';
 import Chapter2 from './Chapter2';
 import Chapter3 from './Chapter3';
+import Chapter4 from './Chapter4';
+import Chapter5 from './Chapter5';
+import Chapter6 from './Chapter6';
+import Chapter7 from './Chapter7';
+
+const CHAPTER_BODIES = [Chapter1, Chapter2, Chapter3, Chapter4, Chapter5, Chapter6, Chapter7];
+const TOPIC_COUNT = CHAPTERS.reduce((n, c) => n + c.topics.length, 0);
+const APPROACH = ['Understand the concept', 'Perform the calculation', 'Build the 3D model', 'Generate the flat pattern', 'Verify the result'];
 
 const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
@@ -180,16 +188,31 @@ export default function SheetMetalFundamentals() {
         <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
           <div className="space-y-5">
             <div className="sm-eyebrow">
-              <span className="h-2 w-2 rounded-full bg-blue-600" /> Learning module · 3 chapters · 13 topics
+              <span className="h-2 w-2 rounded-full bg-blue-600" /> Lasak Edu handbook · {CHAPTERS.length} chapters · {TOPIC_COUNT} topics
             </div>
             <h1 className="sm-h1">
-              FUNDAMENTALS OF <span>SHEET METAL</span>
+              SHEET METAL <span>DESIGN &amp; ENGINEERING</span>
             </h1>
-            <p className="sm-sub">Understand the engineering principles behind sheet metal design, material deformation, bending geometry and manufacturing.</p>
+            <p className="sm-sub">From basic concepts to advanced calculations — design smarter, build better.</p>
             <p className="sm-lead">
-              Built in a teaching format: understand each concept from the beginning, see the engineering reason behind it, perform the calculations
-              manually and then apply them in CAD. Every bend, radius and flat pattern here is computed from real dimensions.
+              A design engineer must understand how metal behaves during bending, how material thickness affects the final component, how to calculate bend
+              allowance, how to determine flat patterns and how to prepare accurate manufacturing drawings. SolidWorks Sheet Metal turns those concepts into
+              manufacturing-ready components.
             </p>
+            <div className="rounded-2xl border border-blue-100 bg-white/80 p-3">
+              <div className="mb-2 font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-blue-600">Learning approach</div>
+              <ol className="flex flex-wrap items-center gap-1.5">
+                {APPROACH.map((a, i) => (
+                  <li key={a} className="flex items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-[12.5px] font-extrabold text-blue-900">
+                      <span className="grid h-5 w-5 place-items-center rounded-full bg-blue-600 font-mono text-[10.5px] text-white">{i + 1}</span>
+                      {a}
+                    </span>
+                    {i < APPROACH.length - 1 && <ArrowRight size={13} className="text-blue-300" />}
+                  </li>
+                ))}
+              </ol>
+            </div>
             <div className="flex flex-wrap items-center gap-3">
               <button type="button" className="sm-btn sm-btn-primary sm-btn-lg" onClick={() => scrollToId(firstOpen ? (firstOpen.id === CHAPTERS[0].id ? CHAPTERS[0].topics[0].id : firstOpen.id) : CHAPTERS[0].topics[0].id)}>
                 <PlayCircle size={19} /> {pct > 0 && pct < 100 ? 'Continue Learning' : 'Start Learning'}
@@ -203,13 +226,13 @@ export default function SheetMetalFundamentals() {
               <ProgressRing pct={pct} />
               <div className="flex-1 space-y-2">
                 <div className="text-[13px] font-extrabold uppercase tracking-wider text-slate-500">Chapter progress</div>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
                   {CHAPTERS.map((c) => {
                     const d = done.includes(c.id);
                     return (
                       <button key={c.id} type="button" onClick={() => scrollToId(c.id)} className={`rounded-xl border px-2 py-1.5 text-left transition ${d ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200 bg-white hover:border-blue-300'}`}>
                         <div className={`font-mono text-[11px] font-extrabold ${d ? 'text-emerald-700' : 'text-blue-600'}`}>{d ? '✓ DONE' : `CH ${c.num}`}</div>
-                        <div className="truncate text-[12.5px] font-bold text-slate-800">{c.short}</div>
+                        <div className="truncate text-[11.5px] font-bold text-slate-800">{c.short}</div>
                       </button>
                     );
                   })}
@@ -263,16 +286,14 @@ export default function SheetMetalFundamentals() {
         </aside>
 
         <div className="min-w-0 space-y-12">
-          <ChapterBlock ch={CHAPTERS[0]} index={0} done={done} toggle={toggle}>
-            <Chapter1 />
-          </ChapterBlock>
-          <ChapterBlock ch={CHAPTERS[1]} index={1} done={done} toggle={toggle}>
-            <p className="sm-lead">This is one of the most important chapters, because all bending calculations depend on understanding these basic terms.</p>
-            <Chapter2 />
-          </ChapterBlock>
-          <ChapterBlock ch={CHAPTERS[2]} index={2} done={done} toggle={toggle}>
-            <Chapter3 />
-          </ChapterBlock>
+          {CHAPTERS.map((ch, i) => {
+            const Body = CHAPTER_BODIES[i];
+            return (
+              <ChapterBlock key={ch.id} ch={ch} index={i} done={done} toggle={toggle}>
+                <Body />
+              </ChapterBlock>
+            );
+          })}
         </div>
       </div>
     </div>

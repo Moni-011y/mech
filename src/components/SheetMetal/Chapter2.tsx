@@ -1,252 +1,213 @@
-import { useEffect, useRef, useState } from 'react';
-import { Check, Play, RotateCcw } from 'lucide-react';
-import { Calc, Expand, Formula, Slider, Stat, Topic } from './blocks';
-import SmViewport from './SmViewport';
-import { AngleScene, BendRegionsScene, BracketScene, ThicknessScene } from './scenes';
-import { AngleSvg, BendSectionSvg } from './diagrams';
-import ProcessAnimation, { FLAT_PATTERN_STAGES, flatPatternState } from './ProcessAnimation';
-import { U_BRACKET_HALF, countHoles, fmt } from './parts';
-import { DEG, bendAllowance } from './sheetGeometry';
+import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { AlertTriangle, ArrowRight, Pause, Play } from 'lucide-react';
+import { Formula, Slider, Stat, Topic } from './blocks';
+import SmViewport, { useNearViewport } from './SmViewport';
+import { BendRegionsScene } from './scenes';
+import { AngleSvg, BendSectionSvg, type SectionShow } from './diagrams';
+import { useLoopClock } from './ProcessAnimation';
+import { develop } from './devDiagrams';
+import { fmt } from './parts';
 
-const K44 = 0.44;
+/* Handbook §2 — Sheet Metal Fundamentals */
 
-/* ───────── 2.1 thickness ───────── */
-function ThicknessLab() {
-  const [t, setT] = useState(2);
-  const R = 2;
+type TermId = 'flange' | 'radius' | 'angle' | 'neutral' | 'inside' | 'outside';
+
+const TERMS: { id: TermId; name: string; sym?: string; def: string; show?: SectionShow }[] = [
+  {
+    id: 'flange',
+    name: 'Flange',
+    def: 'The portion of sheet metal extending from a bend. It is commonly used for mounting, joining, reinforcement and structural support.',
+    show: { flanges: true },
+  },
+  { id: 'radius', name: 'Bend Radius', sym: 'R', def: 'The radius measured on the inside surface of the bent sheet metal.', show: { radii: true } },
+  { id: 'angle', name: 'Bend Angle', sym: 'A', def: 'The angular change between the original sheet surfaces. A 90-degree bend is common in L-brackets and enclosures.' },
+  {
+    id: 'neutral',
+    name: 'Neutral Axis',
+    sym: 'NA',
+    def: 'The theoretical layer that experiences no longitudinal change in length during bending. The outer surface stretches while the inner surface compresses.',
+    show: { neutral: true, regions: 'both' },
+  },
+  { id: 'inside', name: 'Inside Bend Radius', def: 'The radius measured on the inner surface of the bent component.', show: { radii: true, bend: true } },
+  {
+    id: 'outside',
+    name: 'Outside Bend Radius',
+    def: 'The radius measured on the outer surface. For a simple bend, Outside Radius = Inside Radius + Material Thickness.',
+    show: { radii: true, thickness: true },
+  },
+];
+
+function TermExplorer() {
+  const [id, setId] = useState<TermId>('flange');
+  const [angle, setAngle] = useState(90);
+  const term = TERMS.find((t) => t.id === id)!;
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-      <SmViewport camera={[3.7, 1.15, 3.3]} target={[1.5, 0.05, 0.7]} className="h-[17rem] sm:h-[21rem]">
-        <ThicknessScene t={t} />
-      </SmViewport>
-      <div className="sm-card space-y-4 p-4">
-        <Slider label="Material thickness t" value={t} min={1} max={6} step={0.5} onChange={setT} />
-        <div className="text-[13.5px] leading-relaxed text-slate-600">
-          With the inside radius fixed at R = 2 mm, K = 0.44 and a 90° bend, see how thickness feeds straight into the bend geometry:
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+      <div className="space-y-2">
+        {TERMS.map((t, i) => {
+          const on = t.id === id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setId(t.id)}
+              className={`w-full rounded-2xl border p-3 text-left transition-all duration-200 ${on ? 'border-blue-500 bg-gradient-to-r from-blue-50 to-cyan-50 shadow-[0_10px_30px_-18px_rgba(37,99,235,.8)]' : 'border-slate-200 bg-white hover:border-blue-300'}`}
+            >
+              <div className="flex items-center gap-2.5">
+                <span className={`grid h-7 w-7 flex-none place-items-center rounded-lg font-mono text-[12px] font-black ${on ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'}`}>{i + 1}</span>
+                <span className="text-[15.5px] font-extrabold text-slate-900">
+                  {t.name}
+                  {t.sym && <span className="ml-1.5 font-mono text-[13px] text-blue-600">({t.sym})</span>}
+                </span>
+              </div>
+              {on && <p className="mt-2 pl-[38px] text-[14px] leading-relaxed text-slate-700 sm-fade">{t.def}</p>}
+            </button>
+          );
+        })}
+      </div>
+      <div className="sm-card flex flex-col p-3 sm:p-4">
+        <div className="mb-2 flex items-center justify-between">
+          <span className="font-mono text-[11.5px] font-extrabold uppercase tracking-[0.14em] text-blue-600">Cross-section · t = 2, R = 2</span>
+          <span className="rounded-full bg-[#0b2545] px-2.5 py-0.5 text-[12px] font-extrabold text-white">{term.name}</span>
+        </div>
+        <AnimatePresence mode="wait">
+          <motion.div key={id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }} className="flex-1">
+            {id === 'angle' ? (
+              <div className="space-y-3">
+                <AngleSvg angle={angle} />
+                <Slider label="Bend angle A" value={angle} min={0} max={180} step={1} unit="°" digits={0} onChange={setAngle} />
+              </div>
+            ) : (
+              <BendSectionSvg R={2} t={2} K={0.44} angle={90} show={term.show ?? {}} flange={id === 'flange' ? 11 : 7} height={310} />
+            )}
+          </motion.div>
+        </AnimatePresence>
+        {id === 'outside' && (
+          <Formula>
+            <var>R</var>
+            <sub>o</sub> = <var>R</var> + <var>t</var> = 2 + 2 = 4 mm
+          </Formula>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+
+/** loops flat → 90° so the stretching / compression can be seen forming */
+function NeutralAxis3D() {
+  const near = useNearViewport<HTMLDivElement>('100px');
+  const clock = useLoopClock(7, true, near.near);
+  const t = clock.time;
+  const angle = t < 1 ? 0.5 : t < 4 ? 0.5 + 89.5 * smooth((t - 1) / 3) : t < 6 ? 90 : 90 * (1 - smooth((t - 6) / 1));
+  const th = (Math.max(angle, 0.5) * Math.PI) / 180;
+  return (
+    <div className="space-y-3" ref={near.ref}>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <SmViewport
+          camera={[0.9, -0.2, 6.4]}
+          target={[0.3, -0.55, 0]}
+          className="h-[18rem] sm:h-[22rem]"
+          overlay={
+            <div className="pointer-events-none absolute left-3 top-3 rounded-full border border-blue-100 bg-white/90 px-3 py-1.5 text-[12.5px] font-extrabold text-slate-800 shadow-sm">
+              Bending · {Math.round(angle)}°
+            </div>
+          }
+        >
+          <BendRegionsScene angle={Math.max(angle, 0.5)} paint={{ regions: 'both', neutral: true }} />
+        </SmViewport>
+        <div className="sm-card space-y-3 p-4">
+          <div className="text-[13px] font-extrabold uppercase tracking-wider text-slate-500">Arc lengths in the bend (live)</div>
+          <div className="space-y-2">
+            {(
+              [
+                ['Outer surface · stretches', (2 + 2) * th, 'bg-red-500', 'red'],
+                ['Neutral axis · no change in length', (2 + 0.44 * 2) * th, 'bg-amber-500', 'amber'],
+                ['Inner surface · compresses', 2 * th, 'bg-blue-600', 'blue'],
+              ] as const
+            ).map(([label, v, c, tone]) => (
+              <div key={label}>
+                <div className="flex justify-between text-[13px] font-bold text-slate-700">
+                  <span>{label}</span>
+                  <span className="font-mono">{fmt(v)} mm</span>
+                </div>
+                <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-slate-100">
+                  <div className={`h-full rounded-full ${c} transition-[width] duration-100`} style={{ width: `${(v / (4 * (Math.PI / 2))) * 100}%` }} data-tone={tone} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <button type="button" className="sm-btn" onClick={() => clock.setPlaying(!clock.playing)}>
+            {clock.playing ? <Pause size={15} /> : <Play size={15} />} {clock.playing ? 'Pause' : 'Play'}
+          </button>
+          <p className="text-[12.5px] leading-relaxed text-slate-500">Shown with t = 2 mm, R = 2 mm and the neutral axis at K = 0.44 (Chapter 03).</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WhyMatters() {
+  const [ignore, setIgnore] = useState(false);
+  const d = develop({ A1: 50, A2: 40, angle: 90, R: 2, t: 2, K: 0.44 });
+  const flat = ignore ? 90 : d.flat;
+  const params = ['Bend radius', 'Bend allowance', 'Material thickness', 'Bend angle'];
+  const effects = ['Flat pattern', 'Finished dimensions', 'Material deformation', 'Manufacturing accuracy'];
+  return (
+    <div className="space-y-5">
+      <div className="grid items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
+        <div className="grid grid-cols-2 gap-2">
+          {params.map((p) => (
+            <div key={p} className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2.5 text-center text-[14px] font-extrabold text-blue-900">
+              {p}
+            </div>
+          ))}
+        </div>
+        <div className="flex justify-center">
+          <div className="grid h-12 w-12 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-lg">
+            <ArrowRight size={22} className="max-md:rotate-90" />
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Stat label="Outside radius Ro" value={`${fmt(R + t, 1)} mm`} />
-          <Stat label="Neutral radius Rn" value={`${fmt(R + K44 * t)} mm`} tone="amber" />
-          <Stat label="Bend allowance" value={`${fmt(bendAllowance(90, R, K44, t))} mm`} tone="ink" />
-          <Stat label="K × t" value={`${fmt(K44 * t)} mm`} tone="green" />
+          {effects.map((p) => (
+            <div key={p} className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-center text-[14px] font-extrabold text-emerald-900">
+              {p}
+            </div>
+          ))}
         </div>
       </div>
-    </div>
-  );
-}
 
-/* ───────── 2.2 deformation regions ───────── */
-type RegionMode = 'both' | 'compression' | 'tension' | 'neutral';
-function BendingLab() {
-  const [mode, setMode] = useState<RegionMode>('both');
-  const [angle, setAngle] = useState(90);
-  const [anim, setAnim] = useState(false);
-  const raf = useRef(0);
-  useEffect(() => {
-    if (!anim) return;
-    const t0 = performance.now();
-    const run = (now: number) => {
-      const p = Math.min(1, (now - t0) / 2600);
-      const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-      setAngle(Math.max(0.5, 90 * e));
-      if (p < 1) raf.current = requestAnimationFrame(run);
-      else setAnim(false);
-    };
-    raf.current = requestAnimationFrame(run);
-    return () => cancelAnimationFrame(raf.current);
-  }, [anim]);
-
-  const R = 2;
-  const t = 2;
-  const th = angle * DEG;
-  const regions = mode === 'neutral' ? 'none' : mode;
-  const neutral = mode === 'neutral' || mode === 'both';
-  const chips: { id: RegionMode; label: string; dot: string }[] = [
-    { id: 'both', label: 'All regions', dot: 'bg-gradient-to-r from-blue-600 to-red-500' },
-    { id: 'compression', label: 'A · Inside — compression', dot: 'bg-blue-600' },
-    { id: 'tension', label: 'B · Outside — tension', dot: 'bg-red-500' },
-    { id: 'neutral', label: 'C · Neutral axis', dot: 'bg-amber-500' },
-  ];
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        {chips.map((c) => (
-          <button key={c.id} type="button" className={`sm-chip ${mode === c.id ? 'is-on' : ''}`} onClick={() => setMode(c.id)}>
-            <span className={`h-2.5 w-2.5 rounded-full ${c.dot}`} />
-            {c.label}
-          </button>
-        ))}
-      </div>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <SmViewport camera={[0.75, -0.2, 4.6]} target={[0.3, -0.55, 0]} className="h-[19rem] sm:h-[23rem]">
-          <BendRegionsScene angle={angle} paint={{ regions, neutral }} />
-        </SmViewport>
-        <div className="sm-card space-y-3 p-4">
-          <BendSectionSvg R={R} t={t} K={K44} angle={Math.max(angle, 1)} show={{ regions, neutral }} flange={6} height={230} />
-          <Slider label="Bend angle" value={Math.round(angle)} min={1} max={180} step={1} unit="°" digits={0} onChange={(v) => setAngle(v)} />
-          <div className="flex gap-2">
-            <button type="button" className="sm-btn sm-btn-primary" onClick={() => setAnim(true)} disabled={anim}>
-              <Play size={15} /> Bend the sheet
-            </button>
-            <button type="button" className="sm-btn" onClick={() => setAngle(90)}>
-              <RotateCcw size={15} /> 90°
-            </button>
+      <div className="sm-card space-y-3 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-[15px] font-extrabold text-slate-900">What an error looks like · L-bracket 50 × 40 mm, t = 2, R = 2</div>
+          <label className="flex cursor-pointer items-center gap-2 text-[13.5px] font-bold text-slate-700">
+            <input type="checkbox" className="h-4 w-4 accent-red-600" checked={ignore} onChange={(e) => setIgnore(e.target.checked)} />
+            Ignore the bend calculation
+          </label>
+        </div>
+        <div className="relative h-10 rounded-xl bg-slate-100">
+          <div className={`absolute inset-y-1 left-1 flex items-center rounded-lg px-3 font-mono text-[13px] font-extrabold text-white transition-all duration-500 ${ignore ? 'bg-red-500' : 'bg-emerald-600'}`} style={{ width: `calc(${(flat / 92) * 100}% - 8px)` }}>
+            Blank = {fmt(flat)} mm
           </div>
         </div>
-      </div>
-      <div className="grid gap-2 sm:grid-cols-3">
-        <Stat label="Inside arc  θ·R" value={`${fmt(th * R)} mm`} tone="blue" />
-        <Stat label="Neutral arc  θ·(R + K·t)" value={`${fmt(th * (R + K44 * t))} mm`} tone="amber" />
-        <Stat label="Outside arc  θ·(R + t)" value={`${fmt(th * (R + t))} mm`} tone="red" />
-      </div>
-      <p className="text-[13.5px] text-slate-600">
-        R = 2 mm, t = 2 mm, K = 0.44. The inside fibre is shorter than the neutral layer (compressed) and the outside fibre is longer (stretched);
-        the neutral layer keeps its length, which is why it is used for the developed length.
-      </p>
-    </div>
-  );
-}
-
-/* ───────── 2.3 radius ───────── */
-function RadiusLab() {
-  const [R, setR] = useState(3);
-  const [t, setT] = useState(2);
-  return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-      <div className="sm-card p-3">
-        <BendSectionSvg R={R} t={t} K={K44} show={{ radii: true, thickness: true }} flange={Math.max(6, R + t + 2)} height={320} />
-      </div>
-      <div className="sm-card space-y-4 p-4">
-        <Slider label="Inside bend radius R" value={R} min={0.5} max={10} step={0.5} onChange={setR} />
-        <Slider label="Material thickness t" value={t} min={0.5} max={6} step={0.5} onChange={setT} />
-        <div className="rounded-xl bg-slate-900 px-4 py-3 font-mono text-[15px] text-slate-200">
-          Ro = R + t = {fmt(R, 1)} + {fmt(t, 1)} = <b className="text-cyan-300">{fmt(R + t, 1)} mm</b>
+        <div className="grid gap-2 sm:grid-cols-3">
+          <Stat label="Correct blank" value={`${fmt(d.flat)} mm`} tone="green" />
+          <Stat label="Blank used" value={`${fmt(flat)} mm`} tone={ignore ? 'red' : 'green'} />
+          <Stat label="Dimensional error" value={`${fmt(flat - d.flat)} mm`} tone={ignore ? 'red' : 'ink'} />
         </div>
-        <button type="button" className="sm-btn" onClick={() => { setR(3); setT(2); }}>
-          <RotateCcw size={15} /> Load the worked example (R = 3, t = 2)
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/* ───────── 2.4 angle ───────── */
-function AngleLab() {
-  const [angle, setAngle] = useState(90);
-  const presets = [
-    { a: 45, name: 'Acute bend' },
-    { a: 90, name: 'Right-angle bend' },
-    { a: 180, name: 'Hem or fold' },
-  ];
-  return (
-    <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <SmViewport camera={[1.7, 2.5, 6.4]} target={[0.05, 0.35, 0]} className="h-[19rem] sm:h-[23rem]">
-          <AngleScene angle={angle} />
-        </SmViewport>
-        <div className="sm-card space-y-3 p-4">
-          <AngleSvg angle={angle} />
-          <Slider label="Bend angle (angular change)" value={angle} min={0} max={180} step={1} unit="°" digits={0} onChange={setAngle} />
-          <div className="grid grid-cols-2 gap-2">
-            <Stat label="Bend angle" value={`${angle}°`} />
-            <Stat label="Inside included angle" value={`${180 - angle}°`} tone="green" />
+        {ignore && (
+          <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-[14px] text-red-800 sm-fade">
+            <AlertTriangle size={17} className="mt-0.5 flex-none" />
+            Simply adding the legs over-estimates the blank by the bend deduction ({fmt(d.BD)} mm), so the finished bracket comes out oversize. The
+            calculation behind this is covered in Chapters 04–05.
           </div>
-        </div>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {presets.map((p) => (
-          <button key={p.a} type="button" onClick={() => setAngle(p.a)} className={`sm-card sm-lift p-4 text-left ${angle === p.a ? '!border-blue-500 ring-2 ring-blue-100' : ''}`}>
-            <div className="font-mono text-[26px] font-black text-blue-700">{p.a}°</div>
-            <div className="text-[15px] font-extrabold text-slate-900">{p.name}</div>
-            <div className="text-[13px] text-slate-500">Included angle {180 - p.a}°</div>
-          </button>
-        ))}
+        )}
       </div>
     </div>
   );
 }
-
-/* ───────── 2.5 flange length ───────── */
-function FlangeLab() {
-  const [A1, setA1] = useState(50);
-  const [A2, setA2] = useState(30);
-  const t = 2;
-  const R = 2;
-  const BA = bendAllowance(90, R, K44, t);
-  const OSSB = Math.tan(45 * DEG) * (R + t);
-  const BD = 2 * OSSB - BA;
-  const flat = A1 + A2 - BD;
-  return (
-    <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <SmViewport camera={[0.9, 1.3, 6.9]} target={[0.3, 0.35, 0]} className="h-[19rem] sm:h-[23rem]">
-          <BracketScene A1={A1} A2={A2} t={t} R={R} />
-        </SmViewport>
-        <div className="sm-card space-y-4 p-4">
-          <Slider label="First flange length A1" value={A1} min={30} max={70} step={1} digits={0} onChange={setA1} />
-          <Slider label="Second flange length A2" value={A2} min={20} max={50} step={1} digits={0} onChange={setA2} />
-          <div className="grid grid-cols-2 gap-2">
-            <Stat label="A1 + A2" value={`${A1 + A2} mm`} tone="red" />
-            <Stat label="True flat length" value={`${fmt(flat)} mm`} tone="green" />
-          </div>
-          <p className="text-[13.5px] leading-relaxed text-slate-600">
-            t = 2 mm, R = 2 mm, K = 0.44, 90°. A1 and A2 are measured to the outside virtual sharp. Simply adding them over-states the blank by{' '}
-            <b>{fmt(BD)} mm</b> — the bend region has to be accounted for.
-          </p>
-        </div>
-      </div>
-      <Expand title="Preview: how Bend Allowance and Bend Deduction fix the flat length">
-        <div className="space-y-2">
-          <p>
-            <b>Bend Allowance (BA)</b> is the length of the neutral axis through the bend: BA = θ(rad) × (R + K·t) = (π/2) × (2 + 0.44 × 2) ={' '}
-            <b>{fmt(BA)} mm</b>.
-          </p>
-          <p>
-            <b>Bend Deduction (BD)</b> is what you subtract from A1 + A2 (measured to the outside virtual sharp): BD = 2 × (R + t) × tan(θ/2) − BA = 2 ×
-            4 × tan 45° − {fmt(BA)} = <b>{fmt(BD)} mm</b>.
-          </p>
-          <p>
-            Flat length = A1 + A2 − BD = {A1} + {A2} − {fmt(BD)} = <b>{fmt(flat)} mm</b>. Both methods are covered in detail in the Bend Allowance and Bend
-            Deduction chapters.
-          </p>
-        </div>
-      </Expand>
-    </div>
-  );
-}
-
-/* ───────── 2.6 bend region ───────── */
-function NeutralLab() {
-  const [R, setR] = useState(2);
-  const [t, setT] = useState(2);
-  const [K, setK] = useState(0.44);
-  return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-      <div className="sm-card p-3">
-        <BendSectionSvg R={R} t={t} K={K} show={{ radii: true, neutral: true, kt: true, thickness: true }} flange={Math.max(9, R + t + 4)} height={330} />
-      </div>
-      <div className="sm-card space-y-4 p-4">
-        <Slider label="Inside radius R" value={R} min={0.5} max={8} step={0.5} onChange={setR} />
-        <Slider label="Thickness t" value={t} min={0.5} max={6} step={0.5} onChange={setT} />
-        <Slider label="K-factor" value={K} min={0.3} max={0.5} step={0.01} unit="" digits={2} onChange={setK} />
-        <div className="rounded-xl bg-slate-900 px-4 py-3 font-mono text-[14.5px] text-slate-200">
-          Rn = R + K × t = {fmt(R, 1)} + ({K.toFixed(2)} × {fmt(t, 1)}) = <b className="text-amber-300">{fmt(R + K * t)} mm</b>
-        </div>
-        <button type="button" className="sm-btn" onClick={() => { setR(2); setT(2); setK(0.44); }}>
-          <RotateCcw size={15} /> Load the worked example
-        </button>
-      </div>
-    </div>
-  );
-}
-
-const FP_WHY = [
-  'To calculate the correct cutting dimensions.',
-  'To prepare laser cutting programs.',
-  'To avoid material wastage.',
-  'To ensure the final component dimensions are accurate.',
-  'To prepare manufacturing drawings.',
-];
 
 export default function Chapter2() {
   return (
@@ -254,248 +215,35 @@ export default function Chapter2() {
       <Topic
         id="sm-2-1"
         num="2.1"
-        title="Understanding Sheet Thickness"
-        intro={
-          <>
-            <b>Sheet thickness</b> is the distance between the two parallel surfaces of a metal sheet. It is represented by <b>t</b> (material thickness).
-          </>
+        title="Important Sheet Metal Terms"
+        intro="Six terms describe every bend. Select a term to see exactly where it sits on the bent cross-section."
+        visual={
+          <div className="space-y-5">
+            <TermExplorer />
+            <p className="sm-lead">
+              During bending the <b>outer surface stretches</b> while the <b>inner surface compresses</b>. Between them lies the <b>neutral axis</b>, the
+              layer whose length does not change — watch it form below.
+            </p>
+            <NeutralAxis3D />
+          </div>
         }
-        explain={
-          <p>
-            If a steel sheet has <b>t = 2 mm</b>, the distance between its top and bottom surfaces is 2 mm. This chapter is one of the most important,
-            because all bending calculations depend on these basic terms — and thickness appears in almost every one of them.
-          </p>
-        }
-        why={
-          <ul className="grid gap-1 sm:grid-cols-2">
-            {['Bending force', 'Minimum bending radius', 'Springback', 'Bend allowance', 'Final flat pattern dimensions'].map((x) => (
-              <li key={x} className="flex items-center gap-2">
-                <Check size={15} className="text-sky-600" /> Thickness affects <b>{x.toLowerCase()}</b>
-              </li>
-            ))}
-          </ul>
-        }
-        visual={<ThicknessLab />}
         formula={
-          <Formula note="Example: t = 2 mm → the top and bottom surfaces of the sheet are 2 mm apart.">
-            <var>t</var> = Material thickness
+          <Formula note="For a simple bend.">
+            Outside Radius = Inside Radius + Material Thickness
           </Formula>
         }
-        application="Thickness is the first value entered for a sheet-metal part in CAD and on the drawing; the fabricator also uses it to choose press-brake tooling for the bend."
-        takeaway="t is the distance between the two parallel faces of the sheet — and it drives bending force, minimum radius, springback, bend allowance and the flat pattern."
+        application="A 90-degree bend is common in L-brackets and enclosures; flanges provide the mounting, joining and reinforcement faces."
+        takeaway="Flange, bend radius (R), bend angle (A), neutral axis (NA), and inside / outside radius — with Outside Radius = R + t."
       />
 
       <Topic
         id="sm-2-2"
         num="2.2"
-        title="What Happens When Sheet Metal Is Bent?"
-        intro="When a flat metal sheet is bent, three different deformation conditions occur across its thickness."
-        explain={
-          <div className="grid gap-3 md:grid-cols-3">
-            <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4">
-              <div className="text-[13px] font-extrabold uppercase tracking-wider text-blue-700">A · Inside surface — compression</div>
-              <ul className="mt-2 space-y-1 text-[14.5px] text-slate-700">
-                <li>• Experiences compressive stress.</li>
-                <li>• The material is compressed.</li>
-                <li>• Its length tends to decrease.</li>
-              </ul>
-            </div>
-            <div className="rounded-2xl border border-red-200 bg-red-50/70 p-4">
-              <div className="text-[13px] font-extrabold uppercase tracking-wider text-red-600">B · Outside surface — tension</div>
-              <ul className="mt-2 space-y-1 text-[14.5px] text-slate-700">
-                <li>• Experiences tensile stress.</li>
-                <li>• The material is stretched.</li>
-                <li>• Its length tends to increase.</li>
-              </ul>
-            </div>
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
-              <div className="text-[13px] font-extrabold uppercase tracking-wider text-amber-700">C · Neutral axis</div>
-              <ul className="mt-2 space-y-1 text-[14.5px] text-slate-700">
-                <li>• An imaginary layer inside the material.</li>
-                <li>• Its length is approximately unchanged in the idealized bending model.</li>
-                <li>• It separates the tensile and compressive regions.</li>
-              </ul>
-            </div>
-          </div>
-        }
-        why="The neutral axis is very important because it is used to calculate the developed flat length: its length is the same before and after bending."
-        visual={<BendingLab />}
-        application="Cracks on tight bends appear on the outside surface, where the material is stretched; CAD sheet-metal tools place the neutral axis (through the K-factor) to compute the blank."
-        takeaway="Inside = compression (shorter), outside = tension (longer), neutral axis = unchanged length — and that unchanged length gives the flat length."
-      />
-
-      <Topic
-        id="sm-2-3"
-        num="2.3"
-        title="Understanding Bending Radius"
-        intro="Bending radius is the radius of the curved portion created when a sheet is bent. There are two important radii."
-        explain={
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-blue-200 bg-blue-50/60 p-4">
-              <div className="font-mono text-[20px] font-black text-blue-700">R</div>
-              <div className="text-[15px] font-extrabold text-slate-900">Inside bend radius</div>
-              <p className="text-[14.5px] text-slate-600">Measured from the centre of the bend to the inside surface.</p>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-              <div className="font-mono text-[20px] font-black text-slate-800">Ro</div>
-              <div className="text-[15px] font-extrabold text-slate-900">Outside bend radius</div>
-              <p className="text-[14.5px] text-slate-600">Measured from the centre of the bend to the outside surface.</p>
-            </div>
-          </div>
-        }
-        why="Both surfaces share the same centre, so the two radii always differ by exactly the thickness."
-        visual={<RadiusLab />}
-        formula={
-          <Formula note="Ro = outside radius, R = inside radius, t = material thickness.">
-            <var>R</var>
-            <sub>o</sub> = <var>R</var> + <var>t</var>
-          </Formula>
-        }
-        example={<Calc given={['Inside radius R = 3 mm', 'Material thickness t = 2 mm']} steps={['Ro = R + t', 'Ro = 3 + 2']} answer="Ro = 5 mm — the outside radius is 5 mm" />}
-        application="The inside radius is specified on the drawing and in the CAD sheet-metal settings; the outside radius follows from it and the thickness."
-        takeaway="Inside radius R is measured to the inside surface; outside radius Ro = R + t."
-      />
-
-      <Topic
-        id="sm-2-4"
-        num="2.4"
-        title="Understanding Bend Angle"
-        intro="Bend angle is the angular rotation of the sheet during the bending operation."
-        explain={
-          <p>
-            Common bending angles are <b>45°</b> (acute bend), <b>90°</b> (right-angle bend) and <b>180°</b> (hem or fold). Drag the slider to bend the
-            bracket and watch both angles update together.
-          </p>
-        }
-        why={
-          <>
-            <b>A very important distinction:</b> the bend angle used in calculations is the <b>amount of angular change through the bend</b>. Some drawings
-            instead specify the <b>inside included angle</b>. For example, a 90° bend has a 90° angular change, while a <b>135° inside included angle
-            corresponds to a 45° bend</b>.
-          </>
-        }
-        visual={<AngleLab />}
-        formula={
-          <Formula note="Always convert an included angle on a drawing into the angular change before using it in bend calculations.">
-            Bend angle = 180° − Inside included angle
-          </Formula>
-        }
-        application="90° bends form brackets and enclosure flanges; 180° hems fold an edge back on itself on appliance and cabinet panels."
-        takeaway="Calculations use the angular change through the bend — a 135° included angle is a 45° bend, not a 135° one."
-      />
-
-      <Topic
-        id="sm-2-5"
-        num="2.5"
-        title="Understanding Flange Length"
-        intro={
-          <>
-            A <b>flange</b> is the straight portion of a sheet metal component extending from a bend. An L-shaped bracket has two flange lengths:{' '}
-            <b>A1</b> (first flange length) and <b>A2</b> (second flange length).
-          </>
-        }
-        explain={
-          <p>
-            The overall flat length <b>cannot simply be calculated by adding the two flange lengths</b>, because the bend region must also be considered.
-            This is why we need <b>Bend Allowance</b> and <b>Bend Deduction</b>.
-          </p>
-        }
-        why="If the blank is cut to A1 + A2, the finished bracket comes out too long — every bend on the part adds to the error."
-        visual={<FlangeLab />}
-        application="L-brackets used to mount sensors, motors and panels in machine frames are dimensioned by their flange lengths; the blank is cut to the developed length."
-        takeaway="Flat length ≠ A1 + A2. The bend region must be accounted for, using Bend Allowance or Bend Deduction."
-      />
-
-      <Topic
-        id="sm-2-6"
-        num="2.6"
-        title="Understanding the Bend Region"
-        intro={
-          <>
-            The <b>bend region</b> is the curved portion connecting two straight flanges. It contains three important dimensions:{' '}
-            <b>inside bend radius</b>, <b>outside bend radius</b> and <b>neutral axis radius</b>.
-          </>
-        }
-        explain={
-          <ul className="grid gap-1 sm:grid-cols-2">
-            <li>
-              <b>Rn</b> = neutral axis radius
-            </li>
-            <li>
-              <b>R</b> = inside bend radius
-            </li>
-            <li>
-              <b>K</b> = K-factor
-            </li>
-            <li>
-              <b>t</b> = material thickness
-            </li>
-          </ul>
-        }
-        why="The neutral axis is the layer whose length does not change, so its radius Rn is the one used to calculate the bend allowance and the flat pattern."
-        visual={<NeutralLab />}
-        formula={
-          <Formula>
-            <var>R</var>
-            <sub>n</sub> = <var>R</var> + <var>K</var> × <var>t</var>
-          </Formula>
-        }
-        example={
-          <Calc
-            given={['Inside radius R = 2 mm', 'Thickness t = 2 mm', 'K-factor K = 0.44']}
-            steps={['Rn = 2 + (0.44 × 2)', 'Rn = 2 + 0.88']}
-            answer="Rn = 2.88 mm — the neutral axis is 0.88 mm from the inside surface"
-          />
-        }
-        application="In CAD sheet-metal features the bend radius and K-factor are entered once in the gauge or bend table, and every flat pattern is computed from the resulting neutral radius."
-        takeaway="The neutral axis sits K × t from the inside surface: Rn = R + K·t."
-      />
-
-      <Topic
-        id="sm-2-7"
-        num="2.7"
-        title="What is a Flat Pattern?"
-        intro={
-          <>
-            A <b>flat pattern</b> is the developed, unfolded shape of a sheet metal component before bending. An L-shaped bracket, for example, is
-            initially manufactured from a flat sheet; after bending it becomes an L-shaped component.
-          </>
-        }
-        explain={
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-              <div className="text-[13px] font-extrabold uppercase tracking-wider text-slate-600">Folded state</div>
-              <p className="mt-1 text-[14.5px] text-slate-700">The finished, bent component as it is assembled and used.</p>
-            </div>
-            <div className="rounded-2xl border border-blue-200 bg-blue-50/60 p-4">
-              <div className="text-[13px] font-extrabold uppercase tracking-wider text-blue-700">Unfolded state (flat pattern)</div>
-              <p className="mt-1 text-[14.5px] text-slate-700">The same component developed flat — the shape that is actually cut from the sheet.</p>
-            </div>
-          </div>
-        }
-        why={
-          <ul className="space-y-1">
-            {FP_WHY.map((w) => (
-              <li key={w} className="flex items-start gap-2">
-                <Check size={15} className="mt-1 flex-none text-sky-600" />
-                {w}
-              </li>
-            ))}
-          </ul>
-        }
-        visual={
-          <ProcessAnimation
-            half={U_BRACKET_HALF}
-            stages={FLAT_PATTERN_STAGES}
-            state={flatPatternState(countHoles(U_BRACKET_HALF))}
-            scale={0.032}
-            camera={[2.4, 3.1, 4.4]}
-            title="Flat pattern"
-            y={0}
-          />
-        }
-        application="The flat pattern is exported (for example as a DXF) to program the laser cutter or punch press, and it is shown on the manufacturing drawing with its bend lines."
-        takeaway="The flat pattern is the unfolded component — it fixes the cutting size, the laser program, the material used and the final accuracy."
+        title="Why These Terms Matter"
+        intro="These parameters influence the flat pattern, finished dimensions, material deformation and manufacturing accuracy."
+        visual={<WhyMatters />}
+        why="An incorrect bend radius or bend allowance can create dimensional errors after fabrication. A design engineer should understand these terms before creating a manufacturing-ready model."
+        takeaway="Get the bend parameters right first — every flat pattern and finished dimension depends on them."
       />
     </>
   );
