@@ -31,6 +31,10 @@ export interface DevInput {
   R: number;
   t: number;
   K: number;
+  /** progressive reveal for animations: 0 part · 1 set-back · 2 A1 + A2 · 3 flat strip · 4 BD & flat length (default: all) */
+  step?: number;
+  /** draw the outside set-back (OSSB) dimension on the first leg */
+  setback?: boolean;
 }
 
 /** BA, outside set-back, BD and flat length for a single bend with outside dimensions A1, A2 */
@@ -48,7 +52,8 @@ export function develop({ A1, A2, angle, R, t, K }: DevInput) {
  */
 export function DevelopmentSvg(input: DevInput) {
   const uid = useId().replace(/:/g, '');
-  const { A1, A2, angle, R, t } = input;
+  const { A1, A2, angle, R, t, step = 9, setback = false } = input;
+  const vis = (n: number) => ({ opacity: step >= n ? 1 : 0, transition: 'opacity .5s ease' });
   const d = develop(input);
   const th = angle * DEG;
   const Ro = R + t;
@@ -95,6 +100,7 @@ export function DevelopmentSvg(input: DevInput) {
         <Arrow id={`d-${uid}`} color="#0b2545" />
         <Arrow id={`g-${uid}`} color="#059669" />
         <Arrow id={`r-${uid}`} color="#dc2626" />
+        <Arrow id={`v-${uid}`} color="#7c3aed" />
       </defs>
 
       {/* ---------- formed part ---------- */}
@@ -107,12 +113,22 @@ export function DevelopmentSvg(input: DevInput) {
         points={pts([...Array.from({ length: N + 1 }, (_, i) => arc(Ro, (th * i) / N)), ...Array.from({ length: N + 1 }, (_, i) => arc(R, th - (th * i) / N))].map((p) => P(...p)))}
         fill="rgba(37,99,235,.35)"
       />
+      <g style={vis(1)}>
       {/* virtual sharp construction */}
       <polyline points={pts([P(0, 0), P(...Vs), P(...arc(Ro, th))])} fill="none" stroke="#94a3b8" strokeDasharray="5 4" strokeWidth={1.3} />
       <circle cx={P(...Vs)[0]} cy={P(...Vs)[1]} r={3.5} fill="#fff" stroke="#64748b" strokeWidth={1.5} />
       <Tag at={[P(...Vs)[0] + 8, P(...Vs)[1] + 14]} anchor="start" color="#64748b" size={10.5} weight={700}>
         virtual sharp
       </Tag>
+      {(setback || step < 9) && (
+        <g>
+          <line x1={P(0, t)[0]} y1={P(0, t)[1] - 34} x2={P(...Vs)[0]} y2={P(0, t)[1] - 34} stroke="#7c3aed" strokeWidth={1.5} markerStart={`url(#v-${uid})`} markerEnd={`url(#v-${uid})`} />
+          <line x1={P(0, t)[0]} y1={P(0, t)[1] - 2} x2={P(0, t)[0]} y2={P(0, t)[1] - 40} stroke="#7c3aed" strokeWidth={1} />
+          <line x1={P(...Vs)[0]} y1={P(...Vs)[1] - 4} x2={P(...Vs)[0]} y2={P(0, t)[1] - 40} stroke="#7c3aed" strokeWidth={1} strokeDasharray="2 2" />
+          <Tag at={[(P(0, t)[0] + P(...Vs)[0]) / 2 - 4, P(0, t)[1] - 30]} anchor="end" color="#6d28d9" size={11.5}>{`OSSB = (R + t)·tan(A/2) = ${fmt(d.ossb)}`}</Tag>
+        </g>
+      )}
+      </g>
       {/* A1 */}
       <line x1={P(x0, 0)[0]} y1={P(x0, 0)[1] + dimOff} x2={P(...Vs)[0]} y2={P(...Vs)[1] + dimOff} stroke="#0b2545" strokeWidth={1.5} markerStart={`url(#d-${uid})`} markerEnd={`url(#d-${uid})`} />
       <line x1={P(x0, 0)[0]} y1={P(x0, 0)[1] + 4} x2={P(x0, 0)[0]} y2={P(x0, 0)[1] + dimOff + 6} stroke="#64748b" />
@@ -127,14 +143,19 @@ export function DevelopmentSvg(input: DevInput) {
       </Tag>
 
       {/* ---------- flat strip ---------- */}
+      <g style={vis(2)}>
       <Tag at={[pad - 30, stripY - 46]} anchor="start" color="#64748b" size={11}>
         DEVELOPED FLAT PATTERN
       </Tag>
       {/* A1 + A2 reference */}
       <line x1={sx(0)} y1={stripY - 22} x2={sx(flatTotal)} y2={stripY - 22} stroke="#94a3b8" strokeWidth={1.2} strokeDasharray="4 3" />
-      <rect x={sx(d.flat)} y={stripY - 27} width={Math.max(2, sx(flatTotal) - sx(d.flat))} height={10} fill="rgba(220,38,38,.25)" stroke="#dc2626" strokeWidth={1} />
       <Tag at={[sx(0) + 4, stripY - 32]} anchor="start" color="#64748b" size={11} weight={700}>{`A1 + A2 = ${fmt(flatTotal, 2)}`}</Tag>
+      </g>
+      <g style={vis(4)}>
+      <rect x={sx(d.flat)} y={stripY - 27} width={Math.max(2, sx(flatTotal) - sx(d.flat))} height={10} fill="rgba(220,38,38,.25)" stroke="#dc2626" strokeWidth={1} />
       <Tag at={[sx(flatTotal), stripY - 36]} anchor="end" color="#dc2626" size={11.5}>{`− BD ${fmt(d.BD)}`}</Tag>
+      </g>
+      <g style={vis(3)}>
 
       <rect x={sx(0)} y={stripY} width={s * d.s1} height={stripH} fill="#dbe7f5" stroke="#0b2545" strokeWidth={1.6} />
       <rect x={sx(d.s1)} y={stripY} width={s * d.BA} height={stripH} fill="rgba(37,99,235,.45)" stroke="#0b2545" strokeWidth={1.6} />
@@ -157,8 +178,11 @@ export function DevelopmentSvg(input: DevInput) {
           </Tag>
         </g>
       ))}
+      </g>
+      <g style={vis(4)}>
       <line x1={sx(0)} y1={stripY + stripH + 62} x2={sx(d.flat)} y2={stripY + stripH + 62} stroke="#059669" strokeWidth={1.8} markerStart={`url(#g-${uid})`} markerEnd={`url(#g-${uid})`} />
       <Tag at={[(sx(0) + sx(d.flat)) / 2, stripY + stripH + 77]} color="#047857" size={13.5}>{`Flat length = ${fmt(d.flat)} mm`}</Tag>
+      </g>
     </svg>
   );
 }

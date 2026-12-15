@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { CheckCircle2, RotateCcw } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Box, CheckCircle2, Film, PenTool, RotateCcw } from 'lucide-react';
 import { Calc, Formula, Reveal, Slider, Stat, Topic } from './blocks';
 import { BendSectionSvg } from './diagrams';
 import { DevelopmentSvg, develop } from './devDiagrams';
@@ -15,7 +16,7 @@ const BA_FORMULA = (
   </>
 );
 
-function BALab() {
+export function BALab() {
   const [A, setA] = useState(90);
   const [R, setR] = useState(2);
   const [t, setT] = useState(2);
@@ -55,7 +56,7 @@ function BALab() {
   );
 }
 
-function BDLab() {
+export function BDLab() {
   const [A1, setA1] = useState(50);
   const [A2, setA2] = useState(40);
   const [angle, setAngle] = useState(90);
@@ -128,12 +129,33 @@ export default function Chapter4() {
         id="sm-5"
         num="5"
         title="Bend Allowance (BA)"
+        titleLink="/topics/sheet-metal/bend-allowance"
         intro={
           <>
             <b>Bend Allowance</b> is the length of material along the neutral axis required to form a bend.
           </>
         }
-        explain={<p>During bending, the inner surface becomes shorter and the outer surface becomes longer. Bend allowance accounts for the developed length of the curved region.</p>}
+        explain={
+          <>
+            <p>During bending, the inner surface becomes shorter and the outer surface becomes longer. Bend allowance accounts for the developed length of the curved region.</p>
+            <Link
+              to="/topics/sheet-metal/bend-allowance"
+              className="group flex flex-wrap items-center gap-3 rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 via-white to-cyan-50 p-4 transition hover:border-blue-400 hover:shadow-[0_14px_34px_-20px_rgba(37,99,235,.8)]"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="text-[16px] font-extrabold text-[#0b2545]">Open the full Bend Allowance lesson</div>
+                <div className="mt-1 flex flex-wrap gap-2 text-[12.5px] font-bold text-slate-600">
+                  <span className="inline-flex items-center gap-1"><PenTool size={13} className="text-blue-600" /> Theory &amp; 2D animation</span>
+                  <span className="inline-flex items-center gap-1"><Box size={13} className="text-blue-600" /> 3D animation</span>
+                  <span className="inline-flex items-center gap-1"><Film size={13} className="text-blue-600" /> Video</span>
+                </div>
+              </div>
+              <span className="sm-btn sm-btn-primary">
+                Open lesson <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
+              </span>
+            </Link>
+          </>
+        }
         visual={<BALab />}
         formula={<Formula note="Where: BA = bend allowance (mm); A = bend angle (degrees); R = inside bend radius (mm); K = K-Factor; t = material thickness (mm).">{BA_FORMULA}</Formula>}
         exampleLabel="5.2 · Practical calculation"
@@ -162,6 +184,7 @@ export default function Chapter4() {
 
       <Topic
         id="sm-6"
+        titleLink="/topics/sheet-metal/bend-deduction"
         num="6"
         title="Bend Deduction (BD)"
         intro={

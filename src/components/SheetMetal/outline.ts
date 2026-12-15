@@ -4,6 +4,8 @@ export interface TopicRef {
   id: string;
   num: string;
   title: string;
+  /** opens a dedicated lesson page instead of scrolling */
+  page?: string;
 }
 export interface ChapterRef {
   id: string;
@@ -51,8 +53,8 @@ export const CHAPTERS: ChapterRef[] = [
     title: 'Bend Allowance and Bend Deduction',
     short: 'BA & BD',
     topics: [
-      { id: 'sm-5', num: '5', title: 'Bend Allowance (BA)' },
-      { id: 'sm-6', num: '6', title: 'Bend Deduction (BD)' },
+      { id: 'sm-5', num: '5', title: 'Bend Allowance (BA)', page: '/topics/sheet-metal/bend-allowance' },
+      { id: 'sm-6', num: '6', title: 'Bend Deduction (BD)', page: '/topics/sheet-metal/bend-deduction' },
     ],
   },
   {
@@ -61,8 +63,8 @@ export const CHAPTERS: ChapterRef[] = [
     title: 'Bending Radius and Flat Pattern',
     short: 'Radius & Flat',
     topics: [
-      { id: 'sm-7', num: '7', title: 'Bending Radius' },
-      { id: 'sm-8', num: '8', title: 'Flattening and Flat Pattern Calculation' },
+      { id: 'sm-7', num: '7', title: 'Bending Radius', page: '/topics/sheet-metal/bending-radius' },
+      { id: 'sm-8', num: '8', title: 'Flattening and Flat Pattern Calculation', page: '/topics/sheet-metal/flat-pattern' },
     ],
   },
   {
@@ -72,7 +74,7 @@ export const CHAPTERS: ChapterRef[] = [
     short: 'Practice',
     topics: [
       { id: 'sm-9', num: '9', title: 'Worked Example – L Bracket' },
-      { id: 'sm-10', num: '10', title: 'SolidWorks Sheet Metal Workflow' },
+      { id: 'sm-10', num: '10', title: 'SolidWorks Sheet Metal Workflow', page: '/topics/sheet-metal/solidworks' },
       { id: 'sm-11', num: '11', title: 'Exercise – U-Channel Design' },
     ],
   },

@@ -21,7 +21,7 @@ const FACTORS = [
   { icon: Grid3x3, text: 'Grain direction and manufacturing limitations' },
 ];
 
-function RadiusLab() {
+export function RadiusLab() {
   const [proc, setProc] = useState(PROCESSES[0]);
   const [t, setT] = useState(2);
   const [R, setR] = useState(1.5);
@@ -84,6 +84,7 @@ export default function Chapter5() {
     <>
       <Topic
         id="sm-7"
+        titleLink="/topics/sheet-metal/bending-radius"
         num="7"
         title="Bending Radius"
         intro={
@@ -139,6 +140,7 @@ export default function Chapter5() {
 
       <Topic
         id="sm-8"
+        titleLink="/topics/sheet-metal/flat-pattern"
         num="8"
         title="Flattening and Flat Pattern Calculation"
         intro={

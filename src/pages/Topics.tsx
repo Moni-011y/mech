@@ -14,6 +14,11 @@ import GearsHub from '../components/Gear/GearsHub';
 import { BomAssemblyExplorer } from '../components/Topics/TopicVisuals';
 import SheetMetalHub from '../components/SheetMetal/SheetMetalHub';
 import SheetMetalFundamentals from '../components/SheetMetal/SheetMetalFundamentals';
+import BendAllowancePage from '../components/SheetMetal/BendAllowancePage';
+import BendDeductionPage from '../components/SheetMetal/BendDeductionPage';
+import BendingRadiusPage from '../components/SheetMetal/BendingRadiusPage';
+import FlatPatternPage from '../components/SheetMetal/FlatPatternPage';
+import SolidWorksPage from '../components/SheetMetal/SolidWorksPage';
 
 // Mini 3D Gear for the GEARS Card
 function MiniGear3D() {
@@ -394,7 +399,21 @@ export default function Topics() {
 
         {/* 6. SHEET METAL VIEW */}
         {isRoute('/topics/sheet-metal') &&
-          (isRoute('/topics/sheet-metal/fundamentals') ? <SheetMetalFundamentals /> : <SheetMetalHub />)}
+          (isRoute('/topics/sheet-metal/bend-allowance') ? (
+            <BendAllowancePage />
+          ) : isRoute('/topics/sheet-metal/bend-deduction') ? (
+            <BendDeductionPage />
+          ) : isRoute('/topics/sheet-metal/bending-radius') ? (
+            <BendingRadiusPage />
+          ) : isRoute('/topics/sheet-metal/flat-pattern') ? (
+            <FlatPatternPage />
+          ) : isRoute('/topics/sheet-metal/solidworks') ? (
+            <SolidWorksPage />
+          ) : isRoute('/topics/sheet-metal/fundamentals') ? (
+            <SheetMetalFundamentals />
+          ) : (
+            <SheetMetalHub />
+          ))}
       </main>
 
       <Footer />

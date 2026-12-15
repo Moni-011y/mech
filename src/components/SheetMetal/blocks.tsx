@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { ChevronDown, Factory, Lightbulb, Sparkles, Target } from 'lucide-react';
 
 export function Reveal({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
@@ -43,6 +44,7 @@ export function Topic({
   takeaway,
   more,
   exampleLabel = 'Step-by-step calculation',
+  titleLink,
 }: {
   id: string;
   num: string;
@@ -57,6 +59,8 @@ export function Topic({
   takeaway: ReactNode;
   more?: { title: string; body: ReactNode };
   exampleLabel?: string;
+  /** makes the topic title open a dedicated lesson page */
+  titleLink?: string;
 }) {
   return (
     <section id={id} data-topic={id} className="sm-topic">
@@ -64,7 +68,16 @@ export function Topic({
         <article className="sm-card sm-glow p-5 sm:p-7 space-y-5">
           <header className="space-y-1.5">
             <div className="sm-topic-num">TOPIC {num}</div>
-            <h3 className="sm-topic-title">{title}</h3>
+            <h3 className="sm-topic-title">
+              {titleLink ? (
+                <Link to={titleLink} className="group inline-flex items-center gap-2 hover:text-blue-700">
+                  {title}
+                  <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-white transition group-hover:bg-blue-700">Open lesson →</span>
+                </Link>
+              ) : (
+                title
+              )}
+            </h3>
             <div className="sm-lead !text-[clamp(1rem,1.15vw,1.08rem)] !text-slate-700">{intro}</div>
           </header>
 

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, Circle, ListTree, PlayCircle } from 'lucide-react';
 import SmViewport, { useNearViewport } from './SmViewport';
 import { MirroredPart, useLoopClock } from './ProcessAnimation';
@@ -72,6 +72,7 @@ function useActiveTopic() {
 }
 
 function ChapterNav({ active, done, onPick }: { active: string; done: string[]; onPick?: () => void }) {
+  const navigate = useNavigate();
   const activeCh = CHAPTERS.find((c) => c.topics.some((t) => t.id === active))?.id;
   const [open, setOpen] = useState<string[]>([CHAPTERS[0].id]);
   useEffect(() => {
@@ -102,12 +103,14 @@ function ChapterNav({ active, done, onPick }: { active: string; done: string[]; 
                     type="button"
                     className={`sm-nav-topic ${active === t.id ? 'is-on' : ''}`}
                     onClick={() => {
-                      scrollToId(t.id);
+                      if (t.page) navigate(t.page);
+                      else scrollToId(t.id);
                       onPick?.();
                     }}
                   >
                     <span className="mr-1.5 font-mono text-[11.5px] text-slate-400">{t.num}</span>
                     {t.title}
+                    {t.page && <span className="ml-1.5 rounded bg-blue-600 px-1.5 py-px align-middle text-[10px] font-extrabold uppercase tracking-wide text-white">Lesson</span>}
                   </button>
                 ))}
               </div>

@@ -30,7 +30,7 @@ function SpecTable({ rows, head = ['Parameter', 'Value'] }: { rows: [string, str
   );
 }
 
-function Checklist({ items, numbered = false }: { items: string[]; numbered?: boolean }) {
+export function Checklist({ items, numbered = false }: { items: string[]; numbered?: boolean }) {
   const [done, setDone] = useState<number[]>([]);
   const pct = Math.round((done.length / items.length) * 100);
   return (
@@ -141,14 +141,14 @@ function LBracketWalkthrough() {
 }
 
 /* ───────── §10 workflow ───────── */
-const WORKFLOW: (Stage & { body: string })[] = [
+export const WORKFLOW: (Stage & { body: string })[] = [
   { id: 'base', label: 'Base Flange / Tab', dur: 2.6, caption: 'Initial sheet metal body from a 2D sketch.', body: 'Create the initial sheet metal body from a 2D sketch. Define material thickness, bend radius, bend allowance or K-Factor, and flange direction.' },
   { id: 'edge', label: 'Edge Flange', dur: 3, caption: 'Extend an existing edge into a new wall.', body: 'Extend an existing edge to create additional walls or flanges. Control flange length, angle, position and bend radius.' },
   { id: 'feat', label: 'Add Features', dur: 3, caption: 'Holes, slots, cut-outs and reliefs.', body: 'Add holes, slots, cut-outs, mounting features, reliefs and other details required by the component.' },
   { id: 'flat', label: 'Flatten', dur: 4.4, caption: 'Developed flat pattern for production.', body: 'Convert the formed 3D sheet metal component into its developed flat pattern for cutting, drawings, material estimation and production.' },
 ];
 
-function WorkflowDemo() {
+export function WorkflowDemo() {
   const total = WORKFLOW.reduce((s, x) => s + x.dur, 0);
   const near = useNearViewport<HTMLDivElement>('100px');
   const clock = useLoopClock(total, true, near.near);
@@ -215,7 +215,7 @@ function WorkflowDemo() {
   );
 }
 
-const MORE_FEATURES = ['Sketched Bend', 'Miter Flange', 'Hem', 'Jog', 'Closed Corner', 'Corner Relief', 'Unfold and Fold', 'Forming Tools', 'Sheet Metal Properties', 'Flat Pattern Export'];
+export const MORE_FEATURES = ['Sketched Bend', 'Miter Flange', 'Hem', 'Jog', 'Closed Corner', 'Corner Relief', 'Unfold and Fold', 'Forming Tools', 'Sheet Metal Properties', 'Flat Pattern Export'];
 
 /* ───────── §11 U-channel ───────── */
 const U_T = 1.5;
@@ -360,6 +360,7 @@ export default function Chapter6() {
 
       <Topic
         id="sm-10"
+        titleLink="/topics/sheet-metal/solidworks"
         num="10"
         title="SolidWorks Sheet Metal Design Workflow"
         intro="SolidWorks provides specialised tools to create, modify and flatten sheet metal components. A typical beginner workflow has four steps — click a step to jump to it."

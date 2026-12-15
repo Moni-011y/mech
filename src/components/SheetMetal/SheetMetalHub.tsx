@@ -1,15 +1,23 @@
 import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Clock3, PlayCircle } from 'lucide-react';
 import { Reveal } from './blocks';
 import { CHAPTERS, useSmProgress } from './outline';
 
-const NEXT = [
-  { n: '04', title: 'Bend Allowance', main: 'Detailed calculations' },
-  { n: '05', title: 'Bend Deduction', main: 'Setback and deduction' },
-  { n: '06', title: 'Bending Radius', main: 'Radius selection and manufacturing' },
-  { n: '07', title: 'Flat Pattern', main: 'Developed length calculations' },
-  { n: '08', title: 'SolidWorks', main: 'Sheet metal features and settings' },
+const LESSON_TAG: Record<string, string> = {
+  '/topics/sheet-metal/bend-allowance': 'BA lesson',
+  '/topics/sheet-metal/bend-deduction': 'BD lesson',
+  '/topics/sheet-metal/bending-radius': 'Radius lesson',
+  '/topics/sheet-metal/flat-pattern': 'Flat pattern lesson',
+  '/topics/sheet-metal/solidworks': 'SolidWorks lesson',
+};
+
+const NEXT: { n: string; title: string; main: string; link?: string }[] = [
+  { n: '04', title: 'Bend Allowance', main: 'Theory, 2D & 3D animation, video', link: '/topics/sheet-metal/bend-allowance' },
+  { n: '05', title: 'Bend Deduction', main: 'Setback and deduction', link: '/topics/sheet-metal/bend-deduction' },
+  { n: '06', title: 'Bending Radius', main: 'Radius selection and manufacturing', link: '/topics/sheet-metal/bending-radius' },
+  { n: '07', title: 'Flat Pattern', main: 'Developed length calculations', link: '/topics/sheet-metal/flat-pattern' },
+  { n: '08', title: 'SolidWorks', main: 'Sheet metal features and settings', link: '/topics/sheet-metal/solidworks' },
   { n: '09', title: 'Industrial Examples', main: 'L, U, Z brackets and enclosures' },
   { n: '10', title: 'Exercises', main: 'Engineering problems with answers' },
 ];
@@ -50,6 +58,7 @@ function FoldIllustration() {
 
 export default function SheetMetalHub() {
   const { done, pct } = useSmProgress();
+  const navigate = useNavigate();
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
@@ -89,15 +98,40 @@ export default function SheetMetalHub() {
                   Understand the engineering principles behind sheet metal design, material deformation, bending geometry and manufacturing.
                 </p>
                 <ul className="space-y-1.5">
-                  {CHAPTERS.map((c) => (
-                    <li key={c.id} className="flex items-center gap-2.5 text-[15px] font-bold text-slate-800">
+                  {CHAPTERS.map((c) => {
+                    const lessons = c.topics.filter((t) => t.page);
+                    return (
+                    <li key={c.id} className="flex flex-wrap items-center gap-2.5 text-[15px] font-bold text-slate-800">
                       <span className={`grid h-7 w-7 place-items-center rounded-lg font-mono text-[12px] font-black ${done.includes(c.id) ? 'bg-emerald-500 text-white' : 'bg-blue-50 text-blue-700'}`}>
                         {done.includes(c.id) ? '✓' : c.num}
                       </span>
                       {c.title}
                       <span className="text-[13px] font-semibold text-slate-400">· {c.topics.length} topics</span>
+                      {lessons.map((t) => (
+                        <span
+                          key={t.id}
+                          role="link"
+                          tabIndex={0}
+                          className="cursor-pointer rounded bg-blue-600 px-1.5 py-px text-[10px] font-extrabold uppercase tracking-wide text-white hover:bg-blue-700"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            navigate(t.page!);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              navigate(t.page!);
+                            }
+                          }}
+                        >
+                          {LESSON_TAG[t.page!] ?? 'Lesson'}
+                        </span>
+                      ))}
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
                 <span className="sm-btn sm-btn-primary sm-btn-lg">
                   <PlayCircle size={19} /> {pct > 0 ? 'Continue Learning' : 'Start Learning'}
@@ -122,20 +156,40 @@ export default function SheetMetalHub() {
           <p className="sm-lead">Every calculation chapter will contain a basic example, an intermediate example and a real industrial design example.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {NEXT.map((c, i) => (
-            <Reveal key={c.n} delay={i * 0.04}>
-              <div className="sm-card h-full p-4">
+          {NEXT.map((c, i) => {
+            const body = (
+              <div className={`sm-card h-full p-4 ${c.link ? 'sm-lift !border-blue-300 ring-2 ring-blue-100' : ''}`}>
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[13px] font-black text-blue-600">CH {c.n}</span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-extrabold text-amber-700">
-                    <Clock3 size={12} /> Soon
-                  </span>
+                  {c.link ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-600 px-2 py-0.5 text-[11px] font-extrabold text-white">
+                      <PlayCircle size={12} /> Open lesson
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-extrabold text-amber-700">
+                      <Clock3 size={12} /> Soon
+                    </span>
+                  )}
                 </div>
-                <div className="mt-2 text-[16px] font-extrabold text-slate-900">{c.title}</div>
+                <div className="mt-2 flex items-center gap-1.5 text-[16px] font-extrabold text-slate-900">
+                  {c.title}
+                  {c.link && <ArrowRight size={16} className="text-blue-600 transition-transform group-hover:translate-x-1" />}
+                </div>
                 <div className="text-[13.5px] text-slate-600">{c.main}</div>
               </div>
-            </Reveal>
-          ))}
+            );
+            return (
+              <Reveal key={c.n} delay={i * 0.04}>
+                {c.link ? (
+                  <Link to={c.link} className="group block h-full">
+                    {body}
+                  </Link>
+                ) : (
+                  body
+                )}
+              </Reveal>
+            );
+          })}
         </div>
       </section>
     </div>
