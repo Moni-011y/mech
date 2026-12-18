@@ -21,6 +21,8 @@ import FlatPatternPage from '../components/SheetMetal/FlatPatternPage';
 import SolidWorksPage from '../components/SheetMetal/SolidWorksPage';
 import IndustrialExamplesPage from '../components/SheetMetal/IndustrialExamplesPage';
 import ExercisesPage from '../components/SheetMetal/ExercisesPage';
+import PlmTopicCard from '../components/PLM/PlmTopicCard';
+import PlmPage from '../components/PLM/PlmPage';
 
 // Mini 3D Gear for the GEARS Card
 function MiniGear3D() {
@@ -292,6 +294,9 @@ export default function Topics() {
                   <span>→</span>
                 </div>
               </div>
+
+              {/* Card 7: PRODUCT LIFECYCLE MANAGEMENT — sits directly below Sheet Metal */}
+              <PlmTopicCard onOpen={() => navigate('/topics/plm')} className="md:col-start-2 lg:col-start-3" />
             </div>
           </div>
         )}
@@ -398,6 +403,9 @@ export default function Topics() {
             <GearsHub onBackToTopics={() => navigate('/topics')} />
           </div>
         )}
+
+        {/* 7. PRODUCT LIFECYCLE MANAGEMENT VIEW */}
+        {isRoute('/topics/plm') && <PlmPage />}
 
         {/* 6. SHEET METAL VIEW */}
         {isRoute('/topics/sheet-metal') &&

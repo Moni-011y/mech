@@ -142,6 +142,14 @@ export const TOPICS_MENU_TREE: TopicMenuItem[] = [
     badge: 'NEW',
     desc: 'Fundamentals: thickness, bending, neutral axis, K-factor & flat pattern',
   },
+  {
+    id: 'plm',
+    title: 'PRODUCT LIFECYCLE MANAGEMENT',
+    link: '/topics/plm',
+    icon: '♻️',
+    badge: 'NEW',
+    desc: 'Concept → design → manufacturing → service → end-of-life',
+  },
 ];
 
 interface TopicsMegaMenuProps {

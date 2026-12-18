@@ -111,6 +111,11 @@ export default function Footer() {
                   Sheet Metal Design
                 </Link>
               </li>
+              <li>
+                <Link to="/topics/plm" className="inline-block hover:text-white hover:translate-x-1 transition-all">
+                  Product Lifecycle Management
+                </Link>
+              </li>
             </ul>
           </StaggerItem>
 

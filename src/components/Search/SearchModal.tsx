@@ -22,6 +22,7 @@ const SEARCH_DATABASE: SearchItem[] = [
   { id: '10', title: 'Drawing Title Block Studio', category: 'Topics', desc: 'ISO/ASME compliant drawing sheet title blocks, projection angles, and revisions.', link: '/topics' },
   { id: '11', title: 'Fundamentals of Sheet Metal', category: 'Topics', desc: 'Thickness, bending deformation, neutral axis, bend radius and angle, flat pattern and K-factor.', link: '/topics/sheet-metal/fundamentals' },
   { id: '12', title: 'Sheet Metal Design', category: 'Topics', desc: 'Sheet metal hub: learning modules and the handbook roadmap.', link: '/topics/sheet-metal' },
+  { id: '13', title: 'Product Lifecycle Management (PLM)', category: 'Topics', desc: 'Product lifecycle stages, PDM, CAD/CAM/CAE, BOM, ECR/ECO, revision control and digital thread.', link: '/topics/plm' },
 ];
 
 export default function SearchModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
