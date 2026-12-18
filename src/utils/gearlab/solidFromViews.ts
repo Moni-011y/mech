@@ -134,9 +134,12 @@ function prism(poly: V2[], origin: V3, xDir: V3, normal: V3, len: number, grow =
   const pts = poly.filter((p, i) => i === 0 || Math.hypot(p[0] - poly[i - 1][0], p[1] - poly[i - 1][1]) > 1e-4);
   while (pts.length > 3 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) <= 1e-4) pts.pop();
   if (pts.length < 3) throw new Error('degenerate outline');
-  let pen = draw(pts[0]);
-  for (let i = 1; i < pts.length; i++) pen = pen.lineTo(pts[i]);
-  const base = pen.close();
+  // a fresh sketch for every attempt: a failed offset can free the sketch it was given
+  const drawOf = (q: V2[]) => {
+    let p2 = draw(q[0]);
+    for (let i = 1; i < q.length; i++) p2 = p2.lineTo(q[i]);
+    return p2.close();
+  };
   const plane = () => new Plane(origin, xDir, normal);
   if (grow > 0) {
     // grow the region to the line centre so neighbouring regions overlap (otherwise they leave a gap and
@@ -153,20 +156,15 @@ function prism(poly: V2[], origin: V3, xDir: V3, normal: V3, len: number, grow =
       }
       return out.length >= 3 ? out : null;
     })();
-    const drawOf = (q: V2[]) => {
-      let p2 = draw(q[0]);
-      for (let i = 1; i < q.length; i++) p2 = p2.lineTo(q[i]);
-      return p2.close();
-    };
-    const tries: [ReturnType<typeof drawOf>, 'miter' | 'round'][] = [[base, 'miter'], [base, 'round']];
-    if (simp) tries.push([drawOf(simp), 'miter'], [drawOf(simp), 'round']);
-    for (const [d, join] of tries) {
+    const tries: [V2[], 'miter' | 'round'][] = [[pts, 'miter'], [pts, 'round']];
+    if (simp) tries.push([simp, 'miter'], [simp, 'round']);
+    for (const [q, join] of tries) {
       try {
-        return d.offset(grow, { lineJoinType: join }).sketchOnPlane(plane()).extrude(len) as unknown as Shape3D;
+        return drawOf(q).offset(grow, { lineJoinType: join }).sketchOnPlane(plane()).extrude(len) as unknown as Shape3D;
       } catch { /* next */ }
     }
   }
-  return base.sketchOnPlane(plane()).extrude(len) as unknown as Shape3D;
+  return drawOf(pts).sketchOnPlane(plane()).extrude(len) as unknown as Shape3D;
 }
 
 /** shift so the view (faces grown by g, i.e. to the line centres) starts at 0,0 */
@@ -226,6 +224,7 @@ function buildTurned(sec: TurnedInput, report: string[], warnings: string[]): Sh
     const cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
     if (Math.abs(cross) > 1e-9) poly.push(b);
   }
+  if (poly.length < 3) throw new Error('The round part profile has fewer than 3 corners.');
   let pen = draw(poly[0]);
   for (let i = 1; i < poly.length; i++) pen = pen.lineTo(poly[i]);
   const origin: V3 = [0, 0, 0];
@@ -236,12 +235,18 @@ function buildTurned(sec: TurnedInput, report: string[], warnings: string[]): Sh
   steps.forEach((s, i) => report.push(`Step ${i + 1}: length ${s.len} mm, outer Ø${s.dout}${s.din > 0 ? `, bore Ø${s.din}` : ''}.`));
   const E = 1;
   for (const h of sec.holes) {
-    if (!(h.count > 0 && h.dia > 0 && h.pcd > 0)) continue;
+    if (!(h.count > 0 && h.dia > 0 && h.pcd > 0 && h.to > h.from)) continue;
     const n = Math.round(h.count);
     for (let i = 0; i < n; i++) {
       const a = Math.PI + (2 * Math.PI * i) / n; // the first hole lies in the section plane, at the top
       const cyl = makeCylinder(h.dia / 2, h.to - h.from + 2 * E, [(h.pcd / 2) * Math.cos(a), (h.pcd / 2) * Math.sin(a), h.from - E], [0, 0, 1]) as Shape3D;
-      body = body.cut(cyl);
+      const prev = body.clone() as Shape3D;
+      try {
+        body = body.cut(cyl);
+      } catch {
+        body = prev;
+        warnings.push(`Skipped a Ø${h.dia} hole cut that failed boolean subtraction.`);
+      }
     }
     report.push(`${n} x Ø${h.dia} holes on a Ø${h.pcd} pitch circle, through ${(h.to - h.from).toFixed(2)} mm.`);
     if (h.pcd / 2 + h.dia / 2 > Rmax + 1e-6) warnings.push(`The Ø${h.dia} holes on Ø${h.pcd} run past the outer diameter.`);

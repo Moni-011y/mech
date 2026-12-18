@@ -7,6 +7,7 @@ import Viewport, { type ViewportHandle } from '../components/GearLab/Viewport';
 import { useGearLab } from '../components/GearLab/useGearLabStore';
 import { MODELS, MODEL_BY_ID, PRESETS } from '../utils/gearlab/registry';
 import type { BuildResult } from '../utils/gearlab/types';
+import { setViewerModelGetter } from '../utils/gearlab/drawing2d/loadModel';
 
 function disposeResult(r: BuildResult) {
   const seen = new Set<unknown>();
@@ -24,6 +25,10 @@ export default function GearLab() {
   const applyConfig = useGearLab((s) => s.applyConfig);
   const def = MODEL_BY_ID[model];
   const viewport = useRef<ViewportHandle>(null);
+  useEffect(() => {
+    setViewerModelGetter(() => viewport.current?.getModel() ?? null);
+    return () => setViewerModelGetter(null);
+  }, []);
 
   // Live calculations (cheap) and deferred geometry generation (heavier) for responsive inputs.
   const calc = useMemo(() => def.calc(params), [def, params]);

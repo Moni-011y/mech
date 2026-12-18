@@ -25,6 +25,7 @@ interface Props {
   data: ImageData;
   base: string;
   onDxf: (d: { text: string; name: string }) => void;
+  defaultWidthMm?: number;
 }
 
 type Orient = { rot: number; flip: boolean };
@@ -112,7 +113,7 @@ function profileWidths(faces: [number, number][][], axis: 'z' | 'x', strokePx: n
 }
 
 /** Pick the orthographic views on a traced drawing and rebuild a real 3D solid from them. */
-export default function ViewReconPanel({ data, base, onDxf }: Props) {
+export default function ViewReconPanel({ data, base, onDxf, defaultWidthMm = 100 }: Props) {
   const setModel = useGearLab((s) => s.setModel);
   const setParam = useGearLab((s) => s.setParam);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -197,6 +198,8 @@ export default function ViewReconPanel({ data, base, onDxf }: Props) {
   };
   const isSkipped = (role: Role, i: number) => skip[`${role}${i}`] ?? concentric(role, views[role]!.holes[i]);
   const [st, setSt] = useState<St>({ kind: 'idle' });
+  const autoBuilt = useRef(false);
+  useEffect(() => { autoBuilt.current = false; }, [data]);
 
   // dimensions printed on the drawing (read in the browser)
   const [dims, setDims] = useState<DimText[] | null>(null);
@@ -264,7 +267,7 @@ export default function ViewReconPanel({ data, base, onDxf }: Props) {
     return m;
   }, [sec, secLenPx]);
   const secFit = useMemo(() => (sec && dims && dims.length ? fitScale(secMeas, dims) : null), [sec, secMeas, dims]);
-  const kS = sec && Number(frontW) > 0 ? Number(frontW) / secLenPx : secFit?.k || 0;
+  const kS = sec ? (Number(frontW) > 0 ? Number(frontW) / secLenPx : secFit?.k || defaultWidthMm / Math.max(1, secLenPx)) : 0;
   const r2 = (x: number) => Math.round(x * 100) / 100;
   const snapV = (mm: number, kinds: DimText['kind'][]) => {
     const d = dims ? snapTo(mm, dims, kinds, 0.06) : null;
@@ -420,8 +423,8 @@ export default function ViewReconPanel({ data, base, onDxf }: Props) {
   }, [isoP, dims]);
   const buildIso = () => {
     if (!isoP) return setSt({ kind: 'err', msg: 'No profile face was found in the isometric view (it needs straight 30° / 150° / vertical edges).' });
-    const kI = Number(frontW) > 0 ? Number(frontW) / isoP.widthPx : isoFit?.k ?? 0;
-    if (!kI) return setSt({ kind: 'err', msg: 'Enter the real width of the profile face in mm (the dimensions could not be matched).' });
+    const kRaw = Number(frontW) > 0 ? Number(frontW) / isoP.widthPx : isoFit?.k ?? 0;
+    const kI = kRaw || defaultWidthMm / Math.max(1, isoP.widthPx);
     const kk = kI * u;
     const snap = (px: number, kind: 'len' | 'dia') => {
       const s2 = dims ? snapTo(px * kI, dims, kind === 'dia' ? ['dia'] : ['len'], 0.04) : null;
@@ -451,10 +454,13 @@ export default function ViewReconPanel({ data, base, onDxf }: Props) {
   const build = () => {
     if (round1) return buildSingle();
     if (!views.front) return setSt({ kind: 'err', msg: 'Pick the Front view first (click a box on the drawing).' });
-    if (!k) return setSt({ kind: 'err', msg: dims === null ? 'Still reading the dimensions from the drawing, or enter the front view width in mm.' : 'Could not match the drawing dimensions to the views: enter the real width of the front view in mm.' });
     if (!views.side && !views.plan) return setSt({ kind: 'err', msg: 'Pick a side view or a top/bottom view as well, so the depth is known.' });
+    const kEff = k || defaultWidthMm / Math.max(1, F!.w);
+    const kxF = ax.W.k || kEff;
+    const kyF = ax.H.k || kEff;
+    const kdF = ax.D.k || kEff;
     // horizontal / vertical scale of each view: front (X, Z), side (Y, Z), plan (X, Y)
-    const kk: Record<Role, [number, number]> = { front: [ax.W.k * u, ax.H.k * u], side: [ax.D.k * u, ax.H.k * u], plan: [ax.W.k * u, ax.D.k * u], iso: [k * u, k * u] };
+    const kk: Record<Role, [number, number]> = { front: [kxF * u, kyF * u], side: [kdF * u, kyF * u], plan: [kxF * u, kdF * u], iso: [kEff * u, kEff * u] };
     const toMm = (v: ViewPx, up: boolean, role: Role): ViewMm => {
       const [kx, ky] = kk[role];
       const f = (l: [number, number][]) => l.map(([x, y]) => [x * kx, (up ? -y : y) * ky] as [number, number]);
@@ -475,11 +481,11 @@ export default function ViewReconPanel({ data, base, onDxf }: Props) {
       planFrom: reading.planFrom,
       turned,
       snapDia: (dims ?? []).filter((d) => d.kind === 'dia' || d.kind === 'rad').map((d) => (d.kind === 'rad' ? 2 * d.value : d.value) * u),
-      strokeMm: an.t.strokePx * k * u,
+      strokeMm: an.t.strokePx * kEff * u,
     };
     // where every key size comes from
     const items: SizeItem[] = [];
-    const conflicts: string[] = [];
+    const conflicts: string[] = k ? [] : ['Dimensions could not be matched from the drawing; using estimated scale (proportions are preserved).'];
     const S0 = views.side ? viewSize(views.side, an.t.strokePx) : null;
     const P0 = views.plan ? viewSize(views.plan, an.t.strokePx) : null;
     const wSrc: Source = typedK ? 'user' : ax.W.d ? 'read' : 'measured';
@@ -507,13 +513,13 @@ export default function ViewReconPanel({ data, base, onDxf }: Props) {
       });
     });
     for (const it of items) if (it.value !== null && it.unit === 'mm') it.value *= u;
-    onDxf({ text: rasterToDxf(data, 'lines', data.width * k * u).dxf, name: `${base}.dxf` });
+    onDxf({ text: rasterToDxf(data, 'lines', data.width * kEff * u).dxf, name: `${base}.dxf` });
     run(inp, items, { views: 1 + (views.side ? 1 : 0) + (views.plan ? 1 : 0), roundSingle: false, isoMatch: iso ? iso[system] : null, conflicts });
   };
 
   const buildSingle = () => {
     if (!sec) return;
-    if (!kS) return setSt({ kind: 'err', msg: dims === null ? 'Still reading the dimensions from the drawing, or enter the overall length in mm.' : 'The printed values could not be matched: enter the overall length along the axis in mm.' });
+    const kSEff = kS || defaultWidthMm / Math.max(1, data.width);
     const steps: TurnedStepMm[] = secRows.map((r) => ({ len: num(`L${r.i}`, r.len.v) * u, dout: num(`O${r.i}`, r.dout.v) * u, din: num(`I${r.i}`, r.din.v) * u }));
     const xs = [0];
     for (const st of steps) xs.push(xs[xs.length - 1] + st.len);
@@ -533,7 +539,7 @@ export default function ViewReconPanel({ data, base, onDxf }: Props) {
       items.push({ label: 'bolt hole Ø', value: num(`D${h.j}`, h.dia.v) * u, unit: 'mm', source: src(`D${h.j}`, h.dia.read), key: true });
       items.push({ label: 'pitch circle Ø', value: num(`P${h.j}`, h.pcd.v) * u, unit: 'mm', source: src(`P${h.j}`, h.pcd.read), key: true });
     });
-    onDxf({ text: rasterToDxf(data, 'lines', data.width * kS * u).dxf, name: `${base}.dxf` });
+    onDxf({ text: rasterToDxf(data, 'lines', data.width * kSEff * u).dxf, name: `${base}.dxf` });
     run({ front: { faces: [], holes: [] }, strokeMm: 0, section: { steps, holes } }, items, { views: 1, roundSingle: true, isoMatch: isoRound });
   };
 
@@ -559,6 +565,22 @@ export default function ViewReconPanel({ data, base, onDxf }: Props) {
     };
     w.postMessage(inp);
   };
+
+  useEffect(() => {
+    if (autoBuilt.current) return;
+    if (dims === null && !ocrErr) return;
+    if (round1 && sec) {
+      autoBuilt.current = true;
+      buildSingle();
+    } else if (views.front && (views.side || views.plan)) {
+      autoBuilt.current = true;
+      build();
+    } else if (isoP) {
+      autoBuilt.current = true;
+      buildIso();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dims, ocrErr, round1, sec, views.front, views.side, views.plan, isoP]);
 
   const holeRows = ORTHO.flatMap((r) => (views[r]?.holes ?? []).map((h, i) => {
     const xs = h.map((p) => p[0]), ys = h.map((p) => p[1]);
@@ -656,7 +678,53 @@ export default function ViewReconPanel({ data, base, onDxf }: Props) {
           ? <p className="text-emerald-700">Scale set from the drawing ({fit.matches.length} sizes agree: {fit.matches.map((x) => `${x.m.label} = ${dimLabel(x.d)}`).join('; ')}).</p>
           : !typedK && <p className="text-amber-700">The printed values could not be matched to the views; enter the front view width below.</p>)}
       </div>
-      <label className="flex items-center gap-2 text-[11px] text-slate-600">{round1 ? 'Overall length along the axis (mm)' : 'Front view width (mm)'}<input type="number" min={0.1} step={0.1} value={frontW} placeholder={round1 ? (secFit ? `${(secLenPx * secFit.k).toFixed(2)} (auto)` : 'e.g. 110') : fit ? `${(F ? F.w * fit.k : 0).toFixed(2)} (auto)` : 'e.g. 64'} onChange={(e) => setFrontW(e.target.value)} className="w-24 rounded border border-slate-300 px-1 py-0.5" /></label>
+      <details className="rounded border border-slate-200 bg-slate-50/60 p-1.5 text-[11px] text-slate-600">
+        <summary className="cursor-pointer font-medium text-slate-700">Optional: override detected dimensions</summary>
+        <div className="mt-1.5 flex flex-col gap-1.5">
+          <label className="flex items-center gap-2 text-[11px] text-slate-600">{round1 ? 'Overall length along the axis (mm)' : 'Front view width (mm)'}<input type="number" min={0.1} step={0.1} value={frontW} placeholder={round1 ? (secFit ? `${(secLenPx * secFit.k).toFixed(2)} (auto)` : 'e.g. 110') : fit ? `${(F ? F.w * fit.k : 0).toFixed(2)} (auto)` : 'e.g. 64'} onChange={(e) => setFrontW(e.target.value)} className="w-24 rounded border border-slate-300 px-1 py-0.5" /></label>
+          {round1 && kS > 0 && (
+            <div className="flex flex-col gap-1 text-[11px] text-slate-600">
+              <p className="font-medium">Profile along the axis (mm). Values marked * were read from the drawing.</p>
+              <div className="grid grid-cols-[auto_1fr_1fr_1fr] items-center gap-1">
+                <span />
+                <span className="text-[10px] text-slate-500">Length</span>
+                <span className="text-[10px] text-slate-500">Outer Ø</span>
+                <span className="text-[10px] text-slate-500">Bore Ø (0 = solid)</span>
+                {secRows.map((r) => (
+                  <div key={r.i} className="contents">
+                    <span className="text-[10px]">{r.i + 1}</span>
+                    {([['L', r.len], ['O', r.dout], ['I', r.din]] as const).map(([kk, v]) => (
+                      <input key={kk} type="number" min={0} step={0.1} value={ed[`${kk}${r.i}`] ?? ''} placeholder={`${v.v}${v.read ? ' *' : ''}`} onChange={(e) => setEd({ ...ed, [`${kk}${r.i}`]: e.target.value })} className="w-full rounded border border-slate-300 px-1 py-0.5" />
+                    ))}
+                  </div>
+                ))}
+              </div>
+              {secHoles.map((h) => (
+                <div key={h.j} className="flex flex-wrap items-center gap-1">
+                  <input type="checkbox" checked={ed[`X${h.j}`] !== 'off'} onChange={(e) => setEd({ ...ed, [`X${h.j}`]: e.target.checked ? '' : 'off' })} />
+                  Holes through step {h.si + 1}:
+                  <input type="number" min={1} step={1} value={ed[`C${h.j}`] ?? ''} placeholder={`${h.count}${h.countRead ? ' *' : ''}`} onChange={(e) => setEd({ ...ed, [`C${h.j}`]: e.target.value })} className="w-12 rounded border border-slate-300 px-1 py-0.5" /> x Ø
+                  <input type="number" min={0} step={0.1} value={ed[`D${h.j}`] ?? ''} placeholder={`${h.dia.v}${h.dia.read ? ' *' : ''}`} onChange={(e) => setEd({ ...ed, [`D${h.j}`]: e.target.value })} className="w-14 rounded border border-slate-300 px-1 py-0.5" /> on Ø
+                  <input type="number" min={0} step={0.1} value={ed[`P${h.j}`] ?? ''} placeholder={`${h.pcd.v}${h.pcd.read ? ' *' : ''}`} onChange={(e) => setEd({ ...ed, [`P${h.j}`]: e.target.value })} className="w-14 rounded border border-slate-300 px-1 py-0.5" />
+                </div>
+              ))}
+            </div>
+          )}
+          {!round1 && holeRows.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <p className="text-[11px] font-medium text-slate-600">Holes (untick a circle that is not a hole; depth blank = through all)</p>
+              {holeRows.map((h) => (
+                <label key={h.key} className="flex items-center gap-2 text-[11px] text-slate-600">
+                  <input type="checkbox" checked={!isSkipped(h.role, h.i)} onChange={(e) => setSkip({ ...skip, [h.key]: !e.target.checked })} />
+                  {label[h.role]} hole {h.i + 1}{h.read ? ` (Ø${h.dia} from drawing${h.read.depth ? `, ↓${h.read.depth}` : ''})` : h.dia ? ` (about Ø${h.dia.toFixed(1)})` : ''}
+                  {(() => { const hd = hiddenD(h.role, h.i); return hd === undefined ? null : <span className="text-[10px] text-slate-500">{hd === null ? 'hidden lines: through' : `hidden lines: ↓${hd}`}</span>; })()}
+                  <input type="number" min={0} step={0.5} placeholder="through" value={depths[h.key] ?? ''} onChange={(e) => setDepths({ ...depths, [h.key]: e.target.value })} className="w-16 rounded border border-slate-300 px-1 py-0.5" /> mm
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+      </details>
       {autoTurned && (
         <label className="flex items-start gap-2 text-[11px] text-slate-600">
           <input type="checkbox" checked={turnedOn} onChange={(e) => setTurnedOn(e.target.checked)} className="mt-0.5" />
@@ -674,50 +742,7 @@ export default function ViewReconPanel({ data, base, onDxf }: Props) {
         </label>
       )}
       {round1 && sec && sec.notes.map((n) => <p key={n} className="text-[10px] text-amber-700">{n}</p>)}
-      {round1 && kS > 0 && (
-        <div className="flex flex-col gap-1 text-[11px] text-slate-600">
-          <p className="font-medium">Profile along the axis (mm). Values marked * were read from the drawing; correct any value before building.</p>
-          <div className="grid grid-cols-[auto_1fr_1fr_1fr] items-center gap-1">
-            <span />
-            <span className="text-[10px] text-slate-500">Length</span>
-            <span className="text-[10px] text-slate-500">Outer Ø</span>
-            <span className="text-[10px] text-slate-500">Bore Ø (0 = solid)</span>
-            {secRows.map((r) => (
-              <div key={r.i} className="contents">
-                <span className="text-[10px]">{r.i + 1}</span>
-                {([['L', r.len], ['O', r.dout], ['I', r.din]] as const).map(([kk, v]) => (
-                  <input key={kk} type="number" min={0} step={0.1} value={ed[`${kk}${r.i}`] ?? ''} placeholder={`${v.v}${v.read ? ' *' : ''}`} onChange={(e) => setEd({ ...ed, [`${kk}${r.i}`]: e.target.value })} className="w-full rounded border border-slate-300 px-1 py-0.5" />
-                ))}
-              </div>
-            ))}
-          </div>
-          {secHoles.map((h) => (
-            <div key={h.j} className="flex flex-wrap items-center gap-1">
-              <input type="checkbox" checked={ed[`X${h.j}`] !== 'off'} onChange={(e) => setEd({ ...ed, [`X${h.j}`]: e.target.checked ? '' : 'off' })} />
-              Holes through step {h.si + 1}:
-              <input type="number" min={1} step={1} value={ed[`C${h.j}`] ?? ''} placeholder={`${h.count}${h.countRead ? ' *' : ''}`} onChange={(e) => setEd({ ...ed, [`C${h.j}`]: e.target.value })} className="w-12 rounded border border-slate-300 px-1 py-0.5" /> x Ø
-              <input type="number" min={0} step={0.1} value={ed[`D${h.j}`] ?? ''} placeholder={`${h.dia.v}${h.dia.read ? ' *' : ''}`} onChange={(e) => setEd({ ...ed, [`D${h.j}`]: e.target.value })} className="w-14 rounded border border-slate-300 px-1 py-0.5" /> on Ø
-              <input type="number" min={0} step={0.1} value={ed[`P${h.j}`] ?? ''} placeholder={`${h.pcd.v}${h.pcd.read ? ' *' : ''}`} onChange={(e) => setEd({ ...ed, [`P${h.j}`]: e.target.value })} className="w-14 rounded border border-slate-300 px-1 py-0.5" />
-              {!h.countRead && <span className="text-[10px] text-amber-700">count not readable from one view: check it on the drawing or the isometric</span>}
-            </div>
-          ))}
-          <p className="text-[10px] text-slate-500">Blank boxes use the value shown in grey. Drawings are often not drawn to scale, so check each size against the printed dimensions.</p>
-        </div>
-      )}
       {!round1 && sizeChecks.length > 0 && <p className="text-[10px] text-slate-500">Model size (mm): {sizeChecks.join('; ')}. Sizes not marked come from measuring the drawing.</p>}
-      {!round1 && holeRows.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <p className="text-[11px] font-medium text-slate-600">Holes (untick a circle that is not a hole; depth blank = through all)</p>
-          {holeRows.map((h) => (
-            <label key={h.key} className="flex items-center gap-2 text-[11px] text-slate-600">
-              <input type="checkbox" checked={!isSkipped(h.role, h.i)} onChange={(e) => setSkip({ ...skip, [h.key]: !e.target.checked })} />
-              {label[h.role]} hole {h.i + 1}{h.read ? ` (Ø${h.dia} from drawing${h.read.depth ? `, ↓${h.read.depth}` : ''})` : h.dia ? ` (about Ø${h.dia.toFixed(1)})` : ''}
-              {(() => { const hd = hiddenD(h.role, h.i); return hd === undefined ? null : <span className="text-[10px] text-slate-500">{hd === null ? 'hidden lines: through' : `hidden lines: ↓${hd}`}</span>; })()}
-              <input type="number" min={0} step={0.5} placeholder="through" value={depths[h.key] ?? ''} onChange={(e) => setDepths({ ...depths, [h.key]: e.target.value })} className="w-16 rounded border border-slate-300 px-1 py-0.5" /> mm
-            </label>
-          ))}
-        </div>
-      )}
       <button className="gl-btn gl-btn--primary" disabled={st.kind === 'busy'} onClick={build}>
         {st.kind === 'busy' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Box className="h-3.5 w-3.5" />} Build 3D solid
       </button>

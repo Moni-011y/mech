@@ -4,6 +4,7 @@ import { MODELS, PRESETS } from '../../utils/gearlab/registry';
 import type { Category } from '../../utils/gearlab/types';
 import { useGearLab } from './useGearLabStore';
 import UploadPanel from './UploadPanel';
+import DrawingGenerator from './DrawingGenerator';
 
 const ICONS: Record<string, ComponentType<{ className?: string }>> = {
   spur: Cog,
@@ -35,6 +36,7 @@ export default function ModelSidebar() {
   return (
     <div className="flex flex-col gap-4">
       <UploadPanel />
+      <DrawingGenerator />
       {CATS.map((cat) => (
         <section key={cat}>
           <h3 className="gl-section-title">{cat}</h3>

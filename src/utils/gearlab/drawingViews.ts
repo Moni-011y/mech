@@ -120,13 +120,16 @@ function isRound(p: P[]): boolean {
 
 /** Candidate views: islands of reasonable size, not the sheet frame, not nested inside another view. */
 export function candidateIslands(islands: Island[], w: number, h: number): Island[] {
-  let big = islands.filter((i) => i.area >= 0.003 * w * h && i.bbox.x1 - i.bbox.x0 < 0.6 * w && i.bbox.y1 - i.bbox.y0 < 0.6 * h);
-  // a picture of one view alone fills most of the image: accept large islands then, but not a sheet border
-  // (a frame hugging the image edges)
-  if (!big.length) {
-    const frame = (i: Island) => i.bbox.x0 < 0.03 * w && i.bbox.y0 < 0.03 * h && i.bbox.x1 > 0.97 * w && i.bbox.y1 > 0.97 * h;
-    big = islands.filter((i) => i.area >= 0.003 * w * h && !frame(i));
-  }
+  // a sheet border / frame: hugs the image edges, or holds two or more other drawn islands inside it
+  // (views never contain other views). Judging by containment instead of by size keeps long views (shafts)
+  // on tightly cropped sheets.
+  const all = islands.filter((i) => i.area >= 0.003 * w * h);
+  const hugs = (i: Island) => i.bbox.x0 < 0.03 * w && i.bbox.y0 < 0.03 * h && i.bbox.x1 > 0.97 * w && i.bbox.y1 > 0.97 * h;
+  // a frame is large and holds other large islands (views); a view's own holes are small
+  const holdsViews = (i: Island) =>
+    (i.bbox.x1 - i.bbox.x0 > 0.5 * w || i.bbox.y1 - i.bbox.y0 > 0.5 * h) &&
+    all.filter((j) => j !== i && boxIn(j.bbox, i.bbox) && j.area >= 0.012 * w * h).length >= 2;
+  const big = all.filter((i) => !hugs(i) && !holdsViews(i));
   // drop islands that sit inside another candidate (rings such as hole circles)
   return big.filter((i) => !big.some((j) => j !== i && j.area > i.area && boxIn(i.bbox, j.bbox) && inside(i.loop[0], j.loop)));
 }
@@ -148,6 +151,24 @@ export function slantShare(island: Island, loops: Loop[]): number {
     }
   }
   return total ? slant / total : 0;
+}
+
+/** Share of drawn edge length running at about 45 or 135 degrees (section hatching). */
+export function hatchShare(island: Island, loops: Loop[]): number {
+  let diag = 0, total = 0;
+  for (const e of loops) {
+    if (!boxIn(bb(e.l), island.bbox)) continue;
+    for (let i = 0; i < e.l.length; i++) {
+      const [x0, y0] = e.l[i], [x1, y1] = e.l[(i + 1) % e.l.length];
+      const len = Math.hypot(x1 - x0, y1 - y0);
+      if (len < 4) continue;
+      let ang = (Math.atan2(-(y1 - y0), x1 - x0) * 180) / Math.PI;
+      ang = ((ang % 180) + 180) % 180;
+      total += len;
+      if (Math.abs(ang - 45) < 8 || Math.abs(ang - 135) < 8) diag += len;
+    }
+  }
+  return total ? diag / total : 0;
 }
 
 /** Share of the box filled with mid-grey (a shaded isometric picture; line views are white inside). */
@@ -218,6 +239,7 @@ export function guessLayout(cands: Island[], loops: Loop[], islands: Island[], s
   const vfs = new Map(ortho.map((c) => [c, viewFor(c, loops, islands)]));
   const size = new Map(ortho.map((c) => [c, viewSize(vfs.get(c)!, strokePx)]));
   const round = new Map(ortho.map((c) => [c, !!roundView(vfs.get(c)!, strokePx)]));
+  const hatched = new Map(ortho.map((c) => [c, !round.get(c) && hatchShare(c, loops) > 0.5]));
   const rel = (a: number, b: number) => Math.abs(a - b) / Math.max(a, b);
   const ov = (a0: number, a1: number, b0: number, b1: number) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0)) / Math.max(1e-9, Math.min(a1 - a0, b1 - b0));
   let best: Layout = { score: -1, iso };
@@ -251,6 +273,16 @@ export function guessLayout(cands: Island[], loops: Loop[], islands: Island[], s
       if (round.get(f) && ((sd && !round.get(sd.o)) || (pl && !round.get(pl.o)))) sc -= 4;
       sc -= (F.x0 + F.y0) * 1e-6; // tie-break: front sits upper-left
       if (sc > best.score) best = { front: f, side: sd?.o, sidePos: sd?.pos, plan: pl?.o, planPos: pl?.pos, iso, score: sc };
+    }
+  }
+  // a hatched front with a plain view of the same outline above / below it: the hatched one is a section of
+  // that view (its hatching would split it into slivers), so read the plain one as the front
+  if (best.front && best.plan && hatched.get(best.front) && !hatched.get(best.plan)) {
+    const F = best.front;
+    best = { ...best, front: best.plan, plan: F, planPos: best.planPos === 'below' ? 'above' : 'below' };
+    if (best.side) {
+      const fb = best.front!.bbox, sb = best.side.bbox;
+      best.sidePos = (sb.x0 + sb.x1) / 2 > (fb.x0 + fb.x1) / 2 ? 'right' : 'left';
     }
   }
   return best;

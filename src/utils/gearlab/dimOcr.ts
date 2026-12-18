@@ -158,11 +158,22 @@ export function findTextBoxes(img: ImageData): TextBox[] {
   const { width: w, height: h, data } = img;
   const ink = new Uint8Array(w * h);
   const inkThr = 215;
+  // coloured lines are usually the part outline (text in black); on a sheet drawn all in one colour the text is
+  // coloured too, so then colour counts as ink
+  let dark = 0, coloured = 0;
+  const isCol = (r: number, g: number, b: number) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx - mn > 40 && (mx - mn) / Math.max(1, mx) > 0.3; };
+  for (let i = 0; i < w * h; i += 3) {
+    const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
+    if (0.299 * r + 0.587 * g + 0.114 * b >= 160) continue;
+    dark++;
+    if (isCol(r, g, b)) coloured++;
+  }
+  const colourIsInk = dark > 0 && coloured > 0.6 * dark;
   for (let i = 0; i < w * h; i++) {
     const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
-    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-    const colour = mx - mn > 40 && (mx - mn) / Math.max(1, mx) > 0.3;
-    ink[i] = !colour && 0.299 * r + 0.587 * g + 0.114 * b < inkThr ? 1 : 0;
+    const colour = !colourIsInk && isCol(r, g, b);
+    // coloured ink is judged by its darkest channel-weighted value (light blue antialiasing stays out)
+    ink[i] = !colour && 0.299 * r + 0.587 * g + 0.114 * b < (colourIsInk ? 190 : inkThr) ? 1 : 0;
   }
   // connected components (8-neighbour)
   const diagInk = (c: Bx) => {
@@ -235,6 +246,8 @@ export function findTextBoxes(img: ImageData): TextBox[] {
     return ch >= 2 && ch < typ * 0.6 && cw >= 2 && cw <= typ * 0.7;
   }) : [];
   cand.sort((a, b) => a.x0 - b.x0);
+  const ws = cand.map((c) => c.x1 - c.x0 + 1).sort((a, b) => a - b);
+  const digitW = ws.length ? ws[Math.floor(ws.length / 2)] : 6;
   const boxes: TextBox[] = [];
   for (const c of cand) {
     const ch = c.y1 - c.y0 + 1;
@@ -242,6 +255,13 @@ export function findTextBoxes(img: ImageData): TextBox[] {
     for (const b of boxes) {
       const bh = b.y1 - b.y0 + 1;
       const ov = Math.min(b.y1, c.y1) - Math.max(b.y0, c.y0);
+      // a diameter sign after a clear gap starts a new dimension ("Ø12  Ø18" side by side)
+      const gap = c.x0 - b.x1;
+      const pw = b.parts.slice(b.parts.length > 1 ? 1 : 0).map((q) => q.x1 - q.x0 + 1).sort((m, n) => m - n);
+      const partW = pw.length ? pw[Math.floor(pw.length / 2)] : digitW;
+      const f0 = b.parts[0];
+      const likeFirst = b.parts.length > 1 && Math.abs(c.x1 - c.x0 - (f0.x1 - f0.x0)) <= 2 && Math.abs(c.y1 - c.y0 - (f0.y1 - f0.y0)) <= 2 && diagInk(f0) >= 0.8;
+      if (gap > 0.55 * bh && ch >= 0.8 * bh && c.x1 - c.x0 + 1 >= Math.max(1.12 * partW, 0.7 * ch) && (diagInk(c) >= 0.8 || (likeFirst && diagInk(c) >= 0.55))) continue;
       if (ov > 0.4 * Math.min(bh, ch) && c.x0 - b.x1 < 1.25 * Math.max(bh, ch) && c.x0 - b.x1 > -2) {
         b.x0 = Math.min(b.x0, c.x0); b.x1 = Math.max(b.x1, c.x1); b.y0 = Math.min(b.y0, c.y0); b.y1 = Math.max(b.y1, c.y1); b.n++;
         b.parts.push({ x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1 });
@@ -267,17 +287,40 @@ export function findTextBoxes(img: ImageData): TextBox[] {
   return boxes.filter((b) => b.n > 1 || (b.y1 - b.y0 + 1 >= typ * 0.8 && (b.x1 - b.x0 + 1 > 3 || b.one)));
 }
 
-export function cropForOcr(img: ImageData, b: TextBox): HTMLCanvasElement {
+export function cropForOcr(img: ImageData, b: TextBox, context = false, light = false): HTMLCanvasElement {
   const pad = Math.ceil((b.y1 - b.y0 + 1) * 0.4) + 2;
   const x0 = Math.max(0, b.x0 - pad), y0 = Math.max(0, b.y0 - pad);
   const x1 = Math.min(img.width - 1, b.x1 + pad), y1 = Math.min(img.height - 1, b.y1 + pad);
   const sub = new ImageData(x1 - x0 + 1, y1 - y0 + 1);
+  // copy the text box itself; the margin around it is left white, so dimension and leader lines running up
+  // to the text do not get read as characters
+  const m = 1;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const si = (y * img.width + x) * 4, di = ((y - y0) * sub.width + (x - x0)) * 4;
-    for (let k = 0; k < 4; k++) sub.data[di + k] = img.data[si + k];
+    const inBox = context || (x >= b.x0 - m && x <= b.x1 + m && y >= b.y0 - m && y <= b.y1 + m);
+    for (let k = 0; k < 3; k++) sub.data[di + k] = inBox ? img.data[si + k] : 255;
+    sub.data[di + 3] = 255;
   }
   const scale = Math.max(2, Math.min(8, 40 / (b.y1 - b.y0 + 1)));
-  return upscale(sub, scale, { thr: 200, grow: Math.round(scale / 4) });
+  // coloured pixels are dropped as part outlines, unless the text itself is coloured (all-blue CAD sheets)
+  let ink = 0, col = 0;
+  for (let y = Math.max(0, b.y0); y <= Math.min(img.height - 1, b.y1); y++) for (let x = Math.max(0, b.x0); x <= Math.min(img.width - 1, b.x1); x++) {
+    const i = (y * img.width + x) * 4, r = img.data[i], g = img.data[i + 1], bl = img.data[i + 2];
+    const mx = Math.max(r, g, bl), mn = Math.min(r, g, bl);
+    if (0.299 * r + 0.587 * g + 0.114 * bl > 200) continue;
+    ink++;
+    if (mx - mn > 40 && (mx - mn) / Math.max(1, mx) > 0.3) col++;
+  }
+  const dropColour = !(ink > 0 && col > 0.5 * ink);
+  // faint text (thin grey strokes): keep lighter pixels as ink
+  const gs: number[] = [];
+  for (let y = Math.max(0, b.y0); y <= Math.min(img.height - 1, b.y1); y++) for (let x = Math.max(0, b.x0); x <= Math.min(img.width - 1, b.x1); x++) {
+    const i = (y * img.width + x) * 4, v = 0.299 * img.data[i] + 0.587 * img.data[i + 1] + 0.114 * img.data[i + 2];
+    if (v < 235) gs.push(v);
+  }
+  gs.sort((p, q) => p - q);
+  const faint = light && gs.length > 0 && gs[Math.floor(gs.length / 2)] > 140;
+  return upscale(sub, scale, { thr: faint ? 232 : 200, grow: Math.round(scale / 4), dropColour });
 }
 
 async function ocrBox(w: import('tesseract.js').Worker, T: typeof import('tesseract.js'), img: ImageData, b: TextBox): Promise<{ text: string; conf: number }> {
@@ -285,14 +328,32 @@ async function ocrBox(w: import('tesseract.js').Worker, T: typeof import('tesser
   if (b.n === 1) await w.setParameters({ tessedit_pageseg_mode: T.PSM.SINGLE_WORD, tessedit_char_whitelist: '0123456789' });
   else await w.setParameters({ tessedit_pageseg_mode: T.PSM.SINGLE_LINE, tessedit_char_whitelist: '' });
   const r = await w.recognize(cropForOcr(img, b));
-  return { text: (r.data.text || '').trim(), conf: r.data.confidence };
+  let best = { text: (r.data.text || '').trim(), conf: r.data.confidence };
+  // unsure: read again with the surroundings left in (some glyphs touch their dimension line) and keep the surer
+  // (and, for faint thin strokes, with lighter pixels kept as ink)
+  // a read with no digit in it is no dimension, however sure the reader is
+  const score = (t: string, c: number) => c - (/\d/.test(t) ? 0 : 60);
+  // (single marks are mostly arrow heads and scraps: not worth the extra reads)
+  for (const [ctx, light] of b.n >= 2 ? ([[false, true], [true, false]] as const) : []) {
+    if (score(best.text, best.conf) >= 60) break;
+    const r2 = await w.recognize(cropForOcr(img, b, ctx, light));
+    const t2 = (r2.data.text || '').trim();
+    if (score(t2, r2.data.confidence) > score(best.text, best.conf)) best = { text: t2, conf: r2.data.confidence };
+  }
+  return best;
 }
 
 /** Correct typical OCR misreads using the shapes found: diameter sign, degree sign. */
 export function fixText(text: string, b: TextBox, conf = 0): string {
   let t = text.replace(/\s+/g, ' ').trim();
   // common misreads in hole callouts
-  t = t.replace(/THR[LUJIl1]?\b/gi, 'THRU').replace(/\bA[LI1]{2}\b/gi, 'ALL');
+  // leader / dimension line ends read as dashes at the start or end
+  t = t.replace(/^[-–—_~=.,'"`]+\s*/, '').replace(/\s*[-–—_~=,'"`]+$/, '');
+  t = t.replace(/[T1I]?HR[LUJIl1]?\b/gi, 'THRU').replace(/(\d)THRU/g, '$1 THRU').replace(/\bA[LI1]{2}\b/gi, 'ALL');
+  // diameter sign misread as @ / ¢ / # before a number
+  t = t.replace(/[@¢#](?=\s*\d)/g, 'Ø');
+  // thin CAD fonts: 1 read as I / l / |, 0 read as C / O in a number
+  t = t.replace(/(?<![A-Za-z])[0-9IlC|Oo]{2,4}(?![A-Za-z])/g, (w) => (/[0-9Il|]/.test(w) ? w.replace(/[Il|]/g, '1').replace(/[COo]/g, '0') : w));
   const callout = /THRU|[¥↓]|^\d+\s*[Xx×]/.test(t);
   // diameter sign: geometry says so, and the reader was unsure or it is a hole callout
   if (b.diaFirst && /^[0-9OoQ@$%PpBD©®¢φΦøØ]/.test(t) && !/^[ØøΦφ⌀]/.test(t) && (conf < 60 || callout || !/^\d/.test(t))) t = 'Ø' + t.slice(1);
@@ -300,6 +361,14 @@ export function fixText(text: string, b: TextBox, conf = 0): string {
   t = t.replace(/^(\d+\s*[Xx×]\s*)[PpBb9@$%©®0OoQ](?=\s*\d)/, '$1Ø');
   // I / l between or next to digits is a 1
   t = t.replace(/(?<=[Ø\d.])[Il|](?=[\d.]|THRU|$)/g, '1').replace(/(?<=Ø)[Il|]/g, '1');
+  // a diameter with more digits than the marks found: the diameter sign was read as an extra digit (Ø8 -> Ø38)
+  // (also in a callout: marks found = Ø + digits + letters, so the digits can be counted)
+  const dm = /^Ø(\d+)(.*)$/.exec(t);
+  if (b.diaFirst && dm && b.n >= 2) {
+    const letters = (dm[2].match(/[A-Za-z]/g) ?? []).length;
+    const want = b.n - 1 - letters;
+    if (want >= 1 && dm[1].length > want) t = 'Ø' + dm[1].slice(dm[1].length - want) + dm[2];
+  }
   if (b.degree && !/[°º˚]/.test(t)) t = /\d[8o0O]$/.test(t) && t.replace(/\D/g, '').length >= 3 ? t.slice(0, -1) + '°' : t + '°';
   return t;
 }
@@ -345,10 +414,14 @@ export async function readDimensions(img: ImageData): Promise<DimText[]> {
   for (const ps of textPasses(img)) {
     for (const b of findTextBoxes(ps.img)) {
       if (b.n < ps.minN) continue;
+      // text under 10 px high cannot be read reliably: stray digits from it would set a wrong scale
+      if (b.y1 - b.y0 + 1 < 10) continue;
       const { text, conf } = await ocrBox(w, T, ps.img, b);
       const fixed = fixText(text, b, conf);
       const digits = text.replace(/[^0-9]/g, '').length / Math.max(1, text.replace(/\s/g, '').length);
-      if (!text || (conf < 35 && !(b.n >= 3 && (digits >= 0.6 || /THRU|[¥↓]/.test(fixed))))) continue;
+      // unsure reads are kept only with other evidence: mostly digits, a hole callout, or a diameter sign found by shape
+      const diaShape = b.diaFirst && /^Ø\d+(\.\d+)?$/.test(fixed);
+      if (!text || (conf < 35 && !diaShape && !(b.n >= 3 && (digits >= 0.6 || /THRU|[¥↓]/.test(fixed))))) continue;
       const bb = ps.back(b);
       for (const d of parseDimLine(fixed)) dims.push({ ...d, conf, bbox: bb });
     }
@@ -420,10 +493,12 @@ export function fitScale(meas: Measured[], dims: DimText[], tol = 0.035): ScaleF
       best = { k: den ? num / den : k, matches };
     }
   }
-  // need two agreeing sizes, or one printed diameter matched by a measured diameter
+  // need real agreement: a printed diameter matched by a measured diameter, or three agreeing sizes. Two plain
+  // numbers agreeing is too easy by chance when the reader picks up stray digits from a poor image.
   if (!best) return null;
   const strong = best.matches.some((x) => x.m.kind === 'dia' && (x.d.kind === 'dia' || x.d.kind === 'rad'));
-  return best.matches.length >= 2 || strong ? best : null;
+  const multi = best.matches.filter((x) => x.d.value >= 10 || x.d.kind !== 'len').length;
+  return strong || best.matches.length >= 3 || (best.matches.length >= 2 && multi >= 2) ? best : null;
 }
 
 /** Nearest read dimension to a model value (mm), if within tol. */

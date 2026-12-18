@@ -230,7 +230,7 @@ export default function UploadPanel() {
       <p className="text-[10px] leading-snug text-slate-500">DXF and vector PDFs are converted in your browser (nothing is sent anywhere). Images and scanned PDFs are traced into outlines in your browser (set the real width; dimensions and text are not read).</p>
 
       {st.kind === 'busy' && <p className="text-[11px] text-slate-600" role="status">{st.msg}</p>}
-      {raster && st.kind !== 'busy' && <ViewReconPanel key={raster.base + raster.data.width} data={raster.data} base={raster.base} onDxf={setDxfOut} />}
+      {raster && st.kind !== 'busy' && <ViewReconPanel key={raster.base + raster.data.width} data={raster.data} base={raster.base} onDxf={setDxfOut} defaultWidthMm={realW} />}
 
       {st.kind === 'ok' && <div className="gl-issue gl-issue--ok"><CircleCheck className="h-4 w-4 shrink-0" /> {st.msg}</div>}
 
