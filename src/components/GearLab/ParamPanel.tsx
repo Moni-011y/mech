@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { Columns2, RotateCcw, X } from 'lucide-react';
+import { getUploadedSolid } from '../../utils/gearlab/uploadedSolid';
 import type { Issue, ModelDef, NumberParam, Params } from '../../utils/gearlab/types';
 import { useGearLab } from './useGearLabStore';
 
@@ -71,6 +72,7 @@ export default function ParamPanel({ def, params, issues }: { def: ModelDef; par
           <RotateCcw className="h-3.5 w-3.5" /> Defaults
         </button>
       </div>
+      {def.id === 'upload' && <DrawingCompare />}
       {groups.map((g) => {
         const items = def.params.filter((p) => (p.group ?? 'Parameters') === g && (!p.visible || p.visible(params)));
         if (!items.length) return null;
@@ -107,5 +109,30 @@ export default function ParamPanel({ def, params, issues }: { def: ModelDef; par
         );
       })}
     </div>
+  );
+}
+
+/** The uploaded drawing next to the 3D viewer, to compare drawing and model. */
+function DrawingCompare() {
+  const [big, setBig] = useState(false);
+  const url = getUploadedSolid()?.drawingUrl;
+  if (!url) return null;
+  return (
+    <section>
+      <h3 className="gl-section-title">Original drawing</h3>
+      <img src={url} alt="Uploaded drawing" className="w-full cursor-zoom-in rounded border border-slate-200" onClick={() => setBig(true)} />
+      <button className="gl-btn mt-1" onClick={() => setBig(true)}>
+        <Columns2 className="h-3.5 w-3.5" /> Side by side with the model
+      </button>
+      {big && (
+        <div className="fixed inset-y-0 left-0 z-50 flex w-[34vw] min-w-[260px] flex-col gap-2 overflow-auto border-r border-slate-300 bg-white p-3 shadow-xl">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-semibold text-slate-800">Original drawing | 3D model (right)</span>
+            <button className="gl-btn" onClick={() => setBig(false)}><X className="h-3.5 w-3.5" /> Close</button>
+          </div>
+          <img src={url} alt="Uploaded drawing, large" className="w-full rounded border border-slate-200" />
+        </div>
+      )}
+    </section>
   );
 }

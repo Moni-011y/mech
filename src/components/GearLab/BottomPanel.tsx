@@ -5,6 +5,7 @@ import { MODEL_BY_ID } from '../../utils/gearlab/registry';
 import type { CalcResult, InfoRow, ModelDef, Params } from '../../utils/gearlab/types';
 import { exportGLB, exportJSON, exportSTL } from '../../utils/gearlab/exporters';
 import { useGearLab } from './useGearLabStore';
+import CadExportPanel from './CadExportPanel';
 
 type Tab = 'calc' | 'checks' | 'export' | 'compare';
 
@@ -93,6 +94,7 @@ function ExportTab({ def, params, getModel, stale }: { def: ModelDef; params: Pa
             <FileJson className="h-3.5 w-3.5" /> Config JSON
           </button>
         </div>
+        <CadExportPanel def={def} params={params} stale={stale} />
         {stale && <p className="text-[11px] font-semibold text-red-600">Fix the validation errors before exporting.</p>}
         {msg && <p className="text-[11px] text-slate-600">{msg}</p>}
       </div>

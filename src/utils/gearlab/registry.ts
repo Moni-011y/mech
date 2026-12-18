@@ -15,6 +15,7 @@ import { flange } from './generators/flange';
 import { coupling } from './generators/coupling';
 import { boltnut } from './generators/boltnut';
 import { housing } from './generators/housing';
+import { upload } from './generators/upload';
 
 export const MODELS: ModelDef[] = [
   spur,
@@ -34,6 +35,7 @@ export const MODELS: ModelDef[] = [
   coupling,
   boltnut,
   housing,
+  upload,
 ];
 
 export const MODEL_BY_ID: Record<string, ModelDef> = Object.fromEntries(MODELS.map((m) => [m.id, m]));

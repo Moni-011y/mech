@@ -1,0 +1,557 @@
+/**
+ * Multi-view reconstruction with a real B-rep kernel (OpenCascade via replicad).
+ *
+ * 1. Every face (white region) of the front view is extruded along the depth axis over the depth
+ *    range that the right view (or the bottom view) says is occupied at that face's heights.
+ * 2. The face solids are fused, then trimmed by the extruded outer silhouettes of all given views.
+ * 3. Round regions inside rings become true cylindrical holes (through, or a given depth for the bottom view).
+ *
+ * This handles 2.5D parts built from front-view regions (brackets, blocks, plates, ribs, steps).
+ * Hidden/sectional geometry that never shows as a region is not recovered.
+ */
+import { Plane, cast, draw, getOC, importSTEP, makeCompound, makeCylinder, measureVolume, type Shape3D } from 'replicad';
+
+export type V2 = [number, number];
+export interface ViewMm {
+  /** regions bounded by drawn lines; horizontal = a, vertical = b (b up), millimetres (line centre not included) */
+  faces: V2[][];
+  holes: V2[][];
+  /** outer outline of the view drawn at the line's outer edge, when available */
+  sil?: V2[] | null;
+  /** per hole: depth in mm from this view's side; 0/undefined = through all */
+  holeDepths?: (number | undefined)[];
+  /** per hole: exact diameter read from the drawing (mm) */
+  holeDias?: (number | undefined)[];
+}
+export interface ReconInput {
+  front: ViewMm; // (X, Z)
+  right?: ViewMm; // (Y, Z)
+  bottom?: ViewMm; // (X, Y), b = distance from the edge next to the front view
+  strokeMm: number;
+  depth?: number;
+  /** which side the side view is seen from: 'right' (left edge = front face) or 'left' (right edge = front face) */
+  sideFrom?: 'right' | 'left';
+  /** which side the plan view is seen from: 'bottom' (top edge = front face) or 'top' (bottom edge = front face) */
+  planFrom?: 'top' | 'bottom';
+  /** round (turned) part: 'z' = axis vertical (top/bottom view is circles), 'x' = axis horizontal (side view is circles) */
+  turned?: 'z' | 'x';
+  /** diameters read from the drawing: profile radii of a round part snap to these (mm) */
+  snapDia?: number[];
+  /** single view of a round part: build from these steps instead of the views */
+  section?: TurnedInput;
+  /** isometric view alone: a profile (X right, Z up, mm) pushed back along Y, with through holes */
+  profile?: { outline: V2[]; holes: { c: V2; d: number }[]; length: number };
+}
+/** One view of a round part, read as steps along the axis (mm). */
+export interface TurnedStepMm { len: number; din: number; dout: number }
+/** Holes parallel to the axis on a pitch circle (bolt holes), from / to = position along the axis (mm). */
+export interface TurnedHoleMm { from: number; to: number; pcd: number; dia: number; count: number }
+export interface TurnedInput { steps: TurnedStepMm[]; holes: TurnedHoleMm[] }
+
+/** Checks run on the finished solid (and on the STEP file read back). */
+export interface Validation {
+  solids: number;
+  /** tiny slivers left by boolean cuts that were removed */
+  dropped: number;
+  volume: number;
+  /** BRepCheck: no invalid or self-intersecting topology */
+  valid: boolean;
+  bbox: [number, number, number];
+  step?: { ok: boolean; solids: number; volume: number; volDiffPct: number; bboxDiff: number; error?: string };
+}
+
+export interface ReconResult {
+  stepText: string;
+  meshes: { vertices: number[]; normals: number[]; triangles: number[] }[];
+  validation?: Validation;
+  bbox: [number, number, number];
+  warnings: string[];
+  report: string[];
+}
+
+type V3 = [number, number, number];
+type Iv = [number, number];
+
+const area = (p: V2[]) => {
+  let a = 0;
+  for (let i = 0; i < p.length; i++) a += p[i][0] * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * p[i][1];
+  return a / 2;
+};
+const bbox = (p: V2[]) => ({
+  x0: Math.min(...p.map((q) => q[0])), x1: Math.max(...p.map((q) => q[0])),
+  y0: Math.min(...p.map((q) => q[1])), y1: Math.max(...p.map((q) => q[1])),
+});
+export function asCircle(p: V2[]): { c: V2; r: number } | null {
+  if (p.length < 8) return null;
+  const b = bbox(p);
+  const w = b.x1 - b.x0, h = b.y1 - b.y0;
+  if (Math.abs(w - h) / Math.max(w, h) > 0.15) return null;
+  const c: V2 = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+  const d = p.map(([x, y]) => Math.hypot(x - c[0], y - c[1])).sort((m, n) => m - n);
+  const med = d[Math.floor(d.length / 2)];
+  if (d.filter((v) => Math.abs(v - med) > 0.12 * med).length > 0.2 * d.length) return null;
+  return { c, r: (w + h) / 4 };
+}
+
+/** Ramer-Douglas-Peucker on an open polyline. */
+function rdpOpen(p: V2[], eps: number): V2[] {
+  if (p.length < 3) return p;
+  const [a, b] = [p[0], p[p.length - 1]];
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const len = Math.hypot(dx, dy) || 1e-9;
+  let idx = 0, dmax = 0;
+  for (let i = 1; i < p.length - 1; i++) {
+    const d = Math.abs(dy * (p[i][0] - a[0]) - dx * (p[i][1] - a[1])) / len;
+    if (d > dmax) { dmax = d; idx = i; }
+  }
+  if (dmax <= eps) return [a, b];
+  return [...rdpOpen(p.slice(0, idx + 1), eps).slice(0, -1), ...rdpOpen(p.slice(idx), eps)];
+}
+
+/** Horizontal line at height y through polygon -> covered intervals of x. */
+function cover(poly: V2[], y: number): Iv[] {
+  const xs: number[] = [];
+  for (let i = 0; i < poly.length; i++) {
+    const [x0, y0] = poly[i], [x1, y1] = poly[(i + 1) % poly.length];
+    if ((y0 > y) !== (y1 > y)) xs.push(x0 + ((y - y0) * (x1 - x0)) / (y1 - y0));
+  }
+  xs.sort((a, b) => a - b);
+  const out: Iv[] = [];
+  for (let i = 0; i + 1 < xs.length; i += 2) out.push([xs[i], xs[i + 1]]);
+  return out;
+}
+function intersectIv(a: Iv[], b: Iv[]): Iv[] {
+  const out: Iv[] = [];
+  for (const [a0, a1] of a) for (const [b0, b1] of b) {
+    const lo = Math.max(a0, b0), hi = Math.min(a1, b1);
+    if (hi - lo > 1e-6) out.push([lo, hi]);
+  }
+  return out;
+}
+
+function prism(poly: V2[], origin: V3, xDir: V3, normal: V3, len: number, grow = 0): Shape3D {
+  // drop repeated points (a zero-length edge makes an empty sketch)
+  const pts = poly.filter((p, i) => i === 0 || Math.hypot(p[0] - poly[i - 1][0], p[1] - poly[i - 1][1]) > 1e-4);
+  while (pts.length > 3 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) <= 1e-4) pts.pop();
+  if (pts.length < 3) throw new Error('degenerate outline');
+  let pen = draw(pts[0]);
+  for (let i = 1; i < pts.length; i++) pen = pen.lineTo(pts[i]);
+  const base = pen.close();
+  const plane = () => new Plane(origin, xDir, normal);
+  if (grow > 0) {
+    // grow the region to the line centre so neighbouring regions overlap (otherwise they leave a gap and
+    // the solid falls apart into bodies); the offset can fail on tiny or nearly collinear edges, so retry
+    // with a rounded join and with a simplified outline before giving up
+    const simp = (() => {
+      const out: V2[] = [];
+      for (let i = 0; i < pts.length; i++) {
+        const a0 = out.length ? out[out.length - 1] : pts[pts.length - 1], b = pts[i], c = pts[(i + 1) % pts.length];
+        const ab = Math.hypot(b[0] - a0[0], b[1] - a0[1]), bc = Math.hypot(c[0] - b[0], c[1] - b[1]);
+        const cross = Math.abs((b[0] - a0[0]) * (c[1] - b[1]) - (b[1] - a0[1]) * (c[0] - b[0]));
+        if (ab < grow * 0.5 || cross / Math.max(1e-9, ab + bc) < grow * 0.1) continue;
+        out.push(b);
+      }
+      return out.length >= 3 ? out : null;
+    })();
+    const drawOf = (q: V2[]) => {
+      let p2 = draw(q[0]);
+      for (let i = 1; i < q.length; i++) p2 = p2.lineTo(q[i]);
+      return p2.close();
+    };
+    const tries: [ReturnType<typeof drawOf>, 'miter' | 'round'][] = [[base, 'miter'], [base, 'round']];
+    if (simp) tries.push([drawOf(simp), 'miter'], [drawOf(simp), 'round']);
+    for (const [d, join] of tries) {
+      try {
+        return d.offset(grow, { lineJoinType: join }).sketchOnPlane(plane()).extrude(len) as unknown as Shape3D;
+      } catch { /* next */ }
+    }
+  }
+  return base.sketchOnPlane(plane()).extrude(len) as unknown as Shape3D;
+}
+
+/** shift so the view (faces grown by g, i.e. to the line centres) starts at 0,0 */
+const norm = (v: ViewMm, g: number, flipB = false): ViewMm & { w: number; h: number } => {
+  const b = bbox(v.faces.flat());
+  const x0 = b.x0 - g, y0 = b.y0 - g, y1 = b.y1 + g;
+  const f = (p: V2): V2 => [p[0] - x0, flipB ? y1 - p[1] : p[1] - y0];
+  return {
+    faces: v.faces.map((l) => l.map(f)), holes: v.holes.map((l) => l.map(f)), sil: v.sil ? v.sil.map(f) : null, holeDepths: v.holeDepths, holeDias: v.holeDias,
+    w: b.x1 - b.x0 + 2 * g, h: b.y1 - b.y0 + 2 * g,
+  };
+};
+/** covered intervals along a horizontal line at height y: from the outline if known, else from the regions */
+function coverView(v: ViewMm, y: number, g: number): Iv[] {
+  return v.sil ? cover(v.sil, y) : coverFaces(v.faces, y, g);
+}
+/** covered intervals of a horizontal line through a set of faces (each grown by g), gaps up to 3g merged */
+function coverFaces(faces: V2[][], y: number, g: number): Iv[] {
+  const all: Iv[] = [];
+  for (const f of faces) {
+    const b = bbox(f);
+    if (y < b.y0 - g || y > b.y1 + g) continue;
+    const yy = Math.min(Math.max(y, b.y0 + 1e-6), b.y1 - 1e-6);
+    for (const [a0, a1] of cover(f, yy)) all.push([a0 - g, a1 + g]);
+  }
+  all.sort((a, b) => a[0] - b[0]);
+  const out: Iv[] = [];
+  for (const iv of all) {
+    const last = out[out.length - 1];
+    if (last && iv[0] <= last[1] + 3 * g) last[1] = Math.max(last[1], iv[1]);
+    else out.push([iv[0], iv[1]]);
+  }
+  return out;
+}
+
+/** Revolve a stepped profile about the axis (built along Z, then turned to lie along X). */
+function buildTurned(sec: TurnedInput, report: string[], warnings: string[]): Shape3D {
+  const steps = sec.steps.filter((s) => s.len > 0 && s.dout > 0);
+  if (!steps.length) throw new Error('The round part has no steps with a length and an outer diameter.');
+  for (const s of steps) if (s.din >= s.dout) throw new Error(`A bore (Ø${s.din}) is not smaller than its outer diameter (Ø${s.dout}).`);
+  const xs = [0];
+  for (const s of steps) xs.push(xs[xs.length - 1] + s.len);
+  const pts: V2[] = [[steps[0].din / 2, 0]];
+  steps.forEach((s, i) => pts.push([s.dout / 2, xs[i]], [s.dout / 2, xs[i + 1]]));
+  for (let i = steps.length - 1; i >= 0; i--) pts.push([steps[i].din / 2, xs[i + 1]], [steps[i].din / 2, xs[i]]);
+  // drop repeated and in-line points
+  const clean: V2[] = [];
+  for (const p of pts) {
+    const q = clean[clean.length - 1];
+    if (q && Math.abs(q[0] - p[0]) < 1e-6 && Math.abs(q[1] - p[1]) < 1e-6) continue;
+    clean.push(p);
+  }
+  while (clean.length > 1 && Math.abs(clean[0][0] - clean[clean.length - 1][0]) < 1e-6 && Math.abs(clean[0][1] - clean[clean.length - 1][1]) < 1e-6) clean.pop();
+  const poly: V2[] = [];
+  for (let i = 0; i < clean.length; i++) {
+    const a = clean[(i - 1 + clean.length) % clean.length], b = clean[i], c = clean[(i + 1) % clean.length];
+    const cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+    if (Math.abs(cross) > 1e-9) poly.push(b);
+  }
+  let pen = draw(poly[0]);
+  for (let i = 1; i < poly.length; i++) pen = pen.lineTo(poly[i]);
+  const origin: V3 = [0, 0, 0];
+  let body = pen.close().sketchOnPlane(new Plane(origin, [1, 0, 0], [0, -1, 0])).revolve([0, 0, 1], { origin }) as unknown as Shape3D;
+  const L = xs[xs.length - 1];
+  const Rmax = Math.max(...steps.map((s) => s.dout / 2));
+  report.push(`Round part from one view: ${steps.length} step(s), length ${L.toFixed(2)} mm, largest diameter ${(2 * Rmax).toFixed(2)} mm.`);
+  steps.forEach((s, i) => report.push(`Step ${i + 1}: length ${s.len} mm, outer Ø${s.dout}${s.din > 0 ? `, bore Ø${s.din}` : ''}.`));
+  const E = 1;
+  for (const h of sec.holes) {
+    if (!(h.count > 0 && h.dia > 0 && h.pcd > 0)) continue;
+    const n = Math.round(h.count);
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI + (2 * Math.PI * i) / n; // the first hole lies in the section plane, at the top
+      const cyl = makeCylinder(h.dia / 2, h.to - h.from + 2 * E, [(h.pcd / 2) * Math.cos(a), (h.pcd / 2) * Math.sin(a), h.from - E], [0, 0, 1]) as Shape3D;
+      body = body.cut(cyl);
+    }
+    report.push(`${n} x Ø${h.dia} holes on a Ø${h.pcd} pitch circle, through ${(h.to - h.from).toFixed(2)} mm.`);
+    if (h.pcd / 2 + h.dia / 2 > Rmax + 1e-6) warnings.push(`The Ø${h.dia} holes on Ø${h.pcd} run past the outer diameter.`);
+  }
+  // axis along X, part above the ground plane
+  return body.rotate(90, [0, 0, 0], [0, 1, 0]).translate([0, Rmax, Rmax]) as Shape3D;
+}
+
+/**
+ * Fuse bodies whose faces almost touch (pieces built from neighbouring regions of a view can miss each other by a
+ * fraction of a line width); OCC's fuzzy boolean treats gaps below `fuzz` mm as contact.
+ */
+function fuzzyFuse(parts: Shape3D[], fuzz: number): Shape3D | null {
+  try {
+    const oc = getOC() as unknown as {
+      NCollection_List_TopoDS_Shape: new () => { Append: (s: unknown) => unknown; delete: () => void };
+      BRepAlgoAPI_Fuse: new () => { SetArguments: (l: unknown) => void; SetTools: (l: unknown) => void; SetFuzzyValue: (f: number) => void; Build: (r: unknown) => void; HasErrors: () => boolean; Shape: () => unknown; delete: () => void };
+      Message_ProgressRange: new () => { delete: () => void };
+    };
+    const a = new oc.NCollection_List_TopoDS_Shape(), t = new oc.NCollection_List_TopoDS_Shape();
+    a.Append(parts[0].wrapped);
+    for (const p of parts.slice(1)) t.Append(p.wrapped);
+    const op = new oc.BRepAlgoAPI_Fuse();
+    op.SetArguments(a);
+    op.SetTools(t);
+    op.SetFuzzyValue(fuzz);
+    const pr = new oc.Message_ProgressRange();
+    op.Build(pr);
+    const res = op.HasErrors() ? null : (cast(op.Shape() as never) as Shape3D);
+    pr.delete(); op.delete(); a.delete(); t.delete();
+    return res;
+  } catch {
+    return null;
+  }
+}
+
+function isValidShape(s: Shape3D): boolean {
+  try {
+    const oc = getOC() as unknown as { BRepCheck_Analyzer: new (s: unknown, g: boolean, p: boolean, e: boolean) => { IsValid: () => boolean; delete: () => void } };
+    const an = new oc.BRepCheck_Analyzer(s.wrapped, true, false, false);
+    const ok = an.IsValid();
+    an.delete();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function finish(hull0: Shape3D, warnings: string[], report: string[], fuzz = 0.2): ReconResult & { _blob: Blob } {
+  // pieces that touch but did not merge: try to join them, keeping a result only if it is valid and the volume is unchanged
+  if (hull0.solids.length > 1) {
+    const parts = hull0.solids;
+    const v0 = parts.reduce((a, p) => a + Math.abs(measureVolume(p)), 0);
+    const tries: [string, () => Shape3D | null][] = [
+      ['shared faces', () => parts.slice(1).reduce<Shape3D>((acc, p) => acc.fuse(p, { optimisation: 'commonFace' }), parts[0])],
+      ...[0.02, 0.05, fuzz].map((f) => [`gaps under ${f.toFixed(2)} mm`, () => fuzzyFuse(parts, f)] as [string, () => Shape3D | null]),
+    ];
+    for (const [how, mk] of tries) {
+      let f: Shape3D | null = null;
+      try { f = mk(); } catch { f = null; }
+      if (!f || f.solids.length >= parts.length) continue;
+      const v1 = Math.abs(measureVolume(f));
+      if (Math.abs(v1 - v0) / v0 > 0.01 || !isValidShape(f)) continue;
+      report.push(`${parts.length} pieces were joined into ${f.solids.length} bod${f.solids.length === 1 ? 'y' : 'ies'} (${how}).`);
+      hull0 = f;
+      break;
+    }
+  }
+  // drop slivers (bodies under 0.5 % of the volume that boolean cuts can leave behind)
+  let hull = hull0;
+  const parts = hull0.solids;
+  const vols = parts.map((p) => Math.abs(measureVolume(p)));
+  const total = vols.reduce((a, b) => a + b, 0);
+  const keep = parts.filter((_, i) => vols[i] >= 0.005 * total);
+  const dropped = parts.length - keep.length;
+  if (dropped > 0 && keep.length) {
+    hull = (keep.length === 1 ? keep[0] : makeCompound(keep)) as Shape3D;
+    report.push(`${dropped} tiny sliver bod${dropped === 1 ? 'y' : 'ies'} left by the cuts ${dropped === 1 ? 'was' : 'were'} removed.`);
+  }
+  if (keep.length > 1) keep.forEach((b, i) => {
+    const bb = b.boundingBox.bounds;
+    report.push(`Body ${i + 1}: volume ${Math.abs(measureVolume(b)).toFixed(1)} mm³, from (${bb[0].map((v) => v.toFixed(1)).join(', ')}) to (${bb[1].map((v) => v.toFixed(1)).join(', ')}).`);
+  });
+  if (keep.length > 1) warnings.push(`The model has ${keep.length} separate solid bodies. Check that this matches the drawing (one part is usually one body).`);
+  const valid = isValidShape(hull);
+  if (!valid) warnings.push('The geometry checker found invalid faces or edges: the STEP file may not open cleanly in CAD.');
+  const bb = hull.boundingBox;
+  const validation: Validation = { solids: keep.length || parts.length, dropped, volume: Math.abs(measureVolume(hull)), valid, bbox: [bb.width, bb.height, bb.depth] };
+  const mesh = hull.mesh({ tolerance: 0.03, angularTolerance: 0.15 });
+  if (!mesh.triangles.length) throw new Error('The views did not produce a solid. Check that the right views were picked.');
+  const xs: number[] = [], ys: number[] = [], zs: number[] = [];
+  for (let i = 0; i < mesh.vertices.length; i += 3) { xs.push(mesh.vertices[i]); ys.push(mesh.vertices[i + 1]); zs.push(mesh.vertices[i + 2]); }
+  const rng = (a: number[]) => Math.max(...a) - Math.min(...a);
+  return {
+    stepText: '',
+    meshes: [{ vertices: Array.from(mesh.vertices), normals: Array.from(mesh.normals), triangles: Array.from(mesh.triangles) }],
+    bbox: [rng(xs), rng(ys), rng(zs)],
+    warnings,
+    report,
+    validation,
+    _blob: hull.blobSTEP(),
+  };
+}
+
+export function buildFromViews(inp: ReconInput): ReconResult & { _blob: Blob } {
+  const warnings: string[] = [];
+  const report: string[] = [];
+  if (inp.section) {
+    const hull = buildTurned(inp.section, report, warnings);
+    return finish(hull, warnings, report);
+  }
+  if (inp.profile) {
+    const { outline, holes, length } = inp.profile;
+    let hull = prism(outline, [0, length, 0], [1, 0, 0], [0, -1, 0], length);
+    const b = bbox(outline);
+    report.push(`Profile from the isometric view: ${(b.x1 - b.x0).toFixed(2)} wide x ${(b.y1 - b.y0).toFixed(2)} high, pushed back ${length.toFixed(2)} mm.`);
+    holes.forEach((h, i) => {
+      hull = hull.cut(makeCylinder(h.d / 2, length + 2, [h.c[0], -1, h.c[1]], [0, 1, 0]) as unknown as Shape3D) as Shape3D;
+      report.push(`Hole ${i + 1} (through, assumed): diameter ${h.d.toFixed(2)} mm at (${h.c[0].toFixed(1)}, ${h.c[1].toFixed(1)}).`);
+    });
+    return finish(hull, warnings, report);
+  }
+  const g = inp.strokeMm / 2 + 0.05;
+  if (!inp.front.faces.length) throw new Error('No closed regions were found in the front view.');
+  const front = norm(inp.front, g);
+  const leftSide = inp.sideFrom === 'left';
+  const topPlan = inp.planFrom === 'top';
+  // a left view is the mirror image of a right view
+  const mirrorA = (v: ViewMm): ViewMm => {
+    const f = (l: V2[]) => l.map(([a, b]) => [-a, b] as V2);
+    return { ...v, faces: v.faces.map(f), holes: v.holes.map(f), sil: v.sil ? f(v.sil) : v.sil };
+  };
+  const right = inp.right && inp.right.faces.length ? norm(leftSide ? mirrorA(inp.right) : inp.right, g) : undefined;
+  const bottom = inp.bottom && inp.bottom.faces.length ? norm(inp.bottom, g, topPlan) : undefined;
+  report.push(`Views read as: front${right ? `, ${leftSide ? 'left' : 'right'} side` : ''}${bottom ? `, ${topPlan ? 'top' : 'bottom'}` : ''}.`);
+  const W = front.w, H = front.h;
+  const D = right ? right.w : bottom ? bottom.h : inp.depth;
+  if (!D || D <= 0) throw new Error('Depth is unknown: select a Right view or a Bottom view, or enter the depth.');
+  report.push(`Overall size from the views: ${W.toFixed(2)} x ${D.toFixed(2)} x ${H.toFixed(2)} mm (X width x Y depth x Z height).`);
+  if (right && Math.abs(right.h - H) > Math.max(0.6, 0.03 * H)) warnings.push(`Right view height ${right.h.toFixed(1)} mm differs from front view height ${H.toFixed(1)} mm.`);
+  if (bottom) {
+    if (Math.abs(bottom.w - W) > Math.max(0.6, 0.03 * W)) warnings.push(`Bottom view width ${bottom.w.toFixed(1)} mm differs from front view width ${W.toFixed(1)} mm.`);
+    if (right && Math.abs(bottom.h - D) > Math.max(0.6, 0.03 * D)) warnings.push(`Bottom view depth ${bottom.h.toFixed(1)} mm differs from right view width ${D.toFixed(1)} mm.`);
+  }
+  const E = 1;
+
+  // depth occupancy of a front face, read from the right view (or the bottom view)
+  const depthOf = (face: V2[]): Iv[] => {
+    const b = bbox(face);
+    let iv: Iv[] = [[-E, D + E]];
+    const ts = [0.04, 0.25, 0.5, 0.75, 0.96];
+    if (right) {
+      for (const t of ts) {
+        const c = coverView(right, b.y0 + (b.y1 - b.y0) * t, g);
+        if (c.length) iv = intersectIv(iv, c);
+      }
+    } else if (bottom) {
+      const sw: ViewMm = { faces: bottom.faces.map((f) => f.map(([x, y]) => [y, x] as V2)), holes: [], sil: bottom.sil ? bottom.sil.map(([x, y]) => [y, x] as V2) : null };
+      for (const t of ts) {
+        const c = coverView(sw, b.x0 + (b.x1 - b.x0) * t, g);
+        if (c.length) iv = intersectIv(iv, c);
+      }
+    } else iv = [[0, D]];
+    return (iv.length ? iv : [[0, D]]).map(([a0, a1]) => [Math.max(0, a0), Math.min(D, a1)] as Iv).filter(([a0, a1]) => a1 - a0 > 0.05);
+  };
+
+  const fuseAll = (shapes: Shape3D[]) => shapes.reduce((acc, s) => acc.fuse(s));
+  /** prisms for a list of regions, skipping slivers that cannot be sketched */
+  const safePrisms = (faces: V2[][], mk: (f: V2[]) => Shape3D) => {
+    const out: Shape3D[] = [];
+    for (const f of faces) {
+      if (Math.abs(area(f)) < 1e-3) continue;
+      try { out.push(mk(f)); } catch { /* skip */ }
+    }
+    if (!out.length) throw new Error('No usable regions in a view.');
+    return out;
+  };
+  let hull: Shape3D;
+  if (inp.turned) {
+    // round part: revolve the front view's outer profile about the axis, then cut it with the front outline
+    // (keeps slots, flats and other features that are not round)
+    const alongZ = inp.turned === 'z';
+    const L = alongZ ? H : W;
+    const ax = alongZ ? W / 2 : H / 2;
+    const swapped: ViewMm = { faces: front.faces.map((f) => f.map(([x, z]) => [z, x] as V2)), holes: [], sil: front.sil ? front.sil.map(([x, z]) => [z, x] as V2) : null };
+    const n = 400;
+    const raw: V2[] = [];
+    for (let i = 0; i <= n; i++) {
+      const t = Math.min(L - 1e-3, Math.max(1e-3, (L * i) / n));
+      // sample a little above and below too: a drawn line across the part (a step or chamfer edge) is a gap
+      // between regions and would otherwise pinch the profile to nothing there
+      let r = 0;
+      for (const dt of [0, -1.2 * g, 1.2 * g]) {
+        const tt = Math.min(L - 1e-3, Math.max(1e-3, t + dt));
+        for (const [a0, a1] of coverView(alongZ ? front : swapped, tt, g)) r = Math.max(r, Math.abs(a0 - ax), Math.abs(a1 - ax));
+      }
+      if (r > 0.05) raw.push([r, t]);
+    }
+    if (raw.length < 2) throw new Error('Could not read a profile from the front view for the round part.');
+    // snap radii to diameters read from the drawing (within 6 %)
+    const snapR = (r: number) => {
+      let best = r, be = 0.06;
+      for (const d of inp.snapDia ?? []) {
+        const e = Math.abs(r - d / 2) / (d / 2);
+        if (e < be) { be = e; best = d / 2; }
+      }
+      return best;
+    };
+    const prof = rdpOpen(raw, Math.max(0.02, g * 0.6)).map(([r, t]) => [snapR(r), t] as V2);
+    const poly: V2[] = [[0, prof[0][1]], ...prof, [0, prof[prof.length - 1][1]]];
+    report.push(`Round part: profile revolved about the ${alongZ ? 'vertical' : 'horizontal'} axis, largest diameter ${(2 * Math.max(...prof.map((p) => p[0]))).toFixed(2)} mm, length ${(prof[prof.length - 1][1] - prof[0][1]).toFixed(2)} mm.`);
+    let pen = draw(alongZ ? poly[0] : [poly[0][1], poly[0][0]]);
+    for (let i = 1; i < poly.length; i++) pen = pen.lineTo(alongZ ? poly[i] : [poly[i][1], poly[i][0]]);
+    const origin: V3 = alongZ ? [ax, D / 2, 0] : [0, D / 2, ax];
+    const sk = pen.close().sketchOnPlane(new Plane(origin, [1, 0, 0], [0, -1, 0]));
+    const rev = sk.revolve(alongZ ? [0, 0, 1] : [1, 0, 0], { origin }) as unknown as Shape3D;
+    // cut with the front outline (one closed silhouette keeps slots and flats without seams between regions);
+    // without an outline, with the regions themselves
+    let cutter: Shape3D | null = null;
+    if (front.sil && front.sil.length >= 3) {
+      try { cutter = prism(front.sil, [0, D + E, 0], [1, 0, 0], [0, -1, 0], D + 2 * E, g); } catch { cutter = null; }
+    }
+    // bridge the drawn-line gaps between neighbouring regions (a step or chamfer edge drawn across the part
+    // separates two regions by a line width; left open, the solid would fall apart there)
+    const bridges: V2[][] = [];
+    const fb = front.faces.map(bbox);
+    for (let i = 0; i < fb.length; i++) for (let j = 0; j < fb.length; j++) {
+      if (i === j) continue;
+      const A = fb[i], B = fb[j];
+      const x0 = Math.max(A.x0, B.x0), x1 = Math.min(A.x1, B.x1), y0 = Math.max(A.y0, B.y0), y1 = Math.min(A.y1, B.y1);
+      const gy = B.y0 - A.y1, gx = B.x0 - A.x1;
+      if (x1 - x0 > 2 * g && gy > -g && gy < Math.max(1, 8 * g)) bridges.push([[x0 + g, A.y1 - g], [x1 - g, A.y1 - g], [x1 - g, B.y0 + g], [x0 + g, B.y0 + g]]);
+      if (y1 - y0 > 2 * g && gx > -g && gx < Math.max(1, 8 * g)) bridges.push([[A.x1 - g, y0 + g], [B.x0 + g, y0 + g], [B.x0 + g, y1 - g], [A.x1 - g, y1 - g]]);
+    }
+    hull = rev.intersect(cutter ?? fuseAll(safePrisms([...front.faces, ...bridges], (f) => prism(f, [0, D + E, 0], [1, 0, 0], [0, -1, 0], D + 2 * E, g))));
+  } else {
+    // 1. front faces -> prisms over their depth ranges
+    let body: Shape3D | null = null;
+    front.faces.forEach((face, i) => {
+      const ivs = depthOf(face);
+      for (const [y0, y1] of ivs) {
+        let p: Shape3D;
+        try {
+          p = prism(face, [0, y1, 0], [1, 0, 0], [0, -1, 0], y1 - y0, g);
+        } catch {
+          continue; // sliver that cannot be sketched
+        }
+        body = body ? body.fuse(p) : p;
+      }
+      report.push(`Front region ${i + 1}: depth ${ivs.map(([a, c]) => `${a.toFixed(1)}-${c.toFixed(1)}`).join(', ')} mm.`);
+    });
+    hull = body as unknown as Shape3D;
+
+    // 2. trim with the other views (their regions extruded through the part)
+    if (right) hull = hull.intersect(right.sil ? prism(right.sil, [-E, 0, 0], [0, 1, 0], [1, 0, 0], W + 2 * E) : fuseAll(safePrisms(right.faces, (f) => prism(f, [-E, 0, 0], [0, 1, 0], [1, 0, 0], W + 2 * E, g))));
+    if (bottom) hull = hull.intersect(bottom.sil ? prism(bottom.sil, [0, 0, -E], [1, 0, 0], [0, 0, 1], H + 2 * E) : fuseAll(safePrisms(bottom.faces, (f) => prism(f, [0, 0, -E], [1, 0, 0], [0, 0, 1], H + 2 * E, g))));
+  }
+
+  // 3. holes
+  /** round -> true cylinder; otherwise the outline is extruded. axis: where the hole starts and which way it goes */
+  const holeCut = (h: V2[], axis: 'front' | 'right' | 'bottom', len: number, label: string, dia?: number): Shape3D => {
+    const c = asCircle(h);
+    if (c) {
+      const r = dia ? dia / 2 : c.r + g;
+      report.push(`${label}: diameter ${(2 * r).toFixed(2)} mm at (${c.c[0].toFixed(1)}, ${c.c[1].toFixed(1)}).`);
+      if (axis === 'front') return makeCylinder(r, len, [c.c[0], -E, c.c[1]], [0, 1, 0]) as Shape3D;
+      if (axis === 'right') return (leftSide ? makeCylinder(r, len, [-E, c.c[0], c.c[1]], [1, 0, 0]) : makeCylinder(r, len, [W + E, c.c[0], c.c[1]], [-1, 0, 0])) as Shape3D;
+      return (topPlan ? makeCylinder(r, len, [c.c[0], c.c[1], H + E], [0, 0, -1]) : makeCylinder(r, len, [c.c[0], c.c[1], -E], [0, 0, 1])) as Shape3D;
+    }
+    report.push(`${label}: non-round opening.`);
+    if (axis === 'front') return prism(h, [0, len - E, 0], [1, 0, 0], [0, -1, 0], len, g);
+    if (axis === 'right') return prism(h, [leftSide ? -E : W + E - len, 0, 0], [0, 1, 0], [1, 0, 0], len, g);
+    return prism(h, [0, 0, topPlan ? H + E - len : -E], [1, 0, 0], [0, 0, 1], len, g);
+  };
+  const dep = (v: ViewMm, i: number, full: number) => {
+    const d = v.holeDepths?.[i];
+    return d && d > 0 ? { len: d + E, label: `depth ${d} mm` } : { len: full + 2 * E, label: 'through' };
+  };
+  front.holes.forEach((h, i) => {
+    const d = dep(front, i, D);
+    hull = hull.cut(holeCut(h, 'front', d.len, `Front hole ${i + 1} (${d.label})`, front.holeDias?.[i]));
+  });
+  if (right) right.holes.forEach((h, i) => {
+    const d = dep(right, i, W);
+    hull = hull.cut(holeCut(h, 'right', d.len, `${leftSide ? 'Left' : 'Right'}-view hole ${i + 1} (${d.label})`, right.holeDias?.[i]));
+  });
+  if (bottom) bottom.holes.forEach((h, i) => {
+    const d = dep(bottom, i, H);
+    hull = hull.cut(holeCut(h, 'bottom', d.len, `${topPlan ? 'Top' : 'Bottom'} hole ${i + 1} (${d.label})`, bottom.holeDias?.[i]));
+  });
+
+  return finish(hull, warnings, report, Math.max(0.05, 2 * g));
+}
+
+export async function buildFromViewsAsync(inp: ReconInput): Promise<ReconResult> {
+  const { _blob, ...r } = buildFromViews(inp);
+  // read the STEP file back and compare it with the model
+  if (r.validation) {
+    try {
+      const back = (await importSTEP(_blob)) as Shape3D;
+      const vol = Math.abs(measureVolume(back));
+      const bb = back.boundingBox;
+      const bbox = [bb.width, bb.height, bb.depth];
+      const volDiffPct = r.validation.volume ? (Math.abs(vol - r.validation.volume) / r.validation.volume) * 100 : 100;
+      const bboxDiff = Math.max(...bbox.map((v, i) => Math.abs(v - r.validation!.bbox[i])));
+      const solids = back.solids.length;
+      r.validation.step = { ok: volDiffPct < 0.1 && bboxDiff < 0.01 && solids === r.validation.solids, solids, volume: vol, volDiffPct, bboxDiff };
+    } catch (e) {
+      r.validation.step = { ok: false, solids: 0, volume: 0, volDiffPct: 100, bboxDiff: 0, error: String((e as Error).message || e) };
+    }
+  }
+  return { ...r, stepText: await _blob.text() };
+}

@@ -14,7 +14,7 @@ import LessonShell, { Card, SubHead } from './lesson/LessonShell';
  * Bend Allowance video. Put the file in /public and set its path here,
  * e.g. '/bend_allowance.mp4'. While empty, the page shows a placeholder.
  */
-const BEND_ALLOWANCE_VIDEO = '';
+const BEND_ALLOWANCE_VIDEO = '/bend_allowance.mp4';
 
 /* the handbook bend used throughout this page */
 const R = 2;

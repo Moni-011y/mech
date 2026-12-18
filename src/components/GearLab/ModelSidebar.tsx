@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import { MODELS, PRESETS } from '../../utils/gearlab/registry';
 import type { Category } from '../../utils/gearlab/types';
 import { useGearLab } from './useGearLabStore';
+import UploadPanel from './UploadPanel';
 
 const ICONS: Record<string, ComponentType<{ className?: string }>> = {
   spur: Cog,
@@ -33,11 +34,12 @@ export default function ModelSidebar() {
 
   return (
     <div className="flex flex-col gap-4">
+      <UploadPanel />
       {CATS.map((cat) => (
         <section key={cat}>
           <h3 className="gl-section-title">{cat}</h3>
           <div className="gl-model-list">
-            {MODELS.filter((m) => m.category === cat).map((m) => {
+            {MODELS.filter((m) => m.category === cat && m.id !== 'upload').map((m) => {
               const Icon = ICONS[m.id] ?? Cog;
               const active = m.id === model;
               return (
