@@ -25,7 +25,7 @@ export default function PneumaticRetrofitVideoPlayer({
   const [showControls, setShowControls] = useState<boolean>(true);
   const controlsTimeoutRef = useRef<number | null>(null);
 
-  const videoSrc = '/gemini_generated_video_2aabf81c.mp4';
+  const videoSrc = '/retrofitting_project.mp4';
 
   useEffect(() => {
     const video = videoRef.current;

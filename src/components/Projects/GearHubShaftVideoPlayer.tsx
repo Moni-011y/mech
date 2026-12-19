@@ -25,7 +25,7 @@ export default function GearHubShaftVideoPlayer({
   const [showControls, setShowControls] = useState<boolean>(true);
   const controlsTimeoutRef = useRef<number | null>(null);
 
-  const videoSrc = '/reverse_engineering_spur_gear.mp4';
+  const videoSrc = '/reverse_engineering_project.mp4';
 
   useEffect(() => {
     const video = videoRef.current;
@@ -158,11 +158,11 @@ export default function GearHubShaftVideoPlayer({
             <div className="flex items-center gap-1.5">
               <span className="text-blue-400 font-bold text-xs">⚙️</span>
               <span className="text-xs font-bold tracking-wider text-white uppercase">
-                Gear Hub Shaft Demonstration
+                Flanged Housing Demonstration
               </span>
             </div>
             <span className="text-[10px] font-mono text-blue-300/90">
-              AISI 1045 Steel • Reverse Engineering Physical Sample
+              3D Scan → Point Cloud → CAD → Spare Part
             </span>
           </div>
         </div>
