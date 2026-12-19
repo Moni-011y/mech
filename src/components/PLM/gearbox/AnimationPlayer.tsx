@@ -155,6 +155,7 @@ export default function AnimationPlayer({
   aside,
   fov = 34,
   startRow,
+  dark = false,
 }: {
   title: string;
   duration: number;
@@ -165,6 +166,8 @@ export default function AnimationPlayer({
   aside?: (t: number, seek: (t: number) => void) => ReactNode;
   fov?: number;
   startRow?: number;
+  /** dark technical backdrop: the scene supplies its own lights and no floor is drawn */
+  dark?: boolean;
 }) {
   void startRow;
   const ctl = useRef<Ctl>({ t: 0, playing: false, speed: 1, autoCam: true, invalidate: () => {} });
@@ -265,7 +268,7 @@ export default function AnimationPlayer({
         </div>
 
         <div className={fs ? 'min-h-0 flex-1' : 'aspect-video w-full'}>
-          <div ref={viewRef} className="relative h-full w-full bg-gradient-to-b from-[#eaf3fd] to-[#d7e6f7]">
+          <div ref={viewRef} className={`relative h-full w-full ${dark ? 'bg-gradient-to-b from-[#04122a] via-[#071d3d] to-[#0b2c57]' : 'bg-gradient-to-b from-[#eaf3fd] to-[#d7e6f7]'}`}>
             {near && (
               <CtlCtx.Provider value={ctl}>
                 <Canvas
@@ -277,8 +280,8 @@ export default function AnimationPlayer({
                   aria-label={title}
                 >
                   <Driver ctl={ctl} duration={duration} keys={camera} onUi={onUi} />
-                  <IndustrialStage>{children}</IndustrialStage>
-                  <OrbitControls makeDefault enablePan={false} enableZoom={fs} enableDamping dampingFactor={0.12} minDistance={2.5} maxDistance={26} maxPolarAngle={Math.PI * 0.49} target={k0.target} />
+                  {dark ? <>{children}</> : <IndustrialStage>{children}</IndustrialStage>}
+                  <OrbitControls makeDefault enablePan={false} enableZoom={fs} enableDamping dampingFactor={0.12} minDistance={2.5} maxDistance={dark ? 40 : 26} maxPolarAngle={Math.PI * 0.49} target={k0.target} />
                 </Canvas>
               </CtlCtx.Provider>
             )}

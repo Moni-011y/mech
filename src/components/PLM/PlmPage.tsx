@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, ChevronRight, Circle, Layers, ListTree, PlayCircle, RotateCcw, Sparkles } from 'lucide-react';
 import { ALL_SUBS, BASE, PARTS, chapterCount, chapterDone, idFromPath, subPath, usePlmProgress, type Chapter } from './outline';
 import { CONTENT } from './content';
 import { LifecycleWheel } from './visuals/lifecycle';
-import PlmHeroVideo from './PlmHeroVideo';
+const LifecycleFilm = lazy(() => import('./gearbox/LifecycleFilm'));
 import { Panel } from './visuals/diagrams';
 
 /* Product Lifecycle Management — learning environment: sidebar of parts / chapters / subtopics,
@@ -336,7 +336,6 @@ export default function PlmPage() {
               </div>
             </div>
             <div className="grid grid-cols-3 gap-2">
-              <PlmHeroVideo />
               {PARTS.map((p) => (
                 <div key={p.id} className="sm-card p-3 text-center">
                   <div className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-cyan-700">Part {p.num}</div>
@@ -362,6 +361,14 @@ export default function PlmPage() {
               </div>
             </div>
           </div>
+        </section>
+      )}
+
+      {!current && (
+        <section aria-label="Product lifecycle animation">
+          <Suspense fallback={<div className="aspect-video w-full animate-pulse rounded-2xl bg-[#071d3d]" />}>
+            <LifecycleFilm />
+          </Suspense>
         </section>
       )}
 

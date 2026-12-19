@@ -98,6 +98,7 @@ function StageBlock({ idx, intro, activities, numbered, example, role }: { idx: 
 const BomAnimation = lazy(() => import('./gearbox/BomAnimation'));
 const CadAnimation = lazy(() => import('./gearbox/CadAnimation'));
 const EcmAnimation = lazy(() => import('./gearbox/EcmAnimation'));
+const PdmAnimation = lazy(() => import('./gearbox/PdmAnimation'));
 
 export const CONTENT: Record<string, SubContent> = {
   /* ═════════ Chapter 1 ═════════ */
@@ -148,10 +149,15 @@ export const CONTENT: Record<string, SubContent> = {
     ),
     aside: () => <PdmVsPlm size="full" />,
     after: () => (
-      <Example>
-        <P>An engineer creates a shaft drawing using SolidWorks.</P>
-        <P>The drawing is saved in a PDM system. Another engineer can access the approved drawing instead of searching through multiple folders or asking for it through email.</P>
-      </Example>
+      <>
+        <Example>
+          <P>An engineer creates a shaft drawing using SolidWorks.</P>
+          <P>The drawing is saved in a PDM system. Another engineer can access the approved drawing instead of searching through multiple folders or asking for it through email.</P>
+        </Example>
+        <Suspense fallback={<div className="aspect-video w-full animate-pulse rounded-2xl bg-blue-50" />}>
+          <PdmAnimation />
+        </Suspense>
+      </>
     ),
     takeaway: 'PDM manages engineering data (CAD files, drawings, specifications, documents, revisions); PLM covers the wider lifecycle.',
   },
