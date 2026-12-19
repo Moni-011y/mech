@@ -4,7 +4,7 @@ import { Registry } from './build';
 /* Parametric passenger jet built from real geometry (lathed fuselage, swept extruded wings, tail unit,
    engine nacelles, windows, retractable landing gear). Nose points along +x, up is +y, length ≈ 4.2. */
 
-export type Mode = 'holo' | 'solid' | 'heat' | 'final';
+export type Mode = 'ghost' | 'sketch' | 'cad' | 'heat' | 'bom' | 'blueprint' | 'raw' | 'scan' | 'final' | 'service';
 type Role = 'body' | 'fin' | 'engine' | 'dark' | 'steel' | 'tire';
 
 export interface Aircraft {
@@ -14,6 +14,8 @@ export interface Aircraft {
   gearLegs: THREE.Group[];
   engineGroups: THREE.Group[];
   setMode: (m: Mode) => void;
+  /** world-space clipping plane shared by every material (move it to dissolve between two looks) */
+  clip: THREE.Plane;
   dispose: () => void;
 }
 
@@ -45,23 +47,32 @@ function paintHeat(geo: THREE.BufferGeometry, off: THREE.Vector3) {
 
 export function buildAircraft(): Aircraft {
   const reg = new Registry();
+  const clip = new THREE.Plane(new THREE.Vector3(1, 0, 0), 1e6);
   const M = {
-    holo: reg.m(new THREE.MeshBasicMaterial({ color: '#38bdf8', wireframe: true, transparent: true, opacity: 0.55, depthWrite: false })),
-    solid: reg.m(new THREE.MeshStandardMaterial({ color: '#d9e3ef', metalness: 0.75, roughness: 0.28 })),
+    ghost: reg.m(new THREE.MeshBasicMaterial({ color: '#7dd3fc', transparent: true, opacity: 0.22, depthWrite: false })),
+    sketch: reg.m(new THREE.MeshBasicMaterial({ color: '#fbbf24', wireframe: true, transparent: true, opacity: 0.7, depthWrite: false })),
+    blueprint: reg.m(new THREE.MeshBasicMaterial({ color: '#e0f2fe', wireframe: true, transparent: true, opacity: 0.8, depthWrite: false })),
+    cad: reg.m(new THREE.MeshStandardMaterial({ color: '#9db4cf', metalness: 0.85, roughness: 0.28 })),
     heat: reg.m(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.1, roughness: 0.5 })),
+    bom: reg.m(new THREE.MeshStandardMaterial({ color: '#eef2f7', metalness: 0.15, roughness: 0.55 })),
+    raw: reg.m(new THREE.MeshStandardMaterial({ color: '#c3c9d2', metalness: 1, roughness: 0.42 })),
+    scan: reg.m(new THREE.MeshStandardMaterial({ color: '#0e7490', emissive: new THREE.Color('#22d3ee'), emissiveIntensity: 0.45, metalness: 0.4, roughness: 0.35 })),
     finalBody: reg.m(new THREE.MeshPhysicalMaterial({ color: '#f5f8fc', metalness: 0.35, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08 })),
     finalFin: reg.m(new THREE.MeshPhysicalMaterial({ color: '#1d4ed8', metalness: 0.3, roughness: 0.25, clearcoat: 1 })),
     finalEngine: reg.m(new THREE.MeshPhysicalMaterial({ color: '#cfd8e3', metalness: 0.8, roughness: 0.25 })),
+    service: reg.m(new THREE.MeshStandardMaterial({ color: '#e1e7ee', metalness: 0.25, roughness: 0.6 })),
+    serviceFin: reg.m(new THREE.MeshStandardMaterial({ color: '#1e3a8a', metalness: 0.2, roughness: 0.55 })),
     dark: reg.m(new THREE.MeshStandardMaterial({ color: '#0b1220', metalness: 0.6, roughness: 0.2 })),
     steel: reg.m(new THREE.MeshStandardMaterial({ color: '#a2adbb', metalness: 1, roughness: 0.35 })),
     tire: reg.m(new THREE.MeshStandardMaterial({ color: '#15181d', roughness: 0.9 })),
   };
+  Object.values(M).forEach((m) => (m.clippingPlanes = [clip]));
 
   const tagged: { mesh: THREE.Mesh; role: Role }[] = [];
   const add = (parent: THREE.Object3D, geo: THREE.BufferGeometry, role: Role, off = new THREE.Vector3()) => {
     reg.g(geo);
     if (role === 'body' || role === 'fin' || role === 'engine') paintHeat(geo, off);
-    const m = new THREE.Mesh(geo, M.solid);
+    const m = new THREE.Mesh(geo, M.cad);
     m.castShadow = false;
     tagged.push({ mesh: m, role });
     parent.add(m);
@@ -209,23 +220,25 @@ export function buildAircraft(): Aircraft {
   leg(-0.05, 0.5, true);
   leg(-0.05, -0.5, true);
 
+  const WIRE: Partial<Record<Mode, THREE.Material>> = { ghost: M.ghost, sketch: M.sketch, blueprint: M.blueprint };
   const setMode = (m: Mode) => {
+    const wire = WIRE[m];
     tagged.forEach(({ mesh, role }) => {
       mesh.visible = true;
       if (role === 'dark') {
-        mesh.visible = m !== 'holo';
+        mesh.visible = !wire;
         mesh.material = M.dark;
       } else if (role === 'steel') {
-        mesh.material = m === 'holo' ? M.holo : M.steel;
+        mesh.material = wire ?? M.steel;
       } else if (role === 'tire') {
-        mesh.material = m === 'holo' ? M.holo : M.tire;
-      } else if (m === 'holo') mesh.material = M.holo;
-      else if (m === 'heat') mesh.material = M.heat;
+        mesh.material = wire ?? M.tire;
+      } else if (wire) mesh.material = wire;
       else if (m === 'final') mesh.material = role === 'fin' ? M.finalFin : role === 'engine' ? M.finalEngine : M.finalBody;
-      else mesh.material = M.solid;
+      else if (m === 'service') mesh.material = role === 'fin' ? M.serviceFin : role === 'engine' ? M.finalEngine : M.service;
+      else mesh.material = M[m];
     });
   };
-  setMode('holo');
+  setMode('ghost');
 
   return {
     root,
@@ -233,6 +246,7 @@ export function buildAircraft(): Aircraft {
     gearLegs,
     engineGroups,
     setMode,
+    clip,
     dispose: () => reg.dispose(),
   };
 }

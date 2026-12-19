@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useThree } from '@react-three/fiber';
 import { Environment, Html, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import AnimationPlayer, { useFilmTime, type CamKey, type Step } from './AnimationPlayer';
@@ -10,6 +11,8 @@ import { Registry } from './build';
    robotic assembly, scan inspection, delivery, service) so the learner sees the same product throughout. */
 
 const N = 10;
+/** flight time between two pads (s): long enough to see the aircraft change look in mid-air */
+const MOVE = 2.4;
 const SCALE = 0.7;
 const GROUND = 0.53;
 const ALT = 1.3;
@@ -20,7 +23,7 @@ const H0: number[] = [];
   let tt = 1.8;
   for (let k = 0; k < N; k++) {
     H0.push(tt);
-    tt += HOLD[k] + 1.4;
+    tt += HOLD[k] + MOVE;
   }
 }
 const h0 = (k: number) => H0[k];
@@ -79,14 +82,27 @@ const STAGES = [
   { name: 'Maintenance and end of life', text: 'Service records flow back to engineering for the next design. At the end of its life the aircraft is dismantled and recycled.' },
 ];
 
-const STEPS: Step[] = STAGES.map((s, k) => ({ t: Math.max(0, h0(k) - 0.7), title: `${k + 1} · ${s.name}`, text: s.text }));
+/* the caption changes to the next stage in the middle of the flight, when the sweep wave has reached the tail */
+const STEPS: Step[] = STAGES.map((s, k) => ({ t: k === 0 ? 0 : (h1(k - 1) + h0(k)) / 2, title: `${k + 1} · ${s.name}`, text: s.text }));
 
-const MODES: Mode[] = ['holo', 'holo', 'solid', 'heat', 'solid', 'holo', 'solid', 'solid', 'final', 'final'];
-const modeAt = (t: number): Mode => {
+const MODES: Mode[] = ['ghost', 'sketch', 'cad', 'heat', 'bom', 'blueprint', 'raw', 'scan', 'final', 'service'];
+const LOOK_NAMES = ['Requirement hologram', 'Concept sketch', 'CAD model', 'Simulation model', 'Product structure', 'Process plan', 'Bare-metal build', 'Scanned aircraft', 'Delivered aircraft', 'Aircraft in service'];
+const ACCENT = ['#7dd3fc', '#fbbf24', '#93c5fd', '#f97316', '#e2e8f0', '#bfdbfe', '#fb923c', '#2dd4bf', '#4ade80', '#fcd34d'];
+interface Look { a: Mode; b: Mode | null; s: number; from: number }
+/** in mid-flight a sweep wave turns the old look into the next stage's look, nose to tail */
+function lookAt(t: number): Look {
+  for (let k = 0; k < N - 1; k++) {
+    if (t > h1(k) && t < h0(k + 1)) {
+      const m = (t - h1(k)) / (h0(k + 1) - h1(k));
+      if (m < 0.25) return { a: MODES[k], b: null, s: 0, from: -1 };
+      if (m <= 0.75) return { a: MODES[k], b: MODES[k + 1], s: sm((m - 0.25) / 0.5), from: k };
+      return { a: MODES[k + 1], b: null, s: 1, from: -1 };
+    }
+  }
   let k = 0;
-  for (let i = 0; i < N; i++) if (t >= h0(i) - 0.6) k = i;
-  return MODES[k];
-};
+  for (let i = 0; i < N; i++) if (t >= h0(i)) k = i;
+  return { a: MODES[k], b: null, s: 0, from: -1 };
+}
 const activeAt = (t: number) => {
   for (let k = 0; k < N; k++) if (t >= h0(k) - 0.45 && t <= h1(k) + 0.45) return k;
   return -1;
@@ -122,25 +138,32 @@ function poseAt(t: number): Pose {
 
 /* camera: three-quarter view from the side of the aircraft at each landing */
 const CAM_D = [5.2, 5.2, 5.2, 5.6, 7.6, 5.4, 6.6, 5.6, 5.6, 5.8];
-function camFor(k: number): { pos: [number, number, number]; target: [number, number, number] } {
-  const p = PADS[k];
-  const s1 = new THREE.Vector2(-p.tz, p.tx);
-  const s2 = new THREE.Vector2(p.tz, -p.tx);
-  const s = s1.y >= s2.y ? s1 : s2; // (x, z) side vector facing the default viewer
-  const d = CAM_D[k];
+function camAround(x: number, z: number, tx: number, tz: number, d: number, h: number, ty: number) {
+  const s1 = new THREE.Vector2(-tz, tx);
+  const s2 = new THREE.Vector2(tz, -tx);
+  const sv = s1.y >= s2.y ? s1 : s2; // (x, z) side vector facing the default viewer
   return {
-    pos: [p.x + s.x * d + p.tx * d * 0.3, d * 0.5 + 0.8, p.z + s.y * d + p.tz * d * 0.3],
-    target: [p.x, 1.15, p.z],
+    pos: [x + sv.x * d + tx * d * 0.3, h, z + sv.y * d + tz * d * 0.3] as [number, number, number],
+    target: [x, ty, z] as [number, number, number],
   };
+}
+const camFor = (k: number) => camAround(PADS[k].x, PADS[k].z, PADS[k].tx, PADS[k].tz, CAM_D[k], CAM_D[k] * 0.5 + 0.8, 1.15);
+function camMid(k: number) {
+  const u = U(k) + 0.05;
+  const P = CURVE.getPointAt(u);
+  const T = CURVE.getTangentAt(u);
+  return camAround(P.x, P.z, T.x, T.z, 7.4, 5.2, 1.7);
 }
 const CAMERA: CamKey[] = [
   { t: 0, pos: [0, 17, 24], target: [0, 0, 0] },
   ...PADS.flatMap((_, k) => {
     const c = camFor(k);
-    return [
+    const keys: CamKey[] = [
       { t: h0(k) - 0.35, ...c },
       { t: h1(k) + 0.25, ...c },
     ];
+    if (k < N - 1) keys.push({ t: (h1(k) + h0(k + 1)) / 2, ...camMid(k) });
+    return keys;
   }),
   { t: DURATION, pos: [0, 17, 24], target: [0, 0, 0] },
 ];
@@ -200,7 +223,7 @@ function aim(r: Robot, bx: number, bz: number, tx: number, ty: number, tz: numbe
 const ROBOT_BASES: [number, number][] = [[0.3, 2.1], [-0.1, -2.1]];
 
 /* ------------------------------------------------------------------ scene */
-interface UiState { k: number; sub: number }
+interface UiState { k: number; sub: number; tr: number }
 
 function Card({ children, wide }: { children: ReactNode; wide?: boolean }) {
   return (
@@ -215,7 +238,10 @@ function Scene() {
   const kit = useMemo(() => {
     const reg = new Registry();
     const ac = buildAircraft();
+    const acB = buildAircraft();
     ac.root.scale.setScalar(SCALE);
+    acB.root.scale.setScalar(SCALE);
+    acB.root.visible = false;
 
     const loopCore = new THREE.Mesh(reg.g(new THREE.TubeGeometry(CURVE, 480, 0.06, 10, true)), reg.m(new THREE.MeshBasicMaterial({ color: '#5ccfff' })));
     const loopHalo = new THREE.Mesh(reg.g(new THREE.TubeGeometry(CURVE, 240, 0.24, 10, true)), reg.m(new THREE.MeshBasicMaterial({ color: '#1d9bf0', transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.AdditiveBlending })));
@@ -235,7 +261,7 @@ function Scene() {
     const padGeo = reg.g(new THREE.CylinderGeometry(1.4, 1.46, 0.08, 56));
     const padMat = reg.m(new THREE.MeshStandardMaterial({ color: '#0d2347', metalness: 0.7, roughness: 0.4 }));
     const ringGeo = reg.g(new THREE.TorusGeometry(1.33, 0.03, 8, 72));
-    const ringMats = PADS.map(() => reg.m(new THREE.MeshBasicMaterial({ color: '#22d3ee', transparent: true, opacity: 0.35 })));
+    const ringMats = PADS.map((_, i) => reg.m(new THREE.MeshBasicMaterial({ color: ACCENT[i], transparent: true, opacity: 0.35 })));
 
     // robots
     const robots = ROBOT_BASES.map(() => makeRobot(reg));
@@ -290,12 +316,36 @@ function Scene() {
     svc.rotation.y = Math.PI / 2;
     svc.position.set(0.3, GROUND - 0.26, 0.6);
 
-    return { reg, ac, loopCore, loopHalo, grid, pulses, padGeo, padMat, ringGeo, ringMats, robots, sparks, sparkSeed, SP, airflow, afSeed, AF, scan, conceptRings, dims, svc };
+    // transformation wave: a glowing gate that sweeps over the aircraft while one look turns into the next
+    const sweep = new THREE.Group();
+    sweep.scale.setScalar(SCALE);
+    sweep.visible = false;
+    const sweepInner = new THREE.Group();
+    sweep.add(sweepInner);
+    const swGeo = reg.g(new THREE.PlaneGeometry(4.8, 1.7));
+    swGeo.rotateY(Math.PI / 2);
+    sweepInner.add(new THREE.Mesh(swGeo, reg.m(new THREE.MeshBasicMaterial({ color: '#22d3ee', transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }))));
+    sweepInner.add(new THREE.LineSegments(reg.g(new THREE.EdgesGeometry(swGeo)), reg.m(new THREE.LineBasicMaterial({ color: '#c7f6ff' }))));
+    const swRing = reg.g(new THREE.TorusGeometry(0.52, 0.022, 8, 56));
+    swRing.rotateY(Math.PI / 2);
+    sweepInner.add(new THREE.Mesh(swRing, reg.m(new THREE.MeshBasicMaterial({ color: '#ffffff' }))));
+
+    // wingtip trails
+    const TR = 36;
+    const trailGeo = reg.g(new THREE.BufferGeometry());
+    trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TR * 2 * 3), 3));
+    trailGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TR * 2 * 3), 3));
+    const trail = new THREE.Points(trailGeo, reg.m(new THREE.PointsMaterial({ size: 0.1, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
+    trail.frustumCulled = false;
+    trail.visible = false;
+
+    return { reg, ac, acB, sweep, sweepInner, trail, TR, loopCore, loopHalo, grid, pulses, padGeo, padMat, ringGeo, ringMats, robots, sparks, sparkSeed, SP, airflow, afSeed, AF, scan, conceptRings, dims, svc };
   }, []);
 
   useEffect(
     () => () => {
       kit.ac.dispose();
+      kit.acB.dispose();
       kit.reg.dispose();
       kit.grid.geometry.dispose();
       (kit.grid.material as THREE.Material).dispose();
@@ -303,16 +353,28 @@ function Scene() {
     [kit],
   );
 
+  const gl = useThree((st) => st.gl);
+  useEffect(() => {
+    gl.localClippingEnabled = true; // lets one aircraft dissolve into the next along a moving plane
+  }, [gl]);
   const props = useRef<Record<string, THREE.Object3D | null>>({});
   const lastMode = useRef<Mode | null>(null);
-  const [ui, setUi] = useState<UiState>({ k: -1, sub: 0 });
-  const lastUi = useRef<UiState>({ k: -1, sub: 0 });
+  const [ui, setUi] = useState<UiState>({ k: -1, sub: 0, tr: -1 });
+  const lastUi = useRef<UiState>({ k: -1, sub: 0, tr: -1 });
+  const lastModeB = useRef<Mode | null>(null);
   const vP = useMemo(() => new THREE.Vector3(), []);
   const vT = useMemo(() => new THREE.Vector3(), []);
   const vT2 = useMemo(() => new THREE.Vector3(), []);
+  const vA = useMemo(() => new THREE.Vector3(), []);
+  const vB = useMemo(() => new THREE.Vector3(), []);
+  const vN = useMemo(() => new THREE.Vector3(), []);
+  const vN2 = useMemo(() => new THREE.Vector3(), []);
+  const vNone = useMemo(() => new THREE.Vector3(1, 0, 0), []);
+  const follow = useRef<THREE.Group>(null);
 
   useFilmTime((t) => {
     const ac = kit.ac;
+    const acB = kit.acB;
     const p = poseAt(t);
     const u = wrap(p.u);
     CURVE.getPointAt(u, vP);
@@ -322,30 +384,83 @@ function Scene() {
     let dyaw = Math.atan2(-vT2.z, vT2.x) - yaw;
     dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
     const roll = p.moving ? Math.max(-0.5, Math.min(0.5, -dyaw * 16)) * Math.sin(Math.PI * Math.min(1, Math.max(0, p.m))) : 0;
-    ac.root.position.set(vP.x, GROUND + p.alt, vP.z);
-    ac.root.rotation.set(roll, yaw, p.pitch, 'YZX');
-    ac.gearLegs.forEach((l) => {
-      l.scale.y = Math.max(0.001, p.gear);
-      l.visible = p.gear > 0.02;
+    [ac, acB].forEach((a) => {
+      a.root.position.set(vP.x, GROUND + p.alt, vP.z);
+      a.root.rotation.set(roll, yaw, p.pitch, 'YZX');
+      a.gearLegs.forEach((l) => {
+        l.scale.y = Math.max(0.001, p.gear);
+        l.visible = p.gear > 0.02;
+      });
     });
+    follow.current?.position.set(vP.x, GROUND + p.alt + 1.15, vP.z);
 
-    const mode = modeAt(t);
-    if (mode !== lastMode.current) {
-      lastMode.current = mode;
-      ac.setMode(mode);
+    const L = lookAt(t);
+    if (L.a !== lastMode.current) {
+      lastMode.current = L.a;
+      ac.setMode(L.a);
     }
+    if (L.b) {
+      if (L.b !== lastModeB.current) {
+        lastModeB.current = L.b;
+        acB.setMode(L.b);
+      }
+      acB.root.visible = true;
+      const xs = 2.6 - 5.4 * L.s;
+      vN.set(1, 0, 0).applyQuaternion(ac.root.quaternion);
+      const d0 = vN.dot(ac.root.position) + xs * SCALE;
+      acB.clip.set(vN, -d0);
+      ac.clip.set(vN2.copy(vN).negate(), d0);
+      kit.sweep.visible = true;
+      kit.sweep.position.copy(ac.root.position);
+      kit.sweep.quaternion.copy(ac.root.quaternion);
+      kit.sweepInner.position.x = xs;
+    } else {
+      acB.root.visible = false;
+      kit.sweep.visible = false;
+      ac.clip.set(vNone, 1e6);
+      acB.clip.set(vNone, 1e6);
+    }
+
+    // trails from both wingtips while flying
+    const tp = kit.trail;
+    if (p.moving && p.alt > 0.12) {
+      const pos = tp.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const col = tp.geometry.getAttribute('color') as THREE.BufferAttribute;
+      for (let i = 0; i < kit.TR; i++) {
+        const q = poseAt(Math.max(0, t - i * 0.035));
+        const qu = wrap(q.u);
+        CURVE.getPointAt(qu, vA);
+        CURVE.getTangentAt(qu, vB);
+        const qy = Math.atan2(-vB.z, vB.x);
+        const cs = Math.cos(qy);
+        const sn = Math.sin(qy);
+        const f = 1 - i / kit.TR;
+        [1, -1].forEach((sd, j) => {
+          const lx = -0.72 * SCALE;
+          const lz = sd * 2.2 * SCALE;
+          const idx = i * 2 + j;
+          pos.setXYZ(idx, vA.x + lx * cs + lz * sn, GROUND + q.alt - 0.04, vA.z - lx * sn + lz * cs);
+          col.setXYZ(idx, 0.3 * f, 0.85 * f, 1.0 * f);
+        });
+      }
+      pos.needsUpdate = true;
+      col.needsUpdate = true;
+      tp.visible = true;
+    } else tp.visible = false;
+
     const k = activeAt(t);
 
     // BOM stage: explode and re-assemble the aircraft
     const ex = sm((t - (h0(4) + 0.2)) / 0.6) * (1 - sm((t - (h1(4) - 0.75)) / 0.6));
-    ac.parts.wingR.position.z = 1.1 * ex;
-    ac.parts.wingL.position.z = -1.1 * ex;
-    ac.parts.tail.position.x = -0.9 * ex;
-    ac.parts.gear.position.y = -0.6 * ex;
-    ac.parts.fuselage.position.y = 0.0;
-    ac.engineGroups.forEach((eg, i) => {
-      const s = i === 0 ? 1 : -1;
-      eg.position.set(0.45, -0.38 - 0.45 * ex, s * (0.85 + 0.55 * ex));
+    [ac, acB].forEach((a) => {
+      a.parts.wingR.position.z = 1.1 * ex;
+      a.parts.wingL.position.z = -1.1 * ex;
+      a.parts.tail.position.x = -0.9 * ex;
+      a.parts.gear.position.y = -0.6 * ex;
+      a.engineGroups.forEach((eg, i) => {
+        const sd = i === 0 ? 1 : -1;
+        eg.position.set(0.45, -0.38 - 0.45 * ex, sd * (0.85 + 0.55 * ex));
+      });
     });
 
     // per-stage props
@@ -421,9 +536,10 @@ function Scene() {
       c.position.set(vP.x, 0.07, vP.z);
     });
 
-    if (k !== lastUi.current.k || sub !== lastUi.current.sub) {
-      lastUi.current = { k, sub };
-      setUi({ k, sub });
+    const tr = L.b ? L.from : -1;
+    if (k !== lastUi.current.k || sub !== lastUi.current.sub || tr !== lastUi.current.tr) {
+      lastUi.current = { k, sub, tr };
+      setUi({ k, sub, tr });
     }
   });
 
@@ -451,6 +567,19 @@ function Scene() {
       <primitive object={kit.loopHalo} />
       <primitive object={kit.pulses} />
       <primitive object={kit.ac.root} />
+      <primitive object={kit.acB.root} />
+      <primitive object={kit.sweep} />
+      <primitive object={kit.trail} />
+      <group ref={follow}>
+        {ui.tr >= 0 && (
+          <Html center zIndexRange={[12, 0]} style={{ pointerEvents: 'none' }}>
+            <div className="whitespace-nowrap rounded-lg border border-cyan-300/70 bg-[#04162f]/90 px-3 py-1.5 text-center shadow-[0_0_22px_rgba(34,211,238,.35)]">
+              <div className="font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-cyan-300">Transforming</div>
+              <div className="text-[12px] font-extrabold text-white">{LOOK_NAMES[ui.tr]} <span className="text-cyan-300">→</span> {LOOK_NAMES[ui.tr + 1]}</div>
+            </div>
+          </Html>
+        )}
+      </group>
 
       {PADS.map((p, k) => (
         <group key={k} position={[p.x, 0, p.z]} rotation-y={p.yaw}>
