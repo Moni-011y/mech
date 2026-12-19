@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import AnimationPlayer, { useFilmTime, type CamKey, type Step } from './AnimationPlayer';
 import { buildAircraft, type Mode } from './aircraft';
 import { Registry } from './build';
+import { concreteTexture, grassTexture, makeFacility, padTexture, taxiwayGeometry, taxiwayTexture, type FacilityKind } from './airfield';
 
 /* PLM first page — one aircraft flies the lifecycle loop and lands at each of the ten PLM stages in turn.
    Every stage changes how the aircraft is shown (concept wireframe, CAD, simulation, exploded BOM,
@@ -68,6 +69,27 @@ const PADS = Array.from({ length: N }, (_, k) => {
   const T = CURVE.getTangentAt(U(k));
   return { x: P.x, z: P.z, yaw: Math.atan2(-T.z, T.x), tx: T.x, tz: T.z };
 });
+
+/* each stage's building stands on the side of the loop with the most free ground; the camera looks from the other side */
+const FAC_DIST = 4.3;
+const FAC_N = (() => {
+  const samples = Array.from({ length: 160 }, (_, i) => CURVE.getPointAt(i / 160));
+  return PADS.map((p, k) => {
+    const n1 = { x: -p.tz, z: p.tx };
+    const n2 = { x: p.tz, z: -p.tx };
+    const free = (n: { x: number; z: number }) => {
+      const qx = p.x + n.x * FAC_DIST;
+      const qz = p.z + n.z * FAC_DIST;
+      let m = 1e9;
+      samples.forEach((q) => (m = Math.min(m, Math.hypot(q.x - qx, q.z - qz))));
+      PADS.forEach((o, j) => {
+        if (j !== k) m = Math.min(m, Math.hypot(o.x - qx, o.z - qz));
+      });
+      return m;
+    };
+    return free(n1) >= free(n2) ? n1 : n2;
+  });
+})();
 
 const STAGES = [
   { name: 'Customer requirements', text: 'The customer need becomes measurable targets: range, seats, fuel burn and cost. This starts the product record.' },
@@ -138,16 +160,16 @@ function poseAt(t: number): Pose {
 
 /* camera: three-quarter view from the side of the aircraft at each landing */
 const CAM_D = [5.2, 5.2, 5.2, 5.6, 7.6, 5.4, 6.6, 5.6, 5.6, 5.8];
-function camAround(x: number, z: number, tx: number, tz: number, d: number, h: number, ty: number) {
+function camAround(x: number, z: number, tx: number, tz: number, d: number, h: number, ty: number, side?: { x: number; z: number }) {
   const s1 = new THREE.Vector2(-tz, tx);
   const s2 = new THREE.Vector2(tz, -tx);
-  const sv = s1.y >= s2.y ? s1 : s2; // (x, z) side vector facing the default viewer
+  const sv = side ? new THREE.Vector2(side.x, side.z) : s1.y >= s2.y ? s1 : s2; // (x, z) side vector facing the viewer
   return {
     pos: [x + sv.x * d + tx * d * 0.3, h, z + sv.y * d + tz * d * 0.3] as [number, number, number],
     target: [x, ty, z] as [number, number, number],
   };
 }
-const camFor = (k: number) => camAround(PADS[k].x, PADS[k].z, PADS[k].tx, PADS[k].tz, CAM_D[k], CAM_D[k] * 0.5 + 0.8, 1.15);
+const camFor = (k: number) => camAround(PADS[k].x, PADS[k].z, PADS[k].tx, PADS[k].tz, CAM_D[k], CAM_D[k] * 0.5 + 0.8, 1.15, { x: -FAC_N[k].x, z: -FAC_N[k].z });
 function camMid(k: number) {
   const u = U(k) + 0.05;
   const P = CURVE.getPointAt(u);
@@ -243,25 +265,52 @@ function Scene() {
     acB.root.scale.setScalar(SCALE);
     acB.root.visible = false;
 
-    const loopCore = new THREE.Mesh(reg.g(new THREE.TubeGeometry(CURVE, 480, 0.06, 10, true)), reg.m(new THREE.MeshBasicMaterial({ color: '#2563eb' })));
-    const loopHalo = new THREE.Mesh(reg.g(new THREE.TubeGeometry(CURVE, 240, 0.24, 10, true)), reg.m(new THREE.MeshBasicMaterial({ color: '#3b82f6', transparent: true, opacity: 0.16, depthWrite: false })));
-    loopCore.position.y = 0.02;
-    loopHalo.position.y = 0.02;
-    const grid = new THREE.GridHelper(70, 70, '#8fb0d9', '#c3d6ec');
-    const gm = grid.material as THREE.LineBasicMaterial;
-    gm.transparent = true;
-    gm.opacity = 0.8;
-    grid.position.y = -0.02;
+    const textures: THREE.Texture[] = [];
+    // ground: grass field, concrete apron, asphalt taxiway with painted lines
+    const concrete = concreteTexture();
+    concrete.repeat.set(18, 9);
+    const grass = grassTexture();
+    grass.repeat.set(70, 70);
+    const taxTex = taxiwayTexture();
+    textures.push(concrete, grass, taxTex);
+    const field = new THREE.Mesh(reg.g(new THREE.PlaneGeometry(300, 300)), reg.m(new THREE.MeshStandardMaterial({ map: grass, roughness: 1 })));
+    field.rotation.x = -Math.PI / 2;
+    field.position.y = -0.04;
+    field.receiveShadow = true;
+    const apron = new THREE.Mesh(reg.g(new THREE.PlaneGeometry(44, 22)), reg.m(new THREE.MeshStandardMaterial({ map: concrete, roughness: 0.94 })));
+    apron.rotation.x = -Math.PI / 2;
+    apron.position.y = -0.005;
+    apron.receiveShadow = true;
+    const taxiMat = reg.m(new THREE.MeshStandardMaterial({ map: taxTex, roughness: 0.95 }));
+    // the figure-eight crosses itself, so the two halves sit at slightly different heights
+    const taxi = [
+      [0, 0.5, 0.012],
+      [0.5, 1, 0.016],
+    ].map(([a0, a1, y]) => {
+      const m = new THREE.Mesh(reg.g(taxiwayGeometry(CURVE, 0.46, y, a0, a1).geo), taxiMat);
+      m.receiveShadow = true;
+      return m;
+    });
 
-    const pulseGeo = reg.g(new THREE.SphereGeometry(0.11, 12, 12));
-    const pulseMat = reg.m(new THREE.MeshBasicMaterial({ color: '#ffffff' }));
-    const pulses = new THREE.Group();
-    for (let i = 0; i < 6; i++) pulses.add(new THREE.Mesh(pulseGeo, pulseMat));
-
-    const padGeo = reg.g(new THREE.CylinderGeometry(1.4, 1.46, 0.08, 56));
-    const padMats = PADS.map((_, i) => reg.m(new THREE.MeshStandardMaterial({ color: ACCENT[i], metalness: 0.05, roughness: 0.55, emissive: new THREE.Color(ACCENT[i]), emissiveIntensity: 0.12 })));
+    const padGeo = reg.g(new THREE.CircleGeometry(1.4, 64));
+    padGeo.rotateX(-Math.PI / 2);
+    const padMats = PADS.map((_, i) => {
+      const t = padTexture(i + 1, ACCENT[i]);
+      textures.push(t);
+      return reg.m(new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, roughness: 0.75, metalness: 0, emissive: new THREE.Color(ACCENT[i]), emissiveIntensity: 0.08 }));
+    });
     const ringGeo = reg.g(new THREE.TorusGeometry(1.33, 0.03, 8, 72));
     const ringMats = PADS.map(() => reg.m(new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.6 })));
+    // one facility building per stage, placed on the side away from the default camera
+    const KINDS: FacilityKind[] = ['office', 'office', 'office', 'tunnel', 'warehouse', 'office', 'factory', 'hangar', 'hangar', 'hangar'];
+    const facilities = PADS.map((p, k) => {
+      const f = makeFacility(KINDS[k], ACCENT[k], reg);
+      textures.push(...f.textures);
+      const n = FAC_N[k];
+      f.group.position.set(p.x + n.x * FAC_DIST, 0, p.z + n.z * FAC_DIST);
+      f.group.rotation.y = Math.atan2(-n.x, -n.z);
+      return f.group;
+    });
 
     // robots
     const robots = ROBOT_BASES.map(() => makeRobot(reg));
@@ -339,7 +388,7 @@ function Scene() {
     trail.frustumCulled = false;
     trail.visible = false;
 
-    return { reg, ac, acB, sweep, sweepInner, trail, TR, loopCore, loopHalo, grid, pulses, padGeo, padMats, ringGeo, ringMats, robots, sparks, sparkSeed, SP, airflow, afSeed, AF, scan, conceptRings, dims, svc };
+    return { reg, textures, field, apron, taxi, facilities, ac, acB, sweep, sweepInner, trail, TR, padGeo, padMats, ringGeo, ringMats, robots, sparks, sparkSeed, SP, airflow, afSeed, AF, scan, conceptRings, dims, svc };
   }, []);
 
   useEffect(
@@ -347,16 +396,21 @@ function Scene() {
       kit.ac.dispose();
       kit.acB.dispose();
       kit.reg.dispose();
-      kit.grid.geometry.dispose();
-      (kit.grid.material as THREE.Material).dispose();
+      kit.textures.forEach((t) => t.dispose());
     },
     [kit],
   );
 
   const gl = useThree((st) => st.gl);
+  const scene3 = useThree((st) => st.scene);
   useEffect(() => {
     gl.localClippingEnabled = true; // lets one aircraft dissolve into the next along a moving plane
-  }, [gl]);
+    scene3.environmentIntensity = 0.4; // keep the reflections but let the sun's shadows read clearly
+  }, [gl, scene3]);
+  const sun = useRef<THREE.DirectionalLight>(null);
+  useEffect(() => {
+    sun.current?.shadow.camera.updateProjectionMatrix(); // the shadow frustum is set through props, so refresh its matrix
+  }, []);
   const props = useRef<Record<string, THREE.Object3D | null>>({});
   const lastMode = useRef<Mode | null>(null);
   const [ui, setUi] = useState<UiState>({ k: -1, sub: 0, tr: -1 });
@@ -459,7 +513,7 @@ function Scene() {
       a.parts.gear.position.y = -0.6 * ex;
       a.engineGroups.forEach((eg, i) => {
         const sd = i === 0 ? 1 : -1;
-        eg.position.set(0.45, -0.38 - 0.45 * ex, sd * (0.85 + 0.55 * ex));
+        eg.position.set(0.72, -0.43 - 0.45 * ex, sd * (0.86 + 0.55 * ex));
       });
     });
 
@@ -478,7 +532,7 @@ function Scene() {
       m.opacity = i === k ? 1 : 0.55;
     });
     kit.padMats.forEach((m, i) => {
-      m.emissiveIntensity = i === k ? 0.55 : 0.12;
+      m.emissiveIntensity = i === k ? 0.3 : 0.08;
     });
 
     kit.conceptRings.forEach((r, i) => {
@@ -533,12 +587,6 @@ function Scene() {
       sub = Math.min(4, Math.floor(prog * 4.0001));
     }
 
-    // pulses travelling around the loop
-    kit.pulses.children.forEach((c, i) => {
-      CURVE.getPointAt((t * 0.045 + i / 6) % 1, vP);
-      c.position.set(vP.x, 0.07, vP.z);
-    });
-
     const tr = L.b ? L.from : -1;
     if (k !== lastUi.current.k || sub !== lastUi.current.sub || tr !== lastUi.current.tr) {
       lastUi.current = { k, sub, tr };
@@ -553,10 +601,10 @@ function Scene() {
 
   return (
     <>
-      <fogExp2 attach="fog" args={['#e3eefb', 0.011]} />
-      <ambientLight intensity={0.8} />
-      <hemisphereLight args={['#ffffff', '#9db8d8', 0.9]} />
-      <directionalLight position={[8, 12, 7]} intensity={2.6} color="#ffffff" />
+      <fogExp2 attach="fog" args={['#d6e6f7', 0.012]} />
+      <ambientLight intensity={0.15} />
+      <hemisphereLight args={["#dbeaff", "#8d9a80", 0.4]} />
+      <directionalLight ref={sun} position={[8, 12, 7]} intensity={3.1} color="#fff6e8" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-17} shadow-camera-right={17} shadow-camera-top={12} shadow-camera-bottom={-12} shadow-camera-near={1} shadow-camera-far={45} shadow-bias={-0.0004} shadow-normalBias={0.02} />
       <directionalLight position={[-9, 5, -7]} intensity={0.9} color="#bcd8ff" />
       <Environment resolution={256} frames={1}>
         <Lightformer intensity={2.4} rotation-x={Math.PI / 2} position={[0, 7, 0]} scale={[14, 14, 1]} color="#ffffff" />
@@ -565,10 +613,10 @@ function Scene() {
         <Lightformer intensity={1.1} position={[0, 2, -7]} scale={[12, 3, 1]} color="#9bd8ff" />
       </Environment>
 
-      <primitive object={kit.grid} />
-      <primitive object={kit.loopCore} />
-      <primitive object={kit.loopHalo} />
-      <primitive object={kit.pulses} />
+      <primitive object={kit.field} />
+      <primitive object={kit.apron} />
+      {kit.taxi.map((m, i) => <primitive key={i} object={m} />)}
+      {kit.facilities.map((f, i) => <primitive key={i} object={f} />)}
       <primitive object={kit.ac.root} />
       <primitive object={kit.acB.root} />
       <primitive object={kit.sweep} />
@@ -586,13 +634,9 @@ function Scene() {
 
       {PADS.map((p, k) => (
         <group key={k} position={[p.x, 0, p.z]} rotation-y={p.yaw}>
-          <mesh position={[0, 0.04, 0]}>
+          <mesh position={[0, 0.022, 0]} receiveShadow>
             <primitive object={kit.padGeo} attach="geometry" />
             <primitive object={kit.padMats[k]} attach="material" />
-          </mesh>
-          <mesh position={[0, 0.09, 0]} rotation-x={Math.PI / 2}>
-            <primitive object={kit.ringGeo} attach="geometry" />
-            <primitive object={kit.ringMats[k]} attach="material" />
           </mesh>
           <Html position={[0, 0.2, 1.95]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
             <div className={`grid h-6 w-6 place-items-center rounded-full border font-mono text-[11px] font-black ${ui.k === k ? 'border-white bg-sky-600 text-white shadow-md' : 'border-sky-400 bg-white/90 text-sky-700'}`}>{k + 1}</div>
@@ -671,7 +715,7 @@ export default function LifecycleFilm() {
   return (
     <AnimationPlayer
       dark
-      backdrop="bg-gradient-to-b from-[#f4f9ff] via-[#e6f0fc] to-[#cfe1f6]"
+      backdrop="bg-gradient-to-b from-[#6fa9e3] via-[#bcd8f3] to-[#d6e6f7]"
       fov={34}
       title="Product lifecycle · one aircraft, ten PLM stages"
       duration={DURATION}
