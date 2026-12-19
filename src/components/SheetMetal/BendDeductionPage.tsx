@@ -10,7 +10,7 @@ import LessonShell, { Card, SubHead } from './lesson/LessonShell';
 import { FoldingPart, smooth, useStages } from './lesson/anim';
 
 /** Bend Deduction video. Put the file in /public and set its path here, e.g. '/bend_deduction.mp4'. */
-const BEND_DEDUCTION_VIDEO = '';
+const BEND_DEDUCTION_VIDEO = '/bend_deduction.mp4';
 
 /* handbook L-bracket */
 const EX = { A1: 50, A2: 40, angle: 90, R: 2, t: 2, K: 0.44 };
