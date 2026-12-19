@@ -96,6 +96,8 @@ function StageBlock({ idx, intro, activities, numbered, example, role }: { idx: 
 }
 
 const BomAnimation = lazy(() => import('./gearbox/BomAnimation'));
+const CadAnimation = lazy(() => import('./gearbox/CadAnimation'));
+const EcmAnimation = lazy(() => import('./gearbox/EcmAnimation'));
 
 export const CONTENT: Record<string, SubContent> = {
   /* ═════════ Chapter 1 ═════════ */
@@ -173,6 +175,11 @@ export const CONTENT: Record<string, SubContent> = {
         </Example>
       </>
     ),
+    after: () => (
+      <Suspense fallback={<div className="aspect-video w-full animate-pulse rounded-2xl bg-blue-50" />}>
+        <CadAnimation />
+      </Suspense>
+    ),
     takeaway: 'CAD creates the 2D drawings and 3D models — the starting point of product engineering data.',
   },
   '2.3': {
@@ -241,6 +248,11 @@ export const CONTENT: Record<string, SubContent> = {
           <P>The change must be reviewed, approved, documented, and communicated to the relevant departments. This process is called Engineering Change Management.</P>
         </Example>
       </>
+    ),
+    after: () => (
+      <Suspense fallback={<div className="aspect-video w-full animate-pulse rounded-2xl bg-blue-50" />}>
+        <EcmAnimation />
+      </Suspense>
     ),
     takeaway: 'Every engineering change is reviewed, approved, documented and communicated — that controlled process is ECM.',
   },

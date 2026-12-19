@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FLANGE_BOLTS, GB, Registry, buildPart, makeMaterials, type PartKey } from './build';
+import { FLANGE_BOLTS, GB, Registry, buildPart, makeMaterials, type Mats, type PartKey } from './build';
 
 /* The GB-100 gearbox as a bill-of-materials assembly: 16 BOM lines, 42 physical parts. */
 
@@ -51,6 +51,10 @@ export interface GearboxModel {
   root: THREE.Group;
   insts: Inst[];
   first: Map<number, Inst>;
+  reg: Registry;
+  mats: Mats;
+  /** build one more part (shares the model's registry, so dispose() frees it too) */
+  make: (key: PartKey) => THREE.Group;
   dispose: () => void;
 }
 
@@ -162,7 +166,7 @@ export function buildGearbox(): GearboxModel {
   const first = new Map<number, Inst>();
   for (const i of insts) if (!first.has(i.row)) first.set(i.row, i);
 
-  return { root, insts, first, dispose: () => reg.dispose() };
+  return { root, insts, first, reg, mats, make: (k) => buildPart(reg, mats, k), dispose: () => reg.dispose() };
 }
 
 /* ───────── timeline ───────── */
@@ -187,9 +191,8 @@ export function activeRowAt(t: number): number | null {
   return i >= 1 && i <= BOM_ROWS.length ? i : null;
 }
 
-export function applyTime(model: GearboxModel, t: number): void {
-  const p = clamp01((t - EXPLODE_START) / EXPLODE_LEN);
-  const th = spinAngle(t);
+/** place every part for explosion progress p (0 = assembled, 1 = fully exploded) and pinion angle th */
+export function poseModel(model: GearboxModel, p: number, th: number): void {
   for (const i of model.insts) {
     const e = i.win[1] > i.win[0] ? smooth((p - i.win[0]) / (i.win[1] - i.win[0])) : 0;
     const phi = i.spinK !== undefined ? i.spinK * th : 0;
@@ -200,6 +203,10 @@ export function applyTime(model: GearboxModel, t: number): void {
     }
     if (i.spinK !== undefined) i.obj.rotation.z = phi;
   }
+}
+
+export function applyTime(model: GearboxModel, t: number): void {
+  poseModel(model, clamp01((t - EXPLODE_START) / EXPLODE_LEN), spinAngle(t));
 }
 
 export function setHighlight(model: GearboxModel, row: number | null): void {

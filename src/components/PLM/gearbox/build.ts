@@ -179,7 +179,7 @@ function hexBolt(r: Registry, mats: Mats, headR: number, headH: number, shankR: 
 
 export type PartKey =
   | 'housingBase' | 'housingCover' | 'gasket' | 'shaftIn' | 'shaftOut' | 'pinion' | 'gear' | 'key' | 'brgIn' | 'brgOut'
-  | 'sealIn' | 'sealOut' | 'capInOpen' | 'capInBlind' | 'capOutOpen' | 'capOutBlind' | 'boltFlange' | 'boltCap' | 'plug';
+  | 'shaftInB' | 'sealIn' | 'sealOut' | 'capInOpen' | 'capInBlind' | 'capOutOpen' | 'capOutBlind' | 'boltFlange' | 'boltCap' | 'plug';
 
 /** slots at the shaft bores, as a polygon of the housing end walls on the split plane (x, z) */
 function flangePieces(): THREE.Shape[] {
@@ -308,6 +308,14 @@ function shaftIn(r: Registry, mats: Mats): THREE.Group {
   return g;
 }
 
+/** input shaft revision B: coupling end increased from Ø20 to Ø25 mm */
+function shaftInB(r: Registry, mats: Mats): THREE.Group {
+  const g = new THREE.Group();
+  const prof = shaftProfile([[-0.6, -0.44, 0.1], [-0.44, -0.3, 0.125], [-0.3, 0.3, 0.14], [0.3, 0.44, 0.125], [0.44, 0.78, 0.1], [0.78, 1.2, 0.125], [1.2, 1.25, 0.115]]);
+  g.add(mesh(r, lathe(r, prof, false, 48), mats.steel));
+  return g;
+}
+
 function shaftOut(r: Registry, mats: Mats): THREE.Group {
   const g = new THREE.Group();
   const prof = shaftProfile([[-1.25, -1.2, 0.14], [-1.2, -0.6, 0.15], [-0.6, -0.43, 0.175], [-0.43, -0.3, 0.2], [-0.3, 0.3, 0.22], [0.3, 0.43, 0.2], [0.43, 0.62, 0.175]]);
@@ -408,6 +416,8 @@ export function buildPart(r: Registry, mats: Mats, key: PartKey): THREE.Group {
       return gasketPart(r, mats);
     case 'shaftIn':
       return shaftIn(r, mats);
+    case 'shaftInB':
+      return shaftInB(r, mats);
     case 'shaftOut':
       return shaftOut(r, mats);
     case 'pinion':
