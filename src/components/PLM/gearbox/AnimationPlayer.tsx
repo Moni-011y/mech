@@ -156,6 +156,7 @@ export default function AnimationPlayer({
   fov = 34,
   startRow,
   dark = false,
+  backdrop,
 }: {
   title: string;
   duration: number;
@@ -168,6 +169,8 @@ export default function AnimationPlayer({
   startRow?: number;
   /** dark technical backdrop: the scene supplies its own lights and no floor is drawn */
   dark?: boolean;
+  /** tailwind gradient classes replacing the default dark backdrop (only with `dark`) */
+  backdrop?: string;
 }) {
   void startRow;
   const ctl = useRef<Ctl>({ t: 0, playing: false, speed: 1, autoCam: true, invalidate: () => {} });
@@ -268,7 +271,7 @@ export default function AnimationPlayer({
         </div>
 
         <div className={fs ? 'min-h-0 flex-1' : 'aspect-video w-full'}>
-          <div ref={viewRef} className={`relative h-full w-full ${dark ? 'bg-gradient-to-b from-[#04122a] via-[#071d3d] to-[#0b2c57]' : 'bg-gradient-to-b from-[#eaf3fd] to-[#d7e6f7]'}`}>
+          <div ref={viewRef} className={`relative h-full w-full ${dark ? (backdrop ?? 'bg-gradient-to-b from-[#04122a] via-[#071d3d] to-[#0b2c57]') : 'bg-gradient-to-b from-[#eaf3fd] to-[#d7e6f7]'}`}>
             {near && (
               <CtlCtx.Provider value={ctl}>
                 <Canvas

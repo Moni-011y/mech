@@ -87,7 +87,7 @@ const STEPS: Step[] = STAGES.map((s, k) => ({ t: k === 0 ? 0 : (h1(k - 1) + h0(k
 
 const MODES: Mode[] = ['ghost', 'sketch', 'cad', 'heat', 'bom', 'blueprint', 'raw', 'scan', 'final', 'service'];
 const LOOK_NAMES = ['Requirement hologram', 'Concept sketch', 'CAD model', 'Simulation model', 'Product structure', 'Process plan', 'Bare-metal build', 'Scanned aircraft', 'Delivered aircraft', 'Aircraft in service'];
-const ACCENT = ['#7dd3fc', '#fbbf24', '#93c5fd', '#f97316', '#e2e8f0', '#bfdbfe', '#fb923c', '#2dd4bf', '#4ade80', '#fcd34d'];
+const ACCENT = ['#0ea5e9', '#f59e0b', '#3b82f6', '#f97316', '#8b5cf6', '#6366f1', '#ef4444', '#14b8a6', '#22c55e', '#eab308'];
 interface Look { a: Mode; b: Mode | null; s: number; from: number }
 /** in mid-flight a sweep wave turns the old look into the next stage's look, nose to tail */
 function lookAt(t: number): Look {
@@ -227,11 +227,11 @@ interface UiState { k: number; sub: number; tr: number }
 
 function Card({ children, wide }: { children: ReactNode; wide?: boolean }) {
   return (
-    <div className={`${wide ? 'w-[17rem]' : 'w-[14.5rem]'} rounded-xl border border-cyan-400/60 bg-[#04162f]/85 px-3 py-2 text-left text-cyan-50 shadow-[0_0_24px_rgba(34,211,238,.28)] backdrop-blur-sm`}>{children}</div>
+    <div className={`${wide ? 'w-[17rem]' : 'w-[14.5rem]'} rounded-xl border border-sky-300 bg-white/95 px-3 py-2 text-left text-slate-800 shadow-[0_8px_24px_rgba(37,99,235,.22)] backdrop-blur-sm`}>{children}</div>
   );
 }
 const Tag = ({ children, tone = 'cyan' }: { children: ReactNode; tone?: 'cyan' | 'green' | 'amber' }) => (
-  <div className={`whitespace-nowrap rounded-md border px-2 py-0.5 font-mono text-[10.5px] font-extrabold ${tone === 'green' ? 'border-emerald-400/70 bg-emerald-950/80 text-emerald-300' : tone === 'amber' ? 'border-amber-400/70 bg-amber-950/80 text-amber-300' : 'border-cyan-400/70 bg-[#04162f]/85 text-cyan-200'}`}>{children}</div>
+  <div className={`whitespace-nowrap rounded-md border px-2 py-0.5 font-mono text-[10.5px] font-extrabold ${tone === 'green' ? 'border-emerald-500/60 bg-emerald-50 text-emerald-700' : tone === 'amber' ? 'border-amber-500/60 bg-amber-50 text-amber-700' : 'border-sky-400/70 bg-white/95 text-sky-800'}`}>{children}</div>
 );
 
 function Scene() {
@@ -243,25 +243,25 @@ function Scene() {
     acB.root.scale.setScalar(SCALE);
     acB.root.visible = false;
 
-    const loopCore = new THREE.Mesh(reg.g(new THREE.TubeGeometry(CURVE, 480, 0.06, 10, true)), reg.m(new THREE.MeshBasicMaterial({ color: '#5ccfff' })));
-    const loopHalo = new THREE.Mesh(reg.g(new THREE.TubeGeometry(CURVE, 240, 0.24, 10, true)), reg.m(new THREE.MeshBasicMaterial({ color: '#1d9bf0', transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.AdditiveBlending })));
+    const loopCore = new THREE.Mesh(reg.g(new THREE.TubeGeometry(CURVE, 480, 0.06, 10, true)), reg.m(new THREE.MeshBasicMaterial({ color: '#2563eb' })));
+    const loopHalo = new THREE.Mesh(reg.g(new THREE.TubeGeometry(CURVE, 240, 0.24, 10, true)), reg.m(new THREE.MeshBasicMaterial({ color: '#3b82f6', transparent: true, opacity: 0.16, depthWrite: false })));
     loopCore.position.y = 0.02;
     loopHalo.position.y = 0.02;
-    const grid = new THREE.GridHelper(70, 70, '#1e4f9c', '#0c2a58');
+    const grid = new THREE.GridHelper(70, 70, '#8fb0d9', '#c3d6ec');
     const gm = grid.material as THREE.LineBasicMaterial;
     gm.transparent = true;
-    gm.opacity = 0.55;
+    gm.opacity = 0.8;
     grid.position.y = -0.02;
 
     const pulseGeo = reg.g(new THREE.SphereGeometry(0.11, 12, 12));
-    const pulseMat = reg.m(new THREE.MeshBasicMaterial({ color: '#d9f6ff' }));
+    const pulseMat = reg.m(new THREE.MeshBasicMaterial({ color: '#ffffff' }));
     const pulses = new THREE.Group();
     for (let i = 0; i < 6; i++) pulses.add(new THREE.Mesh(pulseGeo, pulseMat));
 
     const padGeo = reg.g(new THREE.CylinderGeometry(1.4, 1.46, 0.08, 56));
-    const padMat = reg.m(new THREE.MeshStandardMaterial({ color: '#0d2347', metalness: 0.7, roughness: 0.4 }));
+    const padMats = PADS.map((_, i) => reg.m(new THREE.MeshStandardMaterial({ color: ACCENT[i], metalness: 0.05, roughness: 0.55, emissive: new THREE.Color(ACCENT[i]), emissiveIntensity: 0.12 })));
     const ringGeo = reg.g(new THREE.TorusGeometry(1.33, 0.03, 8, 72));
-    const ringMats = PADS.map((_, i) => reg.m(new THREE.MeshBasicMaterial({ color: ACCENT[i], transparent: true, opacity: 0.35 })));
+    const ringMats = PADS.map(() => reg.m(new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.6 })));
 
     // robots
     const robots = ROBOT_BASES.map(() => makeRobot(reg));
@@ -269,7 +269,7 @@ function Scene() {
     const SP = 54;
     const rnd = rng(7);
     const sparkSeed = Array.from({ length: SP }, () => ({ ph: rnd(), vx: (rnd() - 0.5) * 1.6, vy: 0.6 + rnd() * 1.4, vz: (rnd() - 0.5) * 1.6 }));
-    const sparkMat = reg.m(new THREE.PointsMaterial({ color: '#ffb347', size: 0.07, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const sparkMat = reg.m(new THREE.PointsMaterial({ color: '#f97316', size: 0.08, transparent: true, opacity: 0.95, depthWrite: false }));
     const sparks = ROBOT_BASES.map(() => {
       const g = reg.g(new THREE.BufferGeometry());
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SP * 3), 3));
@@ -291,13 +291,13 @@ function Scene() {
     const scanGeo = reg.g(new THREE.PlaneGeometry(2.9, 1.5));
     scanGeo.rotateY(Math.PI / 2);
     const scan = new THREE.Group();
-    scan.add(new THREE.Mesh(scanGeo, reg.m(new THREE.MeshBasicMaterial({ color: '#22d3ee', transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }))));
-    scan.add(new THREE.LineSegments(reg.g(new THREE.EdgesGeometry(scanGeo)), reg.m(new THREE.LineBasicMaterial({ color: '#a5f3fc' }))));
+    scan.add(new THREE.Mesh(scanGeo, reg.m(new THREE.MeshBasicMaterial({ color: '#0891b2', transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }))));
+    scan.add(new THREE.LineSegments(reg.g(new THREE.EdgesGeometry(scanGeo)), reg.m(new THREE.LineBasicMaterial({ color: '#0e7490' }))));
 
     // concept rings
     const conceptGeo = reg.g(new THREE.TorusGeometry(1.5, 0.012, 6, 90));
     const conceptRings = [0, 1, 2].map(() => {
-      const m = new THREE.Mesh(conceptGeo, reg.m(new THREE.MeshBasicMaterial({ color: '#7dd3fc', transparent: true, opacity: 0.5, depthWrite: false })));
+      const m = new THREE.Mesh(conceptGeo, reg.m(new THREE.MeshBasicMaterial({ color: '#0284c7', transparent: true, opacity: 0.55, depthWrite: false })));
       m.rotation.x = Math.PI / 2;
       return m;
     });
@@ -309,7 +309,7 @@ function Scene() {
     ];
     const dimGeo = reg.g(new THREE.BufferGeometry());
     dimGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(dimPts), 3));
-    const dims = new THREE.LineSegments(dimGeo, reg.m(new THREE.LineBasicMaterial({ color: '#facc15' })));
+    const dims = new THREE.LineSegments(dimGeo, reg.m(new THREE.LineBasicMaterial({ color: '#b45309' })));
 
     // service ring (maintenance stage)
     const svc = new THREE.Mesh(reg.g(new THREE.TorusGeometry(0.22, 0.018, 8, 40)), reg.m(new THREE.MeshBasicMaterial({ color: '#fb923c', transparent: true, opacity: 0.9 })));
@@ -324,22 +324,22 @@ function Scene() {
     sweep.add(sweepInner);
     const swGeo = reg.g(new THREE.PlaneGeometry(4.8, 1.7));
     swGeo.rotateY(Math.PI / 2);
-    sweepInner.add(new THREE.Mesh(swGeo, reg.m(new THREE.MeshBasicMaterial({ color: '#22d3ee', transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }))));
-    sweepInner.add(new THREE.LineSegments(reg.g(new THREE.EdgesGeometry(swGeo)), reg.m(new THREE.LineBasicMaterial({ color: '#c7f6ff' }))));
+    sweepInner.add(new THREE.Mesh(swGeo, reg.m(new THREE.MeshBasicMaterial({ color: '#0891b2', transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }))));
+    sweepInner.add(new THREE.LineSegments(reg.g(new THREE.EdgesGeometry(swGeo)), reg.m(new THREE.LineBasicMaterial({ color: '#0e7490' }))));
     const swRing = reg.g(new THREE.TorusGeometry(0.52, 0.022, 8, 56));
     swRing.rotateY(Math.PI / 2);
-    sweepInner.add(new THREE.Mesh(swRing, reg.m(new THREE.MeshBasicMaterial({ color: '#ffffff' }))));
+    sweepInner.add(new THREE.Mesh(swRing, reg.m(new THREE.MeshBasicMaterial({ color: '#0e7490' }))));
 
     // wingtip trails
     const TR = 36;
     const trailGeo = reg.g(new THREE.BufferGeometry());
     trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TR * 2 * 3), 3));
     trailGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TR * 2 * 3), 3));
-    const trail = new THREE.Points(trailGeo, reg.m(new THREE.PointsMaterial({ size: 0.1, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
+    const trail = new THREE.Points(trailGeo, reg.m(new THREE.PointsMaterial({ size: 0.11, vertexColors: true, transparent: true, depthWrite: false })));
     trail.frustumCulled = false;
     trail.visible = false;
 
-    return { reg, ac, acB, sweep, sweepInner, trail, TR, loopCore, loopHalo, grid, pulses, padGeo, padMat, ringGeo, ringMats, robots, sparks, sparkSeed, SP, airflow, afSeed, AF, scan, conceptRings, dims, svc };
+    return { reg, ac, acB, sweep, sweepInner, trail, TR, loopCore, loopHalo, grid, pulses, padGeo, padMats, ringGeo, ringMats, robots, sparks, sparkSeed, SP, airflow, afSeed, AF, scan, conceptRings, dims, svc };
   }, []);
 
   useEffect(
@@ -440,7 +440,7 @@ function Scene() {
           const lz = sd * 2.2 * SCALE;
           const idx = i * 2 + j;
           pos.setXYZ(idx, vA.x + lx * cs + lz * sn, GROUND + q.alt - 0.04, vA.z - lx * sn + lz * cs);
-          col.setXYZ(idx, 0.3 * f, 0.85 * f, 1.0 * f);
+          col.setXYZ(idx, 0.15 + 0.7 * (1 - f), 0.45 + 0.4 * (1 - f), 0.95 + 0.05 * (1 - f));
         });
       }
       pos.needsUpdate = true;
@@ -475,7 +475,10 @@ function Scene() {
     show('robots', k === 6);
     show('svc', k === 9);
     kit.ringMats.forEach((m, i) => {
-      m.opacity = i === k ? 0.95 : 0.3;
+      m.opacity = i === k ? 1 : 0.55;
+    });
+    kit.padMats.forEach((m, i) => {
+      m.emissiveIntensity = i === k ? 0.55 : 0.12;
     });
 
     kit.conceptRings.forEach((r, i) => {
@@ -550,11 +553,11 @@ function Scene() {
 
   return (
     <>
-      <fogExp2 attach="fog" args={['#061a35', 0.014]} />
-      <ambientLight intensity={0.45} />
-      <hemisphereLight args={['#9ec9ff', '#0b1d3a', 0.7]} />
-      <directionalLight position={[8, 12, 7]} intensity={2.4} color="#ffffff" />
-      <directionalLight position={[-9, 5, -7]} intensity={1.4} color="#4cc9ff" />
+      <fogExp2 attach="fog" args={['#e3eefb', 0.011]} />
+      <ambientLight intensity={0.8} />
+      <hemisphereLight args={['#ffffff', '#9db8d8', 0.9]} />
+      <directionalLight position={[8, 12, 7]} intensity={2.6} color="#ffffff" />
+      <directionalLight position={[-9, 5, -7]} intensity={0.9} color="#bcd8ff" />
       <Environment resolution={256} frames={1}>
         <Lightformer intensity={2.4} rotation-x={Math.PI / 2} position={[0, 7, 0]} scale={[14, 14, 1]} color="#ffffff" />
         <Lightformer intensity={2.0} rotation-y={Math.PI / 2} position={[-7, 2, 0]} scale={[8, 4, 1]} color="#6cc8ff" />
@@ -573,9 +576,9 @@ function Scene() {
       <group ref={follow}>
         {ui.tr >= 0 && (
           <Html center zIndexRange={[12, 0]} style={{ pointerEvents: 'none' }}>
-            <div className="whitespace-nowrap rounded-lg border border-cyan-300/70 bg-[#04162f]/90 px-3 py-1.5 text-center shadow-[0_0_22px_rgba(34,211,238,.35)]">
-              <div className="font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-cyan-300">Transforming</div>
-              <div className="text-[12px] font-extrabold text-white">{LOOK_NAMES[ui.tr]} <span className="text-cyan-300">→</span> {LOOK_NAMES[ui.tr + 1]}</div>
+            <div className="whitespace-nowrap rounded-lg border border-sky-400 bg-white/95 px-3 py-1.5 text-center shadow-[0_8px_22px_rgba(37,99,235,.25)]">
+              <div className="font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-sky-700">Transforming</div>
+              <div className="text-[12px] font-extrabold text-slate-900">{LOOK_NAMES[ui.tr]} <span className="text-sky-700">→</span> {LOOK_NAMES[ui.tr + 1]}</div>
             </div>
           </Html>
         )}
@@ -585,14 +588,14 @@ function Scene() {
         <group key={k} position={[p.x, 0, p.z]} rotation-y={p.yaw}>
           <mesh position={[0, 0.04, 0]}>
             <primitive object={kit.padGeo} attach="geometry" />
-            <primitive object={kit.padMat} attach="material" />
+            <primitive object={kit.padMats[k]} attach="material" />
           </mesh>
           <mesh position={[0, 0.09, 0]} rotation-x={Math.PI / 2}>
             <primitive object={kit.ringGeo} attach="geometry" />
             <primitive object={kit.ringMats[k]} attach="material" />
           </mesh>
           <Html position={[0, 0.2, 1.95]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-            <div className={`grid h-6 w-6 place-items-center rounded-full border font-mono text-[11px] font-black ${ui.k === k ? 'border-cyan-200 bg-cyan-400 text-[#04162f]' : 'border-cyan-500/60 bg-[#04162f]/80 text-cyan-300'}`}>{k + 1}</div>
+            <div className={`grid h-6 w-6 place-items-center rounded-full border font-mono text-[11px] font-black ${ui.k === k ? 'border-white bg-sky-600 text-white shadow-md' : 'border-sky-400 bg-white/90 text-sky-700'}`}>{k + 1}</div>
           </Html>
 
           {k === 1 && <group ref={(o) => { props.current.rings = o; }} visible={false}>{kit.conceptRings.map((r, i) => <primitive key={i} object={r} />)}</group>}
@@ -619,33 +622,33 @@ function Scene() {
           {ui.k === k && st && (
             <Html position={[0, 2.15, 0]} center zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
               <Card wide={k === 0 || k === 5}>
-                <div className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-cyan-300">Stage {k + 1} of 10</div>
-                <div className="text-[13px] font-extrabold leading-tight text-white">{st.name}</div>
+                <div className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-sky-700">Stage {k + 1} of 10</div>
+                <div className="text-[13px] font-extrabold leading-tight text-slate-900">{st.name}</div>
                 {k === 0 && (
-                  <ul className="mt-1 space-y-0.5 text-[11.5px] text-cyan-100">
+                  <ul className="mt-1 space-y-0.5 text-[11.5px] text-slate-700">
                     {reqLines.slice(0, ui.sub).map((l) => <li key={l}>• {l}</li>)}
                   </ul>
                 )}
                 {k === 3 && (
                   <div className="mt-1.5">
                     <div className="h-1.5 rounded-full" style={{ background: 'linear-gradient(90deg,#2b59ff,#22d3ee,#4ade80,#facc15,#ef4444)' }} />
-                    <div className="mt-0.5 flex justify-between font-mono text-[9.5px] text-cyan-200"><span>low pressure</span><span>illustrative</span><span>high</span></div>
+                    <div className="mt-0.5 flex justify-between font-mono text-[9.5px] text-slate-500"><span>low pressure</span><span>illustrative</span><span>high</span></div>
                   </div>
                 )}
                 {k === 5 && (
                   <div className="mt-1.5 flex flex-wrap gap-1">
                     {planChips.map((c, i) => (
-                      <span key={c} className={`rounded px-1.5 py-0.5 font-mono text-[10.5px] font-extrabold ${i < ui.sub ? 'bg-cyan-400 text-[#04162f]' : 'bg-cyan-900/60 text-cyan-300'}`}>{i + 1} {c}</span>
+                      <span key={c} className={`rounded px-1.5 py-0.5 font-mono text-[10.5px] font-extrabold ${i < ui.sub ? 'bg-sky-600 text-white' : 'bg-sky-100 text-sky-700'}`}>{i + 1} {c}</span>
                     ))}
                   </div>
                 )}
                 {k === 7 && (
                   <div className="mt-1.5 grid grid-cols-2 gap-1">
-                    {checks.map((c, i) => <span key={c} className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${i < ui.sub ? 'bg-emerald-500/90 text-white' : 'bg-cyan-900/60 text-cyan-300'}`}>{i < ui.sub ? '✓ ' : ''}{c}</span>)}
+                    {checks.map((c, i) => <span key={c} className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${i < ui.sub ? 'bg-emerald-600 text-white' : 'bg-sky-100 text-sky-700'}`}>{i < ui.sub ? '✓ ' : ''}{c}</span>)}
                   </div>
                 )}
-                {k === 8 && <div className="mt-1 text-[11.5px] text-emerald-300">Handed over with CAD · BOM · manuals</div>}
-                {k === 9 && <div className="mt-1 text-[11.5px] text-amber-300">Service log → next design · recycle</div>}
+                {k === 8 && <div className="mt-1 text-[11.5px] text-emerald-700">Handed over with CAD · BOM · manuals</div>}
+                {k === 9 && <div className="mt-1 text-[11.5px] text-amber-700">Service log → next design · recycle</div>}
               </Card>
             </Html>
           )}
@@ -668,6 +671,7 @@ export default function LifecycleFilm() {
   return (
     <AnimationPlayer
       dark
+      backdrop="bg-gradient-to-b from-[#f4f9ff] via-[#e6f0fc] to-[#cfe1f6]"
       fov={34}
       title="Product lifecycle · one aircraft, ten PLM stages"
       duration={DURATION}

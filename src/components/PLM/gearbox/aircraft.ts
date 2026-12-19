@@ -49,9 +49,9 @@ export function buildAircraft(): Aircraft {
   const reg = new Registry();
   const clip = new THREE.Plane(new THREE.Vector3(1, 0, 0), 1e6);
   const M = {
-    ghost: reg.m(new THREE.MeshBasicMaterial({ color: '#7dd3fc', transparent: true, opacity: 0.22, depthWrite: false })),
-    sketch: reg.m(new THREE.MeshBasicMaterial({ color: '#fbbf24', wireframe: true, transparent: true, opacity: 0.7, depthWrite: false })),
-    blueprint: reg.m(new THREE.MeshBasicMaterial({ color: '#e0f2fe', wireframe: true, transparent: true, opacity: 0.8, depthWrite: false })),
+    ghost: reg.m(new THREE.MeshBasicMaterial({ color: '#0284c7', transparent: true, opacity: 0.32, depthWrite: false })),
+    sketch: reg.m(new THREE.MeshBasicMaterial({ color: '#d97706', wireframe: true, transparent: true, opacity: 0.85, depthWrite: false })),
+    blueprint: reg.m(new THREE.MeshBasicMaterial({ color: '#1d4ed8', wireframe: true, transparent: true, opacity: 0.85, depthWrite: false })),
     cad: reg.m(new THREE.MeshStandardMaterial({ color: '#9db4cf', metalness: 0.85, roughness: 0.28 })),
     heat: reg.m(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.1, roughness: 0.5 })),
     bom: reg.m(new THREE.MeshStandardMaterial({ color: '#eef2f7', metalness: 0.15, roughness: 0.55 })),
