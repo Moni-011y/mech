@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import AnimationPlayer, { useFilmTime, type CamKey, type Step } from './AnimationPlayer';
 import { buildAircraft, type Mode } from './aircraft';
 import { Registry } from './build';
+import { makeLife, puffTexture } from './airfieldLife';
 import { concreteTexture, grassTexture, makeFacility, padTexture, taxiwayGeometry, taxiwayTexture, type FacilityKind } from './airfield';
 
 /* PLM first page — one aircraft flies the lifecycle loop and lands at each of the ten PLM stages in turn.
@@ -169,7 +170,14 @@ function camAround(x: number, z: number, tx: number, tz: number, d: number, h: n
     target: [x, ty, z] as [number, number, number],
   };
 }
-const camFor = (k: number) => camAround(PADS[k].x, PADS[k].z, PADS[k].tx, PADS[k].tz, CAM_D[k], CAM_D[k] * 0.5 + 0.8, 1.15, { x: -FAC_N[k].x, z: -FAC_N[k].z });
+/** camera for stop k; `rot` swings it around the pad so the shot drifts slowly while the aircraft is parked */
+const camFor = (k: number, rot = 0) => {
+  const sx = -FAC_N[k].x;
+  const sz = -FAC_N[k].z;
+  const c = Math.cos(rot);
+  const s = Math.sin(rot);
+  return camAround(PADS[k].x, PADS[k].z, PADS[k].tx, PADS[k].tz, CAM_D[k], CAM_D[k] * 0.5 + 0.8, 1.15, { x: sx * c - sz * s, z: sx * s + sz * c });
+};
 function camMid(k: number) {
   const u = U(k) + 0.05;
   const P = CURVE.getPointAt(u);
@@ -179,10 +187,9 @@ function camMid(k: number) {
 const CAMERA: CamKey[] = [
   { t: 0, pos: [0, 17, 24], target: [0, 0, 0] },
   ...PADS.flatMap((_, k) => {
-    const c = camFor(k);
     const keys: CamKey[] = [
-      { t: h0(k) - 0.35, ...c },
-      { t: h1(k) + 0.25, ...c },
+      { t: h0(k) - 0.35, ...camFor(k, -0.3) },
+      { t: h1(k) + 0.25, ...camFor(k, 0.3) },
     ];
     if (k < N - 1) keys.push({ t: (h1(k) + h0(k + 1)) / 2, ...camMid(k) });
     return keys;
@@ -388,7 +395,20 @@ function Scene() {
     trail.frustumCulled = false;
     trail.visible = false;
 
-    return { reg, textures, field, apron, taxi, facilities, ac, acB, sweep, sweepInner, trail, TR, padGeo, padMats, ringGeo, ringMats, robots, sparks, sparkSeed, SP, airflow, afSeed, AF, scan, conceptRings, dims, svc };
+    const life = makeLife(reg, CURVE, taxTex, textures);
+    // dust puffs at touchdown and take-off
+    const puffTex = puffTexture();
+    textures.push(puffTex);
+    const DUST = 40;
+    const dustGeo = reg.g(new THREE.BufferGeometry());
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(DUST * 3), 3));
+    const dustMat = reg.m(new THREE.PointsMaterial({ map: puffTex, size: 0.6, color: '#d8d2c6', transparent: true, opacity: 0, depthWrite: false }));
+    const dust = new THREE.Points(dustGeo, dustMat);
+    dust.frustumCulled = false;
+    dust.visible = false;
+    const dustSeed = Array.from({ length: DUST }, () => ({ a: rnd(), b: rnd(), c: rnd() }));
+
+    return { reg, textures, life, dust, dustMat, dustSeed, DUST, field, apron, taxi, facilities, ac, acB, sweep, sweepInner, trail, TR, padGeo, padMats, ringGeo, ringMats, robots, sparks, sparkSeed, SP, airflow, afSeed, AF, scan, conceptRings, dims, svc };
   }, []);
 
   useEffect(
@@ -587,6 +607,48 @@ function Scene() {
       sub = Math.min(4, Math.floor(prog * 4.0001));
     }
 
+    kit.life.update(t);
+    [ac, acB].forEach((a) => a.fans.forEach((f) => (f.rotation.x = t * 7)));
+
+    // dust: wheels touching down / lifting off
+    let ev = -1;
+    let tau = 0;
+    let inten = 0;
+    let dur = 1.4;
+    for (let kk = 0; kk < N; kk++) {
+      const a = t - h0(kk);
+      if (a >= 0 && a < 1.4) {
+        ev = kk;
+        tau = a;
+        inten = 1;
+        dur = 1.4;
+      }
+      if (kk < N - 1) {
+        const b = t - h1(kk);
+        if (b >= 0 && b < 1.1) {
+          ev = kk;
+          tau = b;
+          inten = 0.6;
+          dur = 1.1;
+        }
+      }
+    }
+    if (ev >= 0) {
+      const pd = PADS[ev];
+      const cy = Math.cos(pd.yaw);
+      const sy = Math.sin(pd.yaw);
+      const dp = kit.dust.geometry.getAttribute('position') as THREE.BufferAttribute;
+      kit.dustSeed.forEach((sd, i) => {
+        const side = i % 2 ? 1 : -1;
+        const lx = -0.08 + (sd.a - 0.5) * 0.4 - (0.25 + 0.9 * sd.b) * tau * 0.9;
+        const lz = side * 0.33 + side * (0.2 + 0.9 * sd.c) * tau * 0.9;
+        dp.setXYZ(i, pd.x + lx * cy + lz * sy, 0.05 + (0.12 + 0.4 * sd.a) * Math.pow(tau, 0.7), pd.z - lx * sy + lz * cy);
+      });
+      dp.needsUpdate = true;
+      kit.dustMat.opacity = 0.5 * inten * Math.pow(Math.max(0, 1 - tau / dur), 1.4);
+      kit.dust.visible = true;
+    } else kit.dust.visible = false;
+
     const tr = L.b ? L.from : -1;
     if (k !== lastUi.current.k || sub !== lastUi.current.sub || tr !== lastUi.current.tr) {
       lastUi.current = { k, sub, tr };
@@ -604,7 +666,7 @@ function Scene() {
       <fogExp2 attach="fog" args={['#d6e6f7', 0.012]} />
       <ambientLight intensity={0.15} />
       <hemisphereLight args={["#dbeaff", "#8d9a80", 0.4]} />
-      <directionalLight ref={sun} position={[8, 12, 7]} intensity={3.1} color="#fff6e8" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-17} shadow-camera-right={17} shadow-camera-top={12} shadow-camera-bottom={-12} shadow-camera-near={1} shadow-camera-far={45} shadow-bias={-0.0004} shadow-normalBias={0.02} />
+      <directionalLight ref={sun} position={[8, 12, 7]} intensity={3.1} color="#fff6e8" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-22} shadow-camera-right={22} shadow-camera-top={14} shadow-camera-bottom={-14} shadow-camera-near={1} shadow-camera-far={50} shadow-bias={-0.0004} shadow-normalBias={0.02} />
       <directionalLight position={[-9, 5, -7]} intensity={0.9} color="#bcd8ff" />
       <Environment resolution={256} frames={1}>
         <Lightformer intensity={2.4} rotation-x={Math.PI / 2} position={[0, 7, 0]} scale={[14, 14, 1]} color="#ffffff" />
@@ -614,6 +676,8 @@ function Scene() {
       </Environment>
 
       <primitive object={kit.field} />
+      <primitive object={kit.life.group} />
+      <primitive object={kit.dust} />
       <primitive object={kit.apron} />
       {kit.taxi.map((m, i) => <primitive key={i} object={m} />)}
       {kit.facilities.map((f, i) => <primitive key={i} object={f} />)}

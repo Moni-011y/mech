@@ -18,6 +18,8 @@ export interface Aircraft {
   /** groups whose scale.y extends the landing gear (pivot at the fuselage) */
   gearLegs: THREE.Group[];
   engineGroups: THREE.Group[];
+  /** engine fans: spin them about x */
+  fans: THREE.Object3D[];
   setMode: (m: Mode) => void;
   /** world-space clipping plane shared by every material (move it to dissolve between two looks) */
   clip: THREE.Plane;
@@ -492,6 +494,7 @@ export function buildAircraft(): Aircraft {
     new THREE.Vector2(0.0, 0.28),
   ]).getPoints(60).map((p) => new THREE.Vector2(Math.max(0, p.x), p.y));
   const engineGroups: THREE.Group[] = [];
+  const fans: THREE.Object3D[] = [];
   const fanBlade = reg.g(new THREE.BoxGeometry(0.01, 0.105, 0.03));
   [1, -1].forEach((s) => {
     const eg = new THREE.Group();
@@ -517,6 +520,7 @@ export function buildAircraft(): Aircraft {
     blades.castShadow = true;
     tagged.push({ mesh: blades as unknown as THREE.Mesh, role: 'steel' });
     eg.add(blades);
+    fans.push(blades);
     const spin = reg.g(new THREE.ConeGeometry(0.045, 0.12, 20));
     spin.rotateZ(-Math.PI / 2);
     spin.translate(0.36, 0, 0);
@@ -630,6 +634,7 @@ export function buildAircraft(): Aircraft {
     parts: { fuselage, wingR, wingL, tail, engines, gear },
     gearLegs,
     engineGroups,
+    fans,
     setMode,
     clip,
     dispose: () => {
