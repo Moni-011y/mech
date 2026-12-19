@@ -27,6 +27,7 @@ import {
   ScrollText,
 } from 'lucide-react';
 import { Benefit, Def, Example, IconCards, Key, Label, List, P, Points, Role, Steps, Table } from './ui';
+import { lazy, Suspense } from 'react';
 import { StageStrip } from './visuals/lifecycle';
 import { ProductHero, ProductShowcase, SimpleVsComplex } from './visuals/product';
 import { LifecycleHero, OrderStages, PumpJourney } from './visuals/journey';
@@ -93,6 +94,8 @@ function StageBlock({ idx, intro, activities, numbered, example, role }: { idx: 
     </>
   );
 }
+
+const BomAnimation = lazy(() => import('./gearbox/BomAnimation'));
 
 export const CONTENT: Record<string, SubContent> = {
   /* ═════════ Chapter 1 ═════════ */
@@ -225,6 +228,7 @@ export const CONTENT: Record<string, SubContent> = {
         <Key label="Why it matters">A BOM helps the manufacturing and purchase departments understand what components are required to manufacture the final product.</Key>
       </>
     ),
+    after: () => (<Suspense fallback={<div className="aspect-video w-full animate-pulse rounded-2xl bg-blue-50" />}><BomAnimation /></Suspense>),
     takeaway: 'A BOM lists every material, component, subassembly and quantity needed to build the product.',
   },
   '2.6': {
