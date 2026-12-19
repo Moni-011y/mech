@@ -132,9 +132,16 @@ export default function UploadPanel() {
             setUploadedSpec(v);
             setModel('upload');
             setParam('rev', Date.now() % 2000000000);
-            setSt({ kind: 'ok', msg: `DXF ready (${r.segments} lines, page ${pageNo} of ${r.pages}) and ${v.parts.length} profile${v.parts.length === 1 ? '' : 's'} built into the 3D model.` });
+            setSt({ kind: 'ok', msg: `DXF ready (${r.segments} lines, page ${pageNo} of ${r.pages}); each view extruded as a quick preview. The views and dimensions are now read from the page below to rebuild the real 3D solid.` });
           } catch (e) {
-            setSt({ kind: 'ok', msg: `DXF ready (${r.segments} lines, page ${pageNo} of ${r.pages}). 3D model not built: ${(e as Error).message}` });
+            setSt({ kind: 'ok', msg: `DXF ready (${r.segments} lines, page ${pageNo} of ${r.pages}). Quick preview not built: ${(e as Error).message}. The views are read from the page below.` });
+          }
+          // multi-view reconstruction (views, printed dimensions, B-rep solid) works on the rendered page; vector
+          // lines render crisply, so render it large for accurate tracing
+          try {
+            setRaster({ data: await renderPdfPage(await file.arrayBuffer(), pageNo, 2400), base: file.name.replace(/\.pdf$/i, '') + `_p${pageNo}` });
+          } catch {
+            /* the DXF preview above still stands */
           }
           return;
         }
@@ -227,7 +234,7 @@ export default function UploadPanel() {
 
       )}
 
-      <p className="text-[10px] leading-snug text-slate-500">DXF and vector PDFs are converted in your browser (nothing is sent anywhere). Images and scanned PDFs are traced into outlines in your browser (set the real width; dimensions and text are not read).</p>
+      <p className="text-[10px] leading-snug text-slate-500">Everything runs in your browser: nothing is uploaded, no API keys or online AI. Images and PDFs (vector or scanned) are traced, their views are picked, printed dimensions are read with offline OCR, and a real CAD solid (STEP) is built from them. A DXF is extruded as flat profiles.</p>
 
       {st.kind === 'busy' && <p className="text-[11px] text-slate-600" role="status">{st.msg}</p>}
       {raster && st.kind !== 'busy' && <ViewReconPanel key={raster.base + raster.data.width} data={raster.data} base={raster.base} onDxf={setDxfOut} defaultWidthMm={realW} />}

@@ -295,7 +295,7 @@ export default function DrawingGenerator() {
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-2.5">
       <h3 className="gl-section-title flex items-center gap-1.5"><PenTool className="h-3.5 w-3.5" /> 3D to 2D Drawing Generator</h3>
-      <p className="mb-2 text-[11px] leading-snug text-slate-500">Upload a 3D model (STEP, STL, OBJ, GLB, glTF) and get an orthographic engineering drawing with hidden lines, dimensions and a title block. Download DXF, PDF or SVG.</p>
+      <p className="mb-2 text-[11px] leading-snug text-slate-500">Upload a 3D model (STEP, STL, OBJ, GLB, glTF), or use the model in the viewer (including one rebuilt from a drawing), and get an orthographic engineering drawing with hidden lines, dimensions and a title block. Download DXF, PDF or SVG.</p>
       <button className="gl-btn gl-btn--primary w-full justify-center" onClick={() => setOpen(true)}><PenTool className="h-3.5 w-3.5" /> Open drawing generator</button>
       {open && createPortal(<Editor onClose={() => setOpen(false)} />, document.body)}
     </section>

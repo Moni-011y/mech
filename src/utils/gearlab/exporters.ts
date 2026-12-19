@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
+import { OBJExporter } from 'three/examples/jsm/exporters/OBJExporter.js';
 
 function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
@@ -63,6 +64,18 @@ export function exportSTL(model: THREE.Object3D, name: string) {
 
 export async function exportGLB(model: THREE.Object3D, name: string) {
   download(new Blob([await glbBytes(model)], { type: 'model/gltf-binary' }), `${name}.glb`);
+}
+
+/** Wavefront OBJ (text, millimetres, Z-up like the STL): one object per part. */
+export function objText(model: THREE.Object3D): string {
+  const root = bakedClone(model);
+  const text = new OBJExporter().parse(root);
+  dispose(root);
+  return `# Lasak Edu Gear Lab, units: mm, Z up\n${text}`;
+}
+
+export function exportOBJ(model: THREE.Object3D, name: string) {
+  download(new Blob([objText(model)], { type: 'model/obj' }), `${name}.obj`);
 }
 
 export function exportJSON(data: unknown, name: string) {

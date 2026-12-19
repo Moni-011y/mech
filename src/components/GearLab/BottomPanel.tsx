@@ -3,7 +3,7 @@ import { CircleAlert, CircleCheck, Columns2, Download, FileJson, Info, Save, Tra
 import type * as THREE from 'three';
 import { MODEL_BY_ID } from '../../utils/gearlab/registry';
 import type { CalcResult, InfoRow, ModelDef, Params } from '../../utils/gearlab/types';
-import { exportGLB, exportJSON, exportSTL } from '../../utils/gearlab/exporters';
+import { exportGLB, exportJSON, exportOBJ, exportSTL } from '../../utils/gearlab/exporters';
 import { useGearLab } from './useGearLabStore';
 import CadExportPanel from './CadExportPanel';
 
@@ -66,12 +66,13 @@ function ExportTab({ def, params, getModel, stale }: { def: ModelDef; params: Pa
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const base = `${def.id}-${new Date().toISOString().slice(0, 10)}`;
-  const run = async (kind: 'stl' | 'glb') => {
+  const run = async (kind: 'stl' | 'glb' | 'obj') => {
     const m = getModel();
     if (!m) return;
     setBusy(true);
     try {
       if (kind === 'stl') exportSTL(m, base);
+      else if (kind === 'obj') exportOBJ(m, base);
       else await exportGLB(m, base);
       setMsg(`${kind.toUpperCase()} exported: ${base}.${kind}`);
     } catch (e) {
@@ -90,6 +91,9 @@ function ExportTab({ def, params, getModel, stale }: { def: ModelDef; params: Pa
           <button className="gl-btn gl-btn--primary" disabled={busy || stale} onClick={() => run('glb')}>
             <Download className="h-3.5 w-3.5" /> GLB (glTF 2.0)
           </button>
+          <button className="gl-btn gl-btn--primary" disabled={busy || stale} onClick={() => run('obj')}>
+            <Download className="h-3.5 w-3.5" /> OBJ (mm)
+          </button>
           <button className="gl-btn" onClick={() => exportJSON({ app: 'Lasak Edu Gear Lab', model: def.id, params }, `${base}-config`)}>
             <FileJson className="h-3.5 w-3.5" /> Config JSON
           </button>
@@ -102,9 +106,11 @@ function ExportTab({ def, params, getModel, stale }: { def: ModelDef; params: Pa
         <li>Exports contain exactly the generated meshes shown in the viewport (current animation pose), without annotations or grid.</li>
         <li>STL: binary, millimetres, Z = gear axis (CAD convention). Parts are separate shells in one file.</li>
         <li>GLB: metres and Y-up as required by glTF 2.0; one node per part with its metal material.</li>
+        <li>OBJ: text, millimetres, Z up like the STL; one object per part.</li>
         <li>
-          <strong>STEP is not offered.</strong> A real STEP file needs B-rep surfaces from a CAD kernel (e.g. OpenCascade via opencascade.js/replicad, ≈ 10–20 MB of WebAssembly). This lab generates triangle meshes, and renaming a mesh export to .step would produce an invalid file — so STEP is left out on purpose.
+          <strong>STEP (.stp)</strong> comes from <em>Download CAD Model</em>: a true B-rep solid built with OpenCascade (exact planes and cylinders), not a renamed mesh. A model rebuilt from an uploaded drawing is checked by reading its STEP file back.
         </li>
+        <li>Drawing PDF / DXF: open the <em>3D to 2D Drawing Generator</em> and choose <em>Use the model in the Gear Lab viewer</em>.</li>
       </ul>
     </div>
   );

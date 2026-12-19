@@ -17,6 +17,18 @@ import { useGearLab } from './useGearLabStore';
 type Role = 'front' | 'side' | 'plan' | 'iso';
 const ROLES: Role[] = ['front', 'side', 'plan', 'iso'];
 const ORTHO: Role[] = ['front', 'side', 'plan'];
+/** every view the user can assign to a box on the drawing (left / right fill the side slot, top / bottom the plan slot) */
+type ViewChoice = 'front' | 'rear' | 'top' | 'bottom' | 'left' | 'right' | 'aux' | 'iso';
+const VIEW_CHOICES: { v: ViewChoice; label: string }[] = [
+  { v: 'front', label: 'Front' },
+  { v: 'rear', label: 'Back (rear)' },
+  { v: 'top', label: 'Top' },
+  { v: 'bottom', label: 'Bottom' },
+  { v: 'left', label: 'Left side' },
+  { v: 'right', label: 'Right side' },
+  { v: 'aux', label: 'Auxiliary (reference only)' },
+  { v: 'iso', label: 'Isometric (reference)' },
+];
 const COLOR: Record<Role, string> = { front: '#2563eb', side: '#16a34a', plan: '#ea580c', iso: '#9333ea' };
 
 type St = { kind: 'idle' } | { kind: 'busy'; msg: string } | { kind: 'ok'; r: ReconResult; items: SizeItem[]; grade: Grade } | { kind: 'err'; msg: string };
@@ -126,6 +138,11 @@ export default function ViewReconPanel({ data, base, onDxf, defaultWidthMm = 100
   }, [data]);
 
   const [roles, setRoles] = useState<Partial<Record<Role, Island>>>({});
+  // the side / plan view direction is read from the layout unless the user picked it (Left / Right, Top / Bottom);
+  // a back (rear) view fills the front slot mirrored; auxiliary views are marked but not used to build the solid
+  const [pick, setPick] = useState<{ front?: 'front' | 'rear'; side?: 'left' | 'right'; plan?: 'top' | 'bottom' }>({});
+  const [aux, setAux] = useState<Set<Island>>(new Set());
+  useEffect(() => { setPick({}); setAux(new Set()); }, [an]);
   const [orient, setOrient] = useState<Partial<Record<Role, Orient>>>({});
   const [units, setUnits] = useState<'auto' | 'mm' | 'in'>('auto');
   useEffect(() => {
@@ -135,9 +152,14 @@ export default function ViewReconPanel({ data, base, onDxf, defaultWidthMm = 100
   }, [an]);
   const views = useMemo(() => {
     const o: Partial<Record<Role, ViewPx>> = {};
-    for (const r of ORTHO) if (roles[r]) o[r] = orientView(viewFor(roles[r]!, an.t.loops, an.islands), orient[r] ?? NO_ORIENT);
+    for (const r of ORTHO) {
+      if (!roles[r]) continue;
+      const or = orient[r] ?? NO_ORIENT;
+      // a back view is the front seen from behind: mirror it left-right to use it as the front
+      o[r] = orientView(viewFor(roles[r]!, an.t.loops, an.islands), r === 'front' && pick.front === 'rear' ? { ...or, flip: !or.flip } : or);
+    }
     return o;
-  }, [roles, an, orient]);
+  }, [roles, an, orient, pick.front]);
 
   // where the side / plan views sit relative to the front view
   const F = views.front ? viewSize(views.front, an.t.strokePx) : null;
@@ -169,16 +191,23 @@ export default function ViewReconPanel({ data, base, onDxf, defaultWidthMm = 100
   }, [roles.iso, views, sidePos, planPos, data, an]);
   const autoSys: System = iso && iso.first > iso.third + 0.02 ? 'first' : 'third';
   const system: System = sysChoice === 'auto' ? autoSys : sysChoice;
-  const reading = readingFor(system, sidePos, planPos);
+  const auto = readingFor(system, sidePos, planPos);
+  const reading = { sideFrom: roles.side ? (pick.side ?? auto.sideFrom ?? 'right') : undefined, planFrom: roles.plan ? (pick.plan ?? auto.planFrom ?? 'top') : undefined };
   const label: Record<Role, string> = {
-    front: 'Front',
-    side: reading.sideFrom === 'left' ? 'Left side' : 'Right side',
-    plan: reading.planFrom === 'top' ? 'Top' : 'Bottom',
+    front: pick.front === 'rear' ? 'Back (as front, mirrored)' : 'Front',
+    side: !reading.sideFrom ? 'Left / Right side' : reading.sideFrom === 'left' ? 'Left side' : 'Right side',
+    plan: !reading.planFrom ? 'Top / Bottom' : reading.planFrom === 'top' ? 'Top' : 'Bottom',
     iso: 'Isometric (reference)',
   };
 
   const [frontW, setFrontW] = useState('');
   const [depths, setDepths] = useState<Record<string, string>>({});
+  // sizes typed by the user: they override what was read or measured, and the solid is built to them exactly
+  const [ovrH, setOvrH] = useState('');
+  const [ovrD, setOvrD] = useState('');
+  const [holeDia, setHoleDia] = useState<Record<string, string>>({});
+  useEffect(() => { setOvrH(''); setOvrD(''); setHoleDia({}); }, [data]);
+  const typedHoleDia = (role: Role, i: number) => Number(holeDia[`${role}${i}`]) || 0;
   const [skip, setSkip] = useState<Record<string, boolean>>({});
   // round (turned) part: the top/bottom or side view is circles around one centre
   const rv = {
@@ -249,6 +278,8 @@ export default function ViewReconPanel({ data, base, onDxf, defaultWidthMm = 100
     return d ? { k: (d.kind === 'rad' ? 2 * d.value : d.value) / m.px, d } : { k, d: null };
   };
   const ax = { W: axisK('W'), H: axisK('H'), D: axisK('D') };
+  /** a printed size in mm (a radius counts as its diameter) */
+  const dimMm = (d: DimText | null) => (d ? (d.kind === 'rad' ? 2 * d.value : d.value) * u : undefined);
   if (turned === 'z') ax.D = ax.W; // round about Z: depth = width
   if (turned === 'x') ax.D = ax.H; // round about X: depth = height
 
@@ -470,7 +501,7 @@ export default function ViewReconPanel({ data, base, onDxf, defaultWidthMm = 100
         holes: keep.map((i) => f(v.holes[i])),
         sil: v.outline ? f(v.outline) : null,
         holeDepths: keep.map((i) => { const d = Number(depths[`${role}${i}`]) || holeRead(role, i)?.depth || hiddenD(role, i); return d ? d * u : undefined; }),
-        holeDias: keep.map((i) => { const d = holeRead(role, i)?.value; return d ? d * u : undefined; }),
+        holeDias: keep.map((i) => { const d = typedHoleDia(role, i) || holeRead(role, i)?.value; return d ? d * u : undefined; }),
       };
     };
     const inp: ReconInput = {
@@ -482,6 +513,13 @@ export default function ViewReconPanel({ data, base, onDxf, defaultWidthMm = 100
       turned,
       snapDia: (dims ?? []).filter((d) => d.kind === 'dia' || d.kind === 'rad').map((d) => (d.kind === 'rad' ? 2 * d.value : d.value) * u),
       strokeMm: an.t.strokePx * kEff * u,
+      // printed (or typed) overall sizes: the solid is made to match these exactly
+      target: {
+        W: typedK ? Number(frontW) * u : dimMm(ax.W.d),
+        H: Number(ovrH) > 0 ? Number(ovrH) * u : dimMm(ax.H.d),
+        D: turned ? undefined : Number(ovrD) > 0 ? Number(ovrD) * u : dimMm(ax.D.d),
+      },
+      targetUser: { W: !!typedK, H: Number(ovrH) > 0, D: !turned && Number(ovrD) > 0 },
     };
     // where every key size comes from
     const items: SizeItem[] = [];
@@ -490,22 +528,25 @@ export default function ViewReconPanel({ data, base, onDxf, defaultWidthMm = 100
     const P0 = views.plan ? viewSize(views.plan, an.t.strokePx) : null;
     const wSrc: Source = typedK ? 'user' : ax.W.d ? 'read' : 'measured';
     items.push({ label: 'width', value: F!.w * ax.W.k, unit: 'mm', source: wSrc, view: 'front', key: true });
-    items.push({ label: 'height', value: F!.h * ax.H.k, unit: 'mm', source: ax.H.d ? 'read' : 'measured', view: 'front', key: true });
+    items.push({ label: 'height', value: Number(ovrH) > 0 ? Number(ovrH) : F!.h * ax.H.k, unit: 'mm', source: Number(ovrH) > 0 ? 'user' : ax.H.d ? 'read' : 'measured', view: 'front', key: true });
     const dPx = S0 ? S0.w : P0 ? P0.h : 0;
-    items.push({ label: 'depth', value: dPx * ax.D.k, unit: 'mm', source: turned ? wSrc : ax.D.d ? 'read' : 'measured', view: S0 ? label.side : label.plan, key: true });
+    const wid = items[0].value ?? 0, hgt = items[1].value ?? 0, dep = !turned && Number(ovrD) > 0 ? Number(ovrD) : dPx * ax.D.k;
+    items.push({ label: 'depth', value: !turned && Number(ovrD) > 0 ? Number(ovrD) : dPx * ax.D.k, unit: 'mm', source: turned ? wSrc : Number(ovrD) > 0 ? 'user' : ax.D.d ? 'read' : 'measured', view: S0 ? label.side : label.plan, key: true });
     for (const r of ORTHO) (views[r]?.holes ?? []).forEach((h, i) => {
       if (isSkipped(r, i)) return;
       const rd = holeRead(r, i);
       const m = meas.find((x) => x.key === `${r}${i}`);
-      items.push({ label: `${label[r]} hole ${i + 1} Ø`, value: rd ? rd.value : m ? m.px * k : null, unit: 'mm', source: rd ? 'read' : 'measured', view: label[r], key: true });
+      const tD = typedHoleDia(r, i);
+      items.push({ label: `${label[r]} hole ${i + 1} Ø`, value: tD || (rd ? rd.value : m ? m.px * k : null), unit: 'mm', source: tD ? 'user' : rd ? 'read' : 'measured', view: label[r], key: true });
       const dTyped = Number(depths[`${r}${i}`]);
       const hd = hiddenD(r, i);
       // two sources for one depth must agree
       if (rd?.depth && typeof hd === 'number' && Math.abs(hd - rd.depth) > Math.max(1, 0.2 * rd.depth)) conflicts.push(`${label[r]} hole ${i + 1}: the printed depth is ${rd.depth} but its hidden lines measure about ${hd}. Check which is right (enter the depth to override).`);
       if (rd?.thru && typeof hd === 'number') conflicts.push(`${label[r]} hole ${i + 1}: marked THRU but its hidden lines stop at about ${hd}.`);
       items.push({
-        label: `${label[r]} hole ${i + 1} depth`,
-        value: dTyped || rd?.depth || (typeof hd === 'number' ? hd : null),
+        label: `${label[r]} hole ${i + 1} depth${!dTyped && !rd?.depth && (rd?.thru || hd === null) ? ' (through)' : ''}`,
+        // a through hole is as deep as the part is thick along its axis
+        value: dTyped || rd?.depth || (typeof hd === 'number' ? hd : rd?.thru || hd === null ? (r === 'plan' ? hgt : r === 'side' ? wid : dep) : null),
         unit: 'mm',
         source: dTyped ? 'user' : rd?.depth || rd?.thru ? 'read' : hd !== undefined ? 'measured' : 'inferred',
         view: label[r],
@@ -590,13 +631,20 @@ export default function ViewReconPanel({ data, base, onDxf, defaultWidthMm = 100
   }));
 
   const sz = (r: Role) => (views[r] ? viewSize(views[r]!, an.t.strokePx) : null);
+  const depthPx = views.side ? sz('side')!.w : views.plan ? sz('plan')!.h : 0;
+  const depthHint = depthPx && ax.D.k ? `${(depthPx * ax.D.k).toFixed(2)}${ax.D.d ? ' (drawing)' : ' (auto)'}` : 'e.g. 50';
   const S = sz('side'), P = sz('plan');
   const sizeChecks: string[] = [];
   if (F && k) {
     const v = (x: number) => x.toFixed(1);
     const tag = (a: { d: DimText | null }) => (a.d ? ' (from drawing)' : '');
-    sizeChecks.push(`width ${v(F.w * ax.W.k)}${tag(ax.W)}`, `height ${v(F.h * ax.H.k)}${tag(ax.H)}`);
-    if (S) sizeChecks.push(`depth ${v(S.w * ax.D.k)}${tag(ax.D)}`);
+    const typed = (s: string) => Number(s) > 0;
+    sizeChecks.push(
+      typed(frontW) ? `width ${v(Number(frontW))} (entered by you)` : `width ${v(F.w * ax.W.k)}${tag(ax.W)}`,
+      typed(ovrH) ? `height ${v(Number(ovrH))} (entered by you)` : `height ${v(F.h * ax.H.k)}${tag(ax.H)}`,
+    );
+    if (!turned && typed(ovrD) && (S || P)) sizeChecks.push(`depth ${v(Number(ovrD))} (entered by you)`);
+    else if (S) sizeChecks.push(`depth ${v(S.w * ax.D.k)}${tag(ax.D)}`);
     else if (P) sizeChecks.push(`depth ${v(P.h * ax.D.k)}${tag(ax.D)}`);
   }
   const dimLabel = (d: DimText) => `${d.count > 1 ? `${d.count}x` : ''}${d.kind === 'dia' ? 'Ø' : d.kind === 'rad' ? 'R' : ''}${d.value}${d.kind === 'ang' ? '°' : ''}${d.depth ? ` ↓${d.depth}` : ''}${d.thru ? ' THRU' : ''}`;
@@ -604,7 +652,7 @@ export default function ViewReconPanel({ data, base, onDxf, defaultWidthMm = 100
   return (
     <div className="flex flex-col gap-2 rounded border border-slate-200 bg-white p-2">
       <h4 className="flex items-center gap-1 text-[12px] font-semibold text-slate-700"><Box className="h-3.5 w-3.5" /> 3D solid from views</h4>
-      <p className="text-[10px] leading-snug text-slate-500">Views were picked by matching sizes and alignment. If one is wrong, click its box to cycle Front, side, top/bottom, Isometric, none. Red outlines are holes.</p>
+      <p className="text-[10px] leading-snug text-slate-500">Views were picked by matching sizes and alignment. If one is wrong, pick the correct view (Front, Back, Top, Bottom, Left side, Right side, Auxiliary, Isometric) in the list under its picture. Red outlines are holes.</p>
       <canvas ref={canvas} onClick={onCanvasClick} className="w-full cursor-pointer rounded border border-slate-200" />
       <div className="flex flex-wrap gap-1 text-[10px]">
         {ROLES.map((r) => (
@@ -615,23 +663,29 @@ export default function ViewReconPanel({ data, base, onDxf, defaultWidthMm = 100
         {an.cands.map((isl, ci) => {
           const role = ROLES.find((r) => roles[r] === isl);
           const o = (role && orient[role]) || NO_ORIENT;
+          const value: ViewChoice | '' = !role ? (aux.has(isl) ? 'aux' : '') : role === 'side' ? (reading.sideFrom ?? 'right') : role === 'plan' ? (reading.planFrom ?? 'top') : role === 'front' ? (pick.front ?? 'front') : role;
           return (
             <div key={ci} className="flex flex-col items-center gap-0.5 text-[10px] text-slate-600">
               <ViewThumb data={data} box={isl.bbox} o={o} color={role ? COLOR[role] : '#cbd5e1'} />
               <select
-                value={role ?? ''}
+                value={value}
                 onChange={(e) => {
-                  const next = e.target.value as Role | '';
+                  const choice = e.target.value as ViewChoice | '';
+                  const next: Role | '' = choice === 'left' || choice === 'right' ? 'side' : choice === 'top' || choice === 'bottom' ? 'plan' : choice === 'front' || choice === 'rear' ? 'front' : choice === 'aux' ? '' : choice;
+                  setAux((a) => { const n = new Set(a); if (choice === 'aux') n.add(isl); else n.delete(isl); return n; });
+                  if (choice === 'front' || choice === 'rear') setPick((p) => ({ ...p, front: choice }));
                   const nr = { ...roles };
                   if (role) delete nr[role];
                   if (next) nr[next] = isl;
                   setRoles(nr);
+                  if (choice === 'left' || choice === 'right') setPick((p) => ({ ...p, side: choice }));
+                  if (choice === 'top' || choice === 'bottom') setPick((p) => ({ ...p, plan: choice }));
                   setSt({ kind: 'idle' });
                 }}
                 className="rounded border border-slate-300 px-0.5 py-0 text-[10px]"
               >
                 <option value="">Not used (detail / section / notes)</option>
-                {ROLES.map((r) => <option key={r} value={r}>{label[r]}</option>)}
+                {VIEW_CHOICES.map((c) => <option key={c.v} value={c.v}>{c.label}</option>)}
               </select>
               {role && role !== 'iso' && (
                 <span className="flex gap-1">
@@ -682,6 +736,14 @@ export default function ViewReconPanel({ data, base, onDxf, defaultWidthMm = 100
         <summary className="cursor-pointer font-medium text-slate-700">Optional: override detected dimensions</summary>
         <div className="mt-1.5 flex flex-col gap-1.5">
           <label className="flex items-center gap-2 text-[11px] text-slate-600">{round1 ? 'Overall length along the axis (mm)' : 'Front view width (mm)'}<input type="number" min={0.1} step={0.1} value={frontW} placeholder={round1 ? (secFit ? `${(secLenPx * secFit.k).toFixed(2)} (auto)` : 'e.g. 110') : fit ? `${(F ? F.w * fit.k : 0).toFixed(2)} (auto)` : 'e.g. 64'} onChange={(e) => setFrontW(e.target.value)} className="w-24 rounded border border-slate-300 px-1 py-0.5" /></label>
+          {!round1 && (
+            <>
+              <label className="flex items-center gap-2 text-[11px] text-slate-600">Front view height (mm)<input type="number" min={0.1} step={0.1} value={ovrH} placeholder={F && ax.H.k ? `${(F.h * ax.H.k).toFixed(2)}${ax.H.d ? ' (drawing)' : ' (auto)'}` : 'e.g. 40'} onChange={(e) => setOvrH(e.target.value)} className="w-24 rounded border border-slate-300 px-1 py-0.5" /></label>
+              {!turned && (
+                <label className="flex items-center gap-2 text-[11px] text-slate-600">Depth (mm)<input type="number" min={0.1} step={0.1} value={ovrD} placeholder={depthHint} onChange={(e) => setOvrD(e.target.value)} className="w-24 rounded border border-slate-300 px-1 py-0.5" /></label>
+              )}
+            </>
+          )}
           {round1 && kS > 0 && (
             <div className="flex flex-col gap-1 text-[11px] text-slate-600">
               <p className="font-medium">Profile along the axis (mm). Values marked * were read from the drawing.</p>
@@ -718,7 +780,8 @@ export default function ViewReconPanel({ data, base, onDxf, defaultWidthMm = 100
                   <input type="checkbox" checked={!isSkipped(h.role, h.i)} onChange={(e) => setSkip({ ...skip, [h.key]: !e.target.checked })} />
                   {label[h.role]} hole {h.i + 1}{h.read ? ` (Ø${h.dia} from drawing${h.read.depth ? `, ↓${h.read.depth}` : ''})` : h.dia ? ` (about Ø${h.dia.toFixed(1)})` : ''}
                   {(() => { const hd = hiddenD(h.role, h.i); return hd === undefined ? null : <span className="text-[10px] text-slate-500">{hd === null ? 'hidden lines: through' : `hidden lines: ↓${hd}`}</span>; })()}
-                  <input type="number" min={0} step={0.5} placeholder="through" value={depths[h.key] ?? ''} onChange={(e) => setDepths({ ...depths, [h.key]: e.target.value })} className="w-16 rounded border border-slate-300 px-1 py-0.5" /> mm
+                  Ø<input type="number" min={0.1} step={0.1} placeholder={h.dia ? h.dia.toFixed(2) : 'Ø'} value={holeDia[h.key] ?? ''} onChange={(e) => setHoleDia({ ...holeDia, [h.key]: e.target.value })} className="w-14 rounded border border-slate-300 px-1 py-0.5" />
+                  depth<input type="number" min={0} step={0.5} placeholder="through" value={depths[h.key] ?? ''} onChange={(e) => setDepths({ ...depths, [h.key]: e.target.value })} className="w-16 rounded border border-slate-300 px-1 py-0.5" /> mm
                 </label>
               ))}
             </div>

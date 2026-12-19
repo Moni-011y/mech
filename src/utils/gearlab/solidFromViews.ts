@@ -9,7 +9,7 @@
  * This handles 2.5D parts built from front-view regions (brackets, blocks, plates, ribs, steps).
  * Hidden/sectional geometry that never shows as a region is not recovered.
  */
-import { Plane, cast, draw, getOC, importSTEP, makeCompound, makeCylinder, measureVolume, type Shape3D } from 'replicad';
+import { Plane, cast, draw, getOC, importSTEP, makeBox, makeCompound, makeCylinder, measureVolume, type Shape3D } from 'replicad';
 
 export type V2 = [number, number];
 export interface ViewMm {
@@ -37,6 +37,10 @@ export interface ReconInput {
   turned?: 'z' | 'x';
   /** diameters read from the drawing: profile radii of a round part snap to these (mm) */
   snapDia?: number[];
+  /** overall sizes printed on the drawing or typed by the user (mm): the solid is made to match them exactly */
+  target?: { W?: number; D?: number; H?: number };
+  /** which of the target sizes the user typed: those are applied however far they are from the drawn size */
+  targetUser?: { W?: boolean; D?: boolean; H?: boolean };
   /** single view of a round part: build from these steps instead of the views */
   section?: TurnedInput;
   /** isometric view alone: a profile (X right, Z up, mm) pushed back along Y, with through holes */
@@ -108,6 +112,78 @@ function rdpOpen(p: V2[], eps: number): V2[] {
   return [...rdpOpen(p.slice(0, idx + 1), eps).slice(0, -1), ...rdpOpen(p.slice(idx), eps)];
 }
 
+/** Simplify a closed outline (Douglas-Peucker): split at the two points farthest apart, simplify each half. */
+function rdpClosed(p: V2[], eps: number): V2[] {
+  if (p.length < 8) return p;
+  let i0 = 0, i1 = 0, best = -1;
+  for (let i = 0; i < p.length; i++) {
+    const d = Math.hypot(p[i][0] - p[0][0], p[i][1] - p[0][1]);
+    if (d > best) { best = d; i0 = i; }
+  }
+  best = -1;
+  for (let i = 0; i < p.length; i++) {
+    const d = Math.hypot(p[i][0] - p[i0][0], p[i][1] - p[i0][1]);
+    if (d > best) { best = d; i1 = i; }
+  }
+  const [a, b] = i0 < i1 ? [i0, i1] : [i1, i0];
+  const h1 = rdpOpen(p.slice(a, b + 1), eps);
+  const h2 = rdpOpen([...p.slice(b), ...p.slice(0, a + 1)], eps);
+  const out = [...h1.slice(0, -1), ...h2.slice(0, -1)];
+  return out.length >= 3 ? out : p;
+}
+
+/**
+ * Cut narrow excursions out of a traced outline: where a hidden or centre line touches the outline, the trace runs
+ * down along the line and back up, leaving a slit (or a slim spike) a line width across. Any stretch that leaves
+ * the outline and returns to within w of where it left, enclosing little area, is replaced by a straight edge.
+ */
+function cutSlits(poly: V2[], w: number): V2[] {
+  let p = poly;
+  for (let guard = 0; guard < 50; guard++) {
+    const n = p.length;
+    if (n < 6) return p;
+    let cut: [number, number] | null = null;
+    for (let i = 0; i < n && !cut; i++) {
+      let len = 0;
+      for (let k = 1; k <= Math.min(n - 3, 12); k++) {
+        const a = p[(i + k - 1) % n], b = p[(i + k) % n];
+        len += Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (k < 2) continue;
+        const q = p[(i + k) % n];
+        if (Math.hypot(q[0] - p[i][0], q[1] - p[i][1]) >= w || len < 3 * w) continue;
+        // the excursion must be thin: its area at most a strip w wide along half its length
+        const sub = Array.from({ length: k + 1 }, (_, t) => p[(i + t) % n]);
+        if (Math.abs(area(sub)) <= (w * len) / 2) { cut = [i, k]; break; }
+      }
+    }
+    if (!cut) return p;
+    const [i, k] = cut;
+    const drop = new Set(Array.from({ length: k - 1 }, (_, t) => (i + 1 + t) % n));
+    p = p.filter((_, t) => !drop.has(t));
+  }
+  return p;
+}
+
+/**
+ * Square up a traced outline: edges within 1 degree of horizontal / vertical are made exactly so. Tracing pixels
+ * leaves straight drawn edges a hair off axis, which would tilt the faces of the solid and skew its volume.
+ * Short edges (curves are many of them) are left alone.
+ */
+function squareUp(poly: V2[], minLen: number): V2[] {
+  const p = poly.map((q) => [q[0], q[1]] as V2);
+  const tol = Math.tan(Math.PI / 180);
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i], b = p[(i + 1) % p.length];
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      if (Math.hypot(dx, dy) < minLen) continue;
+      if (Math.abs(dy) <= tol * Math.abs(dx)) { const y = (a[1] + b[1]) / 2; a[1] = y; b[1] = y; }
+      else if (Math.abs(dx) <= tol * Math.abs(dy)) { const x = (a[0] + b[0]) / 2; a[0] = x; b[0] = x; }
+    }
+  }
+  return p;
+}
+
 /** Horizontal line at height y through polygon -> covered intervals of x. */
 function cover(poly: V2[], y: number): Iv[] {
   const xs: number[] = [];
@@ -168,7 +244,11 @@ function prism(poly: V2[], origin: V3, xDir: V3, normal: V3, len: number, grow =
 }
 
 /** shift so the view (faces grown by g, i.e. to the line centres) starts at 0,0 */
-const norm = (v: ViewMm, g: number, flipB = false): ViewMm & { w: number; h: number } => {
+const norm = (v0: ViewMm, g: number, flipB = false): ViewMm & { w: number; h: number } => {
+  // drop dips and spikes smaller than the pen (where a hidden or centre line meets the outline, the trace bleeds
+  // in or pokes out by a fraction of a line width), then make the near-straight edges exactly straight
+  const sq = (l: V2[]) => squareUp(cutSlits(rdpClosed(l, Math.max(g, 0.15)), Math.max(3 * g, 0.4)), Math.max(1, 4 * g));
+  const v: ViewMm = { ...v0, faces: v0.faces.map(sq), sil: v0.sil ? sq(v0.sil) : v0.sil };
   const b = bbox(v.faces.flat());
   const x0 = b.x0 - g, y0 = b.y0 - g, y1 = b.y1 + g;
   const f = (p: V2): V2 => [p[0] - x0, flipB ? y1 - p[1] : p[1] - y0];
@@ -369,9 +449,12 @@ export function buildFromViews(inp: ReconInput): ReconResult & { _blob: Blob } {
     });
     return finish(hull, warnings, report);
   }
-  const g = inp.strokeMm / 2 + 0.05;
+  // regions are grown to the line centres plus a small overlap, so neighbouring regions fuse into one body;
+  // the overlap is trimmed off the outside again below, so the solid measures line centre to line centre
+  const over = 0.05;
+  const g = inp.strokeMm / 2 + over;
   if (!inp.front.faces.length) throw new Error('No closed regions were found in the front view.');
-  const front = norm(inp.front, g);
+  let front = norm(inp.front, g);
   const leftSide = inp.sideFrom === 'left';
   const topPlan = inp.planFrom === 'top';
   // a left view is the mirror image of a right view
@@ -379,13 +462,47 @@ export function buildFromViews(inp: ReconInput): ReconResult & { _blob: Blob } {
     const f = (l: V2[]) => l.map(([a, b]) => [-a, b] as V2);
     return { ...v, faces: v.faces.map(f), holes: v.holes.map(f), sil: v.sil ? f(v.sil) : v.sil };
   };
-  const right = inp.right && inp.right.faces.length ? norm(leftSide ? mirrorA(inp.right) : inp.right, g) : undefined;
-  const bottom = inp.bottom && inp.bottom.faces.length ? norm(inp.bottom, g, topPlan) : undefined;
+  let right = inp.right && inp.right.faces.length ? norm(leftSide ? mirrorA(inp.right) : inp.right, g) : undefined;
+  let bottom = inp.bottom && inp.bottom.faces.length ? norm(inp.bottom, g, topPlan) : undefined;
   report.push(`Views read as: front${right ? `, ${leftSide ? 'left' : 'right'} side` : ''}${bottom ? `, ${topPlan ? 'top' : 'bottom'}` : ''}.`);
+  // make the overall sizes match the printed ones exactly: the traced outlines are only as exact as the pixels,
+  // so each axis is scaled by the (tiny) factor that brings the measured size onto the printed value
+  if (inp.target && !inp.turned) {
+    const mX = front.w - 2 * over, mZ = front.h - 2 * over;
+    const mY = right ? right.w - 2 * over : bottom ? bottom.h - 2 * over : 0;
+    const fac = (want: number | undefined, have: number, name: string, user?: boolean) => {
+      if (!want || !(have > 0)) return 1;
+      const s = want / have;
+      if (user) {
+        if (Math.abs(s - 1) > 1e-6) report.push(`${name[0].toUpperCase() + name.slice(1)} set to your ${want} mm (drawn ${have.toFixed(3)} mm).`);
+        return s;
+      }
+      if (Math.abs(s - 1) > 0.03) {
+        warnings.push(`The printed ${name} ${want} mm differs from the drawn ${name} ${have.toFixed(2)} mm by more than 3 %: the drawn size is kept. Check the dimension or the views.`);
+        return 1;
+      }
+      if (Math.abs(s - 1) > 1e-6) report.push(`${name[0].toUpperCase() + name.slice(1)} set to the printed ${want} mm (drawn ${have.toFixed(3)} mm).`);
+      return s;
+    };
+    const tu = inp.targetUser ?? {};
+    const sX = fac(inp.target.W, mX, 'width', tu.W), sY = fac(inp.target.D, mY, 'depth', tu.D), sZ = fac(inp.target.H, mZ, 'height', tu.H);
+    // each view is brought onto the printed size by its own measurement (views traced a hair apart would otherwise
+    // leave a step where they meet); a view that disagrees by more than 3 % keeps the main view's factor
+    const per = (want: number | undefined, s: number, have: number, user?: boolean) =>
+      !want || s === 1 || !(have > 0) ? s : user || Math.abs(want / have - 1) <= 0.03 ? want / have : s;
+    const sc = <T extends ViewMm & { w: number; h: number }>(v: T, sa: number, sb: number): T => {
+      const f = (l: V2[]) => l.map(([a, b]) => [over + (a - over) * sa, over + (b - over) * sb] as V2);
+      return { ...v, faces: v.faces.map(f), holes: v.holes.map(f), sil: v.sil ? f(v.sil) : v.sil, w: 2 * over + (v.w - 2 * over) * sa, h: 2 * over + (v.h - 2 * over) * sb };
+    };
+    const T = inp.target;
+    front = sc(front, sX, sZ);
+    if (right) right = sc(right, per(T.D, sY, right.w - 2 * over, tu.D), per(T.H, sZ, right.h - 2 * over, tu.H));
+    if (bottom) bottom = sc(bottom, per(T.W, sX, bottom.w - 2 * over, tu.W), per(T.D, sY, bottom.h - 2 * over, tu.D));
+  }
   const W = front.w, H = front.h;
   const D = right ? right.w : bottom ? bottom.h : inp.depth;
   if (!D || D <= 0) throw new Error('Depth is unknown: select a Right view or a Bottom view, or enter the depth.');
-  report.push(`Overall size from the views: ${W.toFixed(2)} x ${D.toFixed(2)} x ${H.toFixed(2)} mm (X width x Y depth x Z height).`);
+  report.push(`Overall size from the views: ${(W - 2 * over).toFixed(2)} x ${(D - 2 * over).toFixed(2)} x ${(H - 2 * over).toFixed(2)} mm (X width x Y depth x Z height).`);
   if (right && Math.abs(right.h - H) > Math.max(0.6, 0.03 * H)) warnings.push(`Right view height ${right.h.toFixed(1)} mm differs from front view height ${H.toFixed(1)} mm.`);
   if (bottom) {
     if (Math.abs(bottom.w - W) > Math.max(0.6, 0.03 * W)) warnings.push(`Bottom view width ${bottom.w.toFixed(1)} mm differs from front view width ${W.toFixed(1)} mm.`);
@@ -485,8 +602,19 @@ export function buildFromViews(inp: ReconInput): ReconResult & { _blob: Blob } {
   } else {
     // 1. front faces -> prisms over their depth ranges
     let body: Shape3D | null = null;
-    front.faces.forEach((face, i) => {
-      const ivs = depthOf(face);
+    const allIvs = front.faces.map((face) => depthOf(face));
+    const sameIv = (a: Iv[], b: Iv[]) => a.length === b.length && a.every(([a0, a1], j) => Math.abs(a0 - b[j][0]) < 2 * g && Math.abs(a1 - b[j][1]) < 2 * g);
+    // every region at the same depth: the lines between them are hidden or tangent edges, not steps. Building the
+    // regions one by one would leave small notches where those lines meet the outline, so use the outline itself
+    if (front.faces.length > 1 && front.sil && front.sil.length >= 3 && allIvs.every((iv) => sameIv(iv, allIvs[0]))) {
+      for (const [y0, y1] of allIvs[0]) {
+        const p = prism(front.sil, [0, y1, 0], [1, 0, 0], [0, -1, 0], y1 - y0);
+        body = body ? body.fuse(p) : p;
+      }
+      report.push(`Front view: ${front.faces.length} regions all at depth ${allIvs[0].map(([a, c]) => `${a.toFixed(1)}-${c.toFixed(1)}`).join(', ')} mm (the lines between them are hidden or edge lines), built from the outline.`);
+    }
+    if (!body) front.faces.forEach((face, i) => {
+      const ivs = allIvs[i];
       for (const [y0, y1] of ivs) {
         let p: Shape3D;
         try {
@@ -501,17 +629,26 @@ export function buildFromViews(inp: ReconInput): ReconResult & { _blob: Blob } {
     hull = body as unknown as Shape3D;
 
     // 2. trim with the other views (their regions extruded through the part)
-    if (right) hull = hull.intersect(right.sil ? prism(right.sil, [-E, 0, 0], [0, 1, 0], [1, 0, 0], W + 2 * E) : fuseAll(safePrisms(right.faces, (f) => prism(f, [-E, 0, 0], [0, 1, 0], [1, 0, 0], W + 2 * E, g))));
-    if (bottom) hull = hull.intersect(bottom.sil ? prism(bottom.sil, [0, 0, -E], [1, 0, 0], [0, 0, 1], H + 2 * E) : fuseAll(safePrisms(bottom.faces, (f) => prism(f, [0, 0, -E], [1, 0, 0], [0, 0, 1], H + 2 * E, g))));
+    // (the outlines are grown to the line centres like the regions; the box below sets the exact outer size)
+    if (right) hull = hull.intersect(right.sil ? prism(right.sil, [-E, 0, 0], [0, 1, 0], [1, 0, 0], W + 2 * E, g) : fuseAll(safePrisms(right.faces, (f) => prism(f, [-E, 0, 0], [0, 1, 0], [1, 0, 0], W + 2 * E, g))));
+    if (bottom) hull = hull.intersect(bottom.sil ? prism(bottom.sil, [0, 0, -E], [1, 0, 0], [0, 0, 1], H + 2 * E, g) : fuseAll(safePrisms(bottom.faces, (f) => prism(f, [0, 0, -E], [1, 0, 0], [0, 0, 1], H + 2 * E, g))));
+    // trim the overlap off the outer faces: the drawn outline's line centres are the true size
+    hull = hull.intersect(makeBox([over, over, over], [W - over, D - over, H - over]) as unknown as Shape3D);
   }
 
   // 3. holes
   /** round -> true cylinder; otherwise the outline is extruded. axis: where the hole starts and which way it goes */
   const holeCut = (h: V2[], axis: 'front' | 'right' | 'bottom', len: number, label: string, dia?: number): Shape3D => {
-    const c = asCircle(h);
+    const c0 = asCircle(h);
+    // a hole within a hair of the part's centre line is on it: tracing pixels cannot place it closer than that
+    const [spanA, spanB] = axis === 'front' ? [W, H] : axis === 'right' ? [D, H] : [W, D];
+    const mid = (v: number, span: number) => (!inp.turned && Math.abs(v - span / 2) < Math.max(0.15, 0.004 * span) ? span / 2 : v);
+    const c = c0 ? { ...c0, c: [mid(c0.c[0], spanA), mid(c0.c[1], spanB)] as V2 } : null;
+    if (c && c0 && (c.c[0] !== c0.c[0] || c.c[1] !== c0.c[1])) report.push(`${label}: centred on the part (it was drawn within ${Math.max(Math.abs(c.c[0] - c0.c[0]), Math.abs(c.c[1] - c0.c[1])).toFixed(2)} mm of the centre line).`);
     if (c) {
       const r = dia ? dia / 2 : c.r + g;
-      report.push(`${label}: diameter ${(2 * r).toFixed(2)} mm at (${c.c[0].toFixed(1)}, ${c.c[1].toFixed(1)}).`);
+      const o = inp.turned ? 0 : over; // prismatic parts are moved to the origin at the end
+      report.push(`${label}: diameter ${(2 * r).toFixed(2)} mm at (${(c.c[0] - o).toFixed(2)}, ${(c.c[1] - o).toFixed(2)}).`);
       if (axis === 'front') return makeCylinder(r, len, [c.c[0], -E, c.c[1]], [0, 1, 0]) as Shape3D;
       if (axis === 'right') return (leftSide ? makeCylinder(r, len, [-E, c.c[0], c.c[1]], [1, 0, 0]) : makeCylinder(r, len, [W + E, c.c[0], c.c[1]], [-1, 0, 0])) as Shape3D;
       return (topPlan ? makeCylinder(r, len, [c.c[0], c.c[1], H + E], [0, 0, -1]) : makeCylinder(r, len, [c.c[0], c.c[1], -E], [0, 0, 1])) as Shape3D;
@@ -538,6 +675,8 @@ export function buildFromViews(inp: ReconInput): ReconResult & { _blob: Blob } {
     hull = hull.cut(holeCut(h, 'bottom', d.len, `${topPlan ? 'Top' : 'Bottom'} hole ${i + 1} (${d.label})`, bottom.holeDias?.[i]));
   });
 
+  // a prismatic part was trimmed to start at (over, over, over): move it to the origin
+  if (!inp.turned) hull = hull.translate([-over, -over, -over]) as Shape3D;
   return finish(hull, warnings, report, Math.max(0.05, 2 * g));
 }
 
