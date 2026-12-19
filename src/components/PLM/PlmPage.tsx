@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, ChevronRigh
 import { ALL_SUBS, BASE, PARTS, chapterCount, chapterDone, idFromPath, subPath, usePlmProgress, type Chapter } from './outline';
 import { CONTENT } from './content';
 import { LifecycleWheel } from './visuals/lifecycle';
+import PlmHeroVideo from './PlmHeroVideo';
 import { Panel } from './visuals/diagrams';
 
 /* Product Lifecycle Management — learning environment: sidebar of parts / chapters / subtopics,
@@ -335,6 +336,7 @@ export default function PlmPage() {
               </div>
             </div>
             <div className="grid grid-cols-3 gap-2">
+              <PlmHeroVideo />
               {PARTS.map((p) => (
                 <div key={p.id} className="sm-card p-3 text-center">
                   <div className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-cyan-700">Part {p.num}</div>
