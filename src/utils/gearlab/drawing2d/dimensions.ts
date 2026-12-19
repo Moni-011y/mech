@@ -123,7 +123,7 @@ export function buildDims(proj: ProjectionResult, views: ViewId[], detail: Detai
       const wDir: 'h' | 'v' = vertical ? 'h' : 'v', lDir: 'h' | 'v' = vertical ? 'v' : 'h';
       const mk = (dir: 'h' | 'v', lo: number, hi: number, what: string) => {
         const p1: V2 = dir === 'h' ? [lo, ys[1]] : [xs[1], lo], p2: V2 = dir === 'h' ? [hi, ys[1]] : [xs[1], hi];
-        out.push({ id: `${id}-slot${k}-${dir}${what[0]}`, view: id, kind: 'lin', dir, p1, p2, r1: dir === 'h' ? [ys[0], ys[1]] : [xs[0], xs[1]], r2: dir === 'h' ? [ys[0], ys[1]] : [xs[0], xs[1]], side: dir === 'h' ? 'top' : 'right', local: true, value: hi - lo, label: `${mesh ? '≈' : ''}${fmt(hi - lo)}`, what: `Slot ${what} (${fmt(2 * r)} × ${fmt(L + 2 * r)})`, approx: mesh, prio: 3 });
+        out.push({ id: `${id}-slot${k}-${dir}${what[0]}`, view: id, kind: 'lin', dir, p1, p2, r1: dir === 'h' ? [ys[0], ys[1]] : [xs[0], xs[1]], r2: dir === 'h' ? [ys[0], ys[1]] : [xs[0], xs[1]], side: dir === 'h' ? 'top' : 'right', value: hi - lo, label: `${mesh ? '≈' : ''}${fmt(hi - lo)}`, what: `Slot ${what} (${fmt(2 * r)} × ${fmt(L + 2 * r)})`, approx: mesh, prio: 3 });
       };
       mk(wDir, wDir === 'h' ? xs[0] : ys[0], wDir === 'h' ? xs[1] : ys[1], 'width');
       mk(lDir, lDir === 'h' ? xs[0] : ys[0], lDir === 'h' ? xs[1] : ys[1], 'length');

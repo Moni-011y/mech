@@ -19,7 +19,7 @@ export type Prim =
 
 export type SheetSize = 'A4' | 'A3' | 'A2' | 'A1';
 export const SHEETS: Record<SheetSize, [number, number]> = { A4: [297, 210], A3: [420, 297], A2: [594, 420], A1: [841, 594] };
-export const SCALES = [10, 5, 2, 1, 0.5, 0.4, 0.2, 0.1, 0.05, 0.04, 0.02, 0.01, 0.005];
+export const SCALES = [10, 5, 2.5, 2, 1.5, 1.25, 1, 1 / 1.25, 1 / 1.5, 0.5, 0.4, 1 / 3, 0.25, 0.2, 0.1, 0.05, 0.04, 0.02, 0.01, 0.005];
 export const scaleLabel = (s: number) => (s >= 1 ? `${+s.toFixed(2)}:1` : `1:${+(1 / s).toFixed(2)}`);
 
 export interface TitleInfo { name: string; number: string; material: string; drawnBy: string; date: string }
@@ -29,6 +29,8 @@ export interface SheetSettings {
   scale: number | 'auto';
   views: ViewId[];
   hidden: boolean;
+  /** views that show hidden lines (they are needed in the side views, rarely elsewhere) */
+  hiddenViews: ViewId[];
   centre: boolean;
   dims: boolean;
   detail: Detail;
@@ -67,6 +69,7 @@ export interface SheetOut {
   scale: number;
   viewBoxes: Partial<Record<ViewId, { x0: number; y0: number; x1: number; y1: number }>>;
   warnings: string[];
+  size: SheetSize;
   /** dimensions that could not be placed without touching something */
   crowded: string[];
 }
@@ -106,7 +109,38 @@ function planOuter(ds: Dim[], s: number, text: (d: Dim) => string): OuterPlan {
 
 /* ---------------------------------------------------------------- render ------------------ */
 
+/** Auto scale picks the largest scale at which every dimension finds a free spot; if none does, the next larger sheet is tried. */
 export function renderSheet(proj: ProjectionResult, st: SheetSettings, allDims: Dim[]): SheetOut {
+  if (st.scale !== 'auto') return renderOnce(proj, st, allDims);
+  const sizes = (Object.keys(SHEETS) as SheetSize[]).filter((z) => SHEETS[z][0] >= SHEETS[st.size][0]);
+  let best: SheetOut | null = null;
+  for (const size of sizes) {
+    for (const sc of SCALES) {
+      const out = renderOnce(proj, { ...st, size, scale: sc }, allDims);
+      const fits = !out.warnings.some((w) => w.startsWith('The views do not fit'));
+      if (!fits) continue;
+      if (!out.crowded.length) {
+        // fine fit: enlarge the views until the sheet is full (still no overlaps)
+        let good = out;
+        const hi0 = SCALES[SCALES.indexOf(sc) - 1];
+        if (hi0) {
+          let lo = sc, hi = hi0;
+          for (let i = 0; i < 7; i++) {
+            const mid = (lo + hi) / 2;
+            const t = renderOnce(proj, { ...st, size, scale: mid }, allDims);
+            if (!t.warnings.some((w) => w.startsWith('The views do not fit')) && !t.crowded.length) { good = t; lo = mid; } else hi = mid;
+          }
+        }
+        if (size !== st.size) good.warnings.unshift(`Sheet enlarged to ${size} so that all dimensions fit without overlapping.`);
+        return good;
+      }
+      if (!best || out.crowded.length < best.crowded.length) best = out;
+    }
+  }
+  return best ?? renderOnce(proj, st, allDims);
+}
+
+function renderOnce(proj: ProjectionResult, st: SheetSettings, allDims: Dim[]): SheetOut {
   const [W, H] = SHEETS[st.size];
   const prims: Prim[] = [];
   const warnings: string[] = [];
@@ -120,8 +154,8 @@ export function renderSheet(proj: ProjectionResult, st: SheetSettings, allDims: 
   const margin = (id: ViewId, s: number) => {
     const ds = dims.filter((d) => d.view === id);
     const plan = planOuter(ds, s, text);
-    const lead = ds.some((d) => !isOuter(d)) ? 12 : 0;
-    return { plan, b: spaceOf(plan.count.bottom) + 12, t: spaceOf(plan.count.top) + lead + 3, l: spaceOf(plan.count.left) + lead + 3, r: spaceOf(plan.count.right) + lead + 3 };
+    const lead = ds.some((d) => !isOuter(d)) ? 30 : 0;
+    return { plan, b: spaceOf(plan.count.bottom) + 12 + (lead ? 6 : 0), t: spaceOf(plan.count.top) + (lead ? 9 : 0) + 3, l: spaceOf(plan.count.left) + lead + 3, r: spaceOf(plan.count.right) + lead + 3 };
   };
   const grid = GRID[st.projection];
   const sizeOf = (id: ViewId) => { const b = proj.views[id]!.box; return [b.x1 - b.x0, b.y1 - b.y0]; };
@@ -179,12 +213,22 @@ export function renderSheet(proj: ProjectionResult, st: SheetSettings, allDims: 
     T.set(id, S);
     const vb = { x0: S([pv.box.x0, 0])[0], x1: S([pv.box.x1, 0])[0], y0: S([0, pv.box.y0])[1], y1: S([0, pv.box.y1])[1] };
     viewBoxes[id] = vb;
+    const n0 = prims.length;
     drawView(prims, pv, id, S, s, st);
+    for (let i = n0; i < prims.length; i++) {
+      const q = prims[i];
+      if (q.k === 'line' && q.layer === 'CENTER') for (let j = 1; j < q.pts.length; j++) occ.addGeo(q.pts[j - 1], q.pts[j]);
+    }
+    for (const d of dims) {
+      if (d.view !== id || d.kind !== 'pcd') continue;
+      const C = S(d.c!), rr = d.r! * s;
+      for (let k = 0; k < 48; k++) occ.addGeo([C[0] + rr * Math.cos((k * Math.PI) / 24), C[1] + rr * Math.sin((k * Math.PI) / 24)], [C[0] + rr * Math.cos(((k + 1) * Math.PI) / 24), C[1] + rr * Math.sin(((k + 1) * Math.PI) / 24)]);
+    }
     forbid.push({ rect: inflate({ x0: vb.x0, y0: vb.y0, x1: vb.x1, y1: vb.y1 }, 0.5), owner: id });
-    const polys = [...pv.visible, ...(st.hidden ? pv.hidden : [])];
+    const polys = [...pv.visible, ...(showHidden(st, id) ? pv.hidden : [])];
     for (const p of polys) for (let i = 1; i < p.length; i++) occ.addGeo(S(p[i - 1]), S(p[i]));
     for (const c of pv.circles) {
-      if (c.hidden && !st.hidden) continue;
+      if (c.hidden && !showHidden(st, id)) continue;
       const a0 = c.a0 ?? 0, span = c.a0 === undefined ? 2 * Math.PI : (((c.a1! - c.a0) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) || 2 * Math.PI;
       const n = Math.max(12, Math.min(72, Math.ceil((span * c.r * s) / 1.2)));
       let prev: V2 | null = null;
@@ -226,32 +270,38 @@ export function renderSheet(proj: ProjectionResult, st: SheetSettings, allDims: 
   }
 
   /* ---- leaders, radii, angles, slot dimensions: best free spot for each ---- */
-  const costText = (r: Rect, own: ViewId) => {
+  let lastTC = 0;
+  const costText = (r: Rect, own_: ViewId, onModelOk = false) => {
+    const own = own_;
     let c = 0;
     if (r.x0 < fx0 + 1.5 || r.x1 > fx1 - 1.5 || r.y0 < fy0 + 1.5 || r.y1 > fy1 - 1.5) c += 1e6;
-    for (const f of forbid) if (f.owner !== own && overlaps(r, f.rect)) c += 1e6;
+    for (const f of forbid) if (f.owner !== own_ && overlaps(r, f.rect)) c += 1e6;
     c += 1e5 * occ.rectHits(r);
-    c += 2500 * Math.min(6, occ.geoInRect(r));
+    c += 2e4 * Math.min(6, occ.geoInRect(r));
+    // dimension text stays off the part: it must lie outside the view's outline box
+    const ob = viewBoxes[own_];
+    if (ob && overlaps(r, ob)) c += onModelOk ? 40 : 1e5;
+    lastTC = c;
     return c;
   };
   const costLine = (pts: V2[]) => {
     let c = 0;
-    for (let i = 1; i < pts.length; i++) c += 35 * Math.min(6, occ.geoCross(pts[i - 1], pts[i])) + 1.5e4 * occ.segHits(pts[i - 1], pts[i]);
+    for (let i = 1; i < pts.length; i++) c += 35 * Math.min(6, occ.geoCross(pts[i - 1], pts[i])) + 3e3 * occ.segHits(pts[i - 1], pts[i]);
     return c;
   };
   const rectAround = (x: number, y: number, tw: number): Rect => ({ x0: x - tw / 2 - 0.5, x1: x + tw / 2 + 0.5, y0: y - DIM_H / 2 - 0.7, y1: y + DIM_H / 2 + 0.7 });
   const leaders = dims.filter((d) => !isOuter(d)).sort((a, b) => a.prio - b.prio || b.value - a.value);
   for (const d of leaders) {
     const id = d.view, S = T.get(id)!, label = text(d), tw = textWidth(label, DIM_H);
-    let best: { cost: number; prims: Prim[]; rect: Rect; segs: Seg[] } | null = null;
-    const take = (c: { cost: number; prims: Prim[]; rect: Rect; segs: Seg[] }) => { if (!best || c.cost < best.cost) best = c; };
+    let best: { cost: number; tc: number; prims: Prim[]; rect: Rect; segs: Seg[] } | null = null;
+    const take = (c: { cost: number; prims: Prim[]; rect: Rect; segs: Seg[] }) => { if (!best || c.cost < best.cost) best = { ...c, tc: lastTC }; };
 
     if (d.kind === 'lin') {
       // slot width / length, close to the slot
       const horiz = d.dir === 'h';
       const sa = S(d.p1!), sb = S(d.p2!);
       const lo = horiz ? S([0, d.r1![0]])[1] : S([d.r1![0], 0])[0], hi = horiz ? S([0, d.r1![1]])[1] : S([d.r1![1], 0])[0];
-      for (const side of horiz ? (['top', 'bottom'] as Side[]) : (['right', 'left'] as Side[])) for (const dist of [4, 7, 11, 16, 22, 30]) {
+      for (const side of horiz ? (['top', 'bottom'] as Side[]) : (['right', 'left'] as Side[])) for (const dist of [4, 7, 11, 16, 22, 30, 40]) {
         const sgn = side === 'top' || side === 'right' ? 1 : -1;
         const edge = sgn > 0 ? hi : lo;
         const pos = edge + sgn * dist;
@@ -265,7 +315,7 @@ export function renderSheet(proj: ProjectionResult, st: SheetSettings, allDims: 
       const a0 = d.a0!, a1 = d.a1!;
       const mid = (a0 + a1) / 2;
       const base = d.frac ? d.r! * s : 0;
-      const radii = d.frac ? [0.45, 0.6, 0.75, 0.9, 0.3].map((f) => Math.max(6, base * f)) : [9, 13, 18, 24, 32];
+      const radii = d.frac ? [0.45, 0.6, 0.75, 0.9, 0.3, 1.25, 1.5, 1.8, 2.2].map((f) => Math.max(6, base * f)) : [9, 13, 18, 24, 32];
       radii.forEach((rr, i) => {
         const arcPts: V2[] = [];
         for (let k = 0; k <= 12; k++) { const a = a0 + ((a1 - a0) * k) / 12; arcPts.push([V[0] + rr * Math.cos(a), V[1] + rr * Math.sin(a)]); }
@@ -276,7 +326,7 @@ export function renderSheet(proj: ProjectionResult, st: SheetSettings, allDims: 
           if (tr < 2) continue;
           const tp: V2 = [V[0] + tr * Math.cos(mid), V[1] + tr * Math.sin(mid)];
           const rect = rectAround(tp[0], tp[1], tw);
-          const cost = costText(rect, id) + costLine(arcPts) + costLine(ext0) + costLine(ext1) + i * 2 + (out < 0 ? 4 : 0);
+          const cost = costText(rect, id, true) + costLine(arcPts) + costLine(ext0) + costLine(ext1) + i * 2 + (out < 0 ? 4 : 0);
           const pr: Prim[] = [
             { k: 'circle', c: V, r: rr, a0, a1, layer: 'DIMENSIONS', view: id, dim: d.id },
             { k: 'line', pts: [ext0[0], ext0[1]], layer: 'DIMENSIONS', view: id, dim: d.id },
@@ -310,7 +360,11 @@ export function renderSheet(proj: ProjectionResult, st: SheetSettings, allDims: 
         const ap: V2 = d.kind === 'dia' && rs < 1.2 ? C : [C[0] + rs * Math.cos(dr.anchor), C[1] + rs * Math.sin(dr.anchor)];
         const sgn = dr.inward ? -1 : 1;
         const u: V2 = [sgn * Math.cos(dr.th), sgn * Math.sin(dr.th)];
-        for (const Ld of [6, 11, 17, 25]) {
+        const vb = viewBoxes[id]!;
+        const tx = u[0] > 1e-6 ? (vb.x1 - ap[0]) / u[0] : u[0] < -1e-6 ? (vb.x0 - ap[0]) / u[0] : Infinity;
+        const ty = u[1] > 1e-6 ? (vb.y1 - ap[1]) / u[1] : u[1] < -1e-6 ? (vb.y0 - ap[1]) / u[1] : Infinity;
+        const exit = Math.max(0, Math.min(tx, ty));
+        for (const Ld of [3, 6, 10, 15, 21].map((e) => exit + e)) {
           const el: V2 = [ap[0] + u[0] * Ld, ap[1] + u[1] * Ld];
           const sx = u[0] >= -0.05 ? 1 : -1;
           const end: V2 = [el[0] + sx * 3, el[1]];
@@ -324,8 +378,8 @@ export function renderSheet(proj: ProjectionResult, st: SheetSettings, allDims: 
       }
     }
     if (best) {
-      const b = best as { cost: number; prims: Prim[]; rect: Rect; segs: Seg[] };
-      if (b.cost >= 1e5) crowded.push(d.what);
+      const b = best as { cost: number; tc: number; prims: Prim[]; rect: Rect; segs: Seg[] };
+      if (b.tc >= (d.kind === 'ang' ? 1e5 : 1e4)) crowded.push(d.what);
       prims.push(...b.prims);
       occ.rects.push(b.rect);
       occ.segs.push(...b.segs);
@@ -337,16 +391,18 @@ export function renderSheet(proj: ProjectionResult, st: SheetSettings, allDims: 
   drawTitle(prims, st, s, fx1, fy0, proj);
   const notes = ['UNLESS OTHERWISE SPECIFIED: DIMENSIONS IN mm', proj.source === 'brep' ? 'GEOMETRY: EXACT (STEP B-REP)' : 'GEOMETRY: MESH (≈ = FITTED / MEASURED FROM FACETS)'];
   notes.forEach((t, i) => prims.push({ k: 'text', p: [fx0 + 3, fy0 + 3 + (notes.length - 1 - i) * 4.5], s: t, h: 2.5, layer: 'ANNOTATIONS', anchor: 'start' }));
-  return { prims, W, H, scale: s, viewBoxes, warnings, crowded };
+  return { prims, W, H, size: st.size, scale: s, viewBoxes, warnings, crowded };
 }
 
 /* ---------------------------------------------------------------- view geometry ----------- */
 
+const showHidden = (st: SheetSettings, id: ViewId) => st.hidden && st.hiddenViews.includes(id);
+
 function drawView(prims: Prim[], pv: ProjectedView, id: ViewId, S: (p: V2) => V2, s: number, st: SheetSettings) {
   for (const p of pv.visible) prims.push({ k: 'line', pts: p.map(S), layer: 'VISIBLE', view: id });
-  if (st.hidden) for (const p of pv.hidden) prims.push({ k: 'line', pts: p.map(S), layer: 'HIDDEN', view: id });
+  if (showHidden(st, id)) for (const p of pv.hidden.filter((q) => q.some((pt, i) => i && Math.hypot(pt[0] - q[i - 1][0], pt[1] - q[i - 1][1]) * s >= 1.2))) prims.push({ k: 'line', pts: p.map(S), layer: 'HIDDEN', view: id });
   for (const c of pv.circles) {
-    if (c.hidden && !st.hidden) continue;
+    if (c.hidden && !showHidden(st, id)) continue;
     prims.push({ k: 'circle', c: S(c.c), r: c.r * s, a0: c.a0, a1: c.a1, layer: c.hidden ? 'HIDDEN' : 'VISIBLE', view: id });
   }
   if (!st.centre || id === 'iso') return;

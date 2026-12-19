@@ -234,7 +234,43 @@ export async function projectStep(text: string, ids: ViewId[]): Promise<Projecti
       }
     }
     const merge = (polys: V2[][]) => chain(polys.flatMap((p) => p.slice(1).map((q, i) => [p[i], q] as [V2, V2])), tol * 0.05).map((p) => rdp(p, tol * 0.02));
-    const v = merge(vis), h = merge(hid);
+    const v = merge(vis);
+    // hidden lines are kept only where they are needed: the walls of holes and bores seen from the side
+    const bands: { a: V2; u: V2; nrm: V2; len: number; r: number }[] = [];
+    if (id !== 'iso') {
+      for (const c of cyls) {
+        if (!c.hole || Math.abs(dot(c.dir, n)) > 1e-3) continue;
+        const p0: V3 = [c.loc[0] + c.dir[0] * c.t0, c.loc[1] + c.dir[1] * c.t0, c.loc[2] + c.dir[2] * c.t0];
+        const p1: V3 = [c.loc[0] + c.dir[0] * c.t1, c.loc[1] + c.dir[1] * c.t1, c.loc[2] + c.dir[2] * c.t1];
+        const A: V2 = [dot(p0, x), dot(p0, up)], B: V2 = [dot(p1, x), dot(p1, up)];
+        const L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+        if (L < 1e-6) continue;
+        const u: V2 = [(B[0] - A[0]) / L, (B[1] - A[1]) / L];
+        bands.push({ a: A, u, nrm: [-u[1], u[0]], len: L, r: c.r });
+      }
+    }
+    const onBand = (p: V2, q: V2) => bands.some((bd) => [p, q].every((pt) => {
+      const dx = pt[0] - bd.a[0], dy = pt[1] - bd.a[1];
+      const along = dx * bd.u[0] + dy * bd.u[1], off = Math.abs(dx * bd.nrm[0] + dy * bd.nrm[1]);
+      return Math.abs(off - bd.r) < tol * 0.5 + 1e-3 * bd.r && along > -tol && along < bd.len + tol;
+    }));
+    const hAll = merge(hid);
+    const h: V2[][] = id === 'iso' ? [] : hAll.flatMap((poly) => {
+      // split each polyline into the runs of segments that lie on a hole wall
+      const runs: V2[][] = [];
+      let cur: V2[] = [];
+      for (let i = 1; i < poly.length; i++) {
+        if (onBand(poly[i - 1], poly[i])) { if (!cur.length) cur.push(poly[i - 1]); cur.push(poly[i]); } else if (cur.length) { runs.push(cur); cur = []; }
+      }
+      if (cur.length) runs.push(cur);
+      return runs;
+    });
+    // hidden circles (a bore behind another) only when they are real holes seen end-on
+    for (let i = circles.length - 1; i >= 0; i--) {
+      const ci = circles[i];
+      if (!ci.hidden) continue;
+      if (id === 'iso' || !cyls.some((c) => c.hole && Math.abs(dot(c.dir, n)) > 0.9999 && Math.abs(c.r - ci.r) < 1e-3 * ci.r + 1e-4 && Math.hypot(dot(c.loc, x) - ci.c[0], dot(c.loc, up) - ci.c[1]) < 1e-3 * Math.max(1, ci.r))) circles.splice(i, 1);
+    }
     views[id] = { id, visible: v, hidden: h, circles, axes, box: boxOf(v, circles.filter((c) => !c.hidden)) };
   }
   const faces = (shape as unknown as { faces: unknown[] }).faces.length;

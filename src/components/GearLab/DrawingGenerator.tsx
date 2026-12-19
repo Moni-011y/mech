@@ -16,6 +16,7 @@ const defaults = (name: string): SheetSettings => ({
   scale: 'auto',
   views: ['front', 'top', 'right', 'iso'],
   hidden: true,
+  hiddenViews: ['front', 'right', 'left', 'rear'],
   centre: true,
   dims: true,
   detail: 'full',
@@ -178,6 +179,14 @@ function Editor({ onClose }: { onClose: () => void }) {
                   ))}
                 </div>
                 <label className="flex items-center gap-1.5 text-[11px] text-slate-700"><input type="checkbox" checked={st.hidden} onChange={(e) => set('hidden', e.target.checked)} /> Hidden lines (dashed)</label>
+                {st.hidden && (
+                  <div className="ml-5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600">
+                    <span className="w-full text-slate-400">Show them only in:</span>
+                    {st.views.filter((v) => v !== 'iso').map((v) => (
+                      <label key={v} className="flex items-center gap-1"><input type="checkbox" checked={st.hiddenViews.includes(v)} onChange={(e) => set('hiddenViews', e.target.checked ? [...st.hiddenViews, v] : st.hiddenViews.filter((q) => q !== v))} />{VIEW_LABEL[v]}</label>
+                    ))}
+                  </div>
+                )}
                 <label className="flex items-center gap-1.5 text-[11px] text-slate-700"><input type="checkbox" checked={st.centre} onChange={(e) => set('centre', e.target.checked)} /> Centre lines</label>
                 <label className="flex items-center gap-1.5 text-[11px] text-slate-700"><input type="checkbox" checked={st.dims} onChange={(e) => set('dims', e.target.checked)} /> Dimensions</label>
                 <button className="gl-btn justify-center" onClick={() => set('offsets', {})}><RotateCcw className="h-3.5 w-3.5" /> Reset view positions</button>
@@ -229,7 +238,7 @@ function Editor({ onClose }: { onClose: () => void }) {
 
         <main className="flex min-w-0 flex-1 flex-col bg-slate-100">
           <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-3 py-2">
-            <span className="text-xs font-semibold text-slate-700">{meta ? `${meta.name} · ${st.size} · ${sheet ? scaleLabel(sheet.scale) : ''} · ${st.projection === 'third' ? 'third' : 'first'} angle` : 'Upload a model to generate its drawing'}</span>
+            <span className="text-xs font-semibold text-slate-700">{meta ? `${meta.name} · ${sheet?.size ?? st.size} · ${sheet ? scaleLabel(sheet.scale) : ''} · ${st.projection === 'third' ? 'third' : 'first'} angle` : 'Upload a model to generate its drawing'}</span>
             <div className="ml-auto flex items-center gap-1">
               <button className="gl-icon-btn" onClick={() => setZoom((z) => Math.max(0.5, z / 1.25))} aria-label="Zoom out"><Minus className="h-4 w-4" /></button>
               <span className="w-10 text-center text-[11px] text-slate-600">{Math.round(zoom * 100)}%</span>
