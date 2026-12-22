@@ -1,6 +1,8 @@
 import { Fragment, lazy, Suspense, type ReactNode } from 'react';
 import { BookOpen, Factory, Lightbulb } from 'lucide-react';
 import { Def, Example, Key, List, P, Steps, Table } from '../PLM/ui';
+import { FILMS, type FilmId } from './films';
+import ProsCons from './ProsCons';
 
 /* Lesson text of the LASAK Edu "Product Data Management (PDM)" book, kept as simple data blocks.
    `film` blocks embed the cinematic shaft-release film at the step that explains the lesson. */
@@ -16,11 +18,17 @@ type Block =
   | { steps: string[] }
   | { h: string }
   | { table: string[][]; note?: string }
-  | { film: number };
+  | { film: FilmId | 'journey' }
+  | { proscons: true };
 
 export interface Lesson {
   blocks: Block[];
   takeaway: string;
+}
+
+function FilmById({ id }: { id: FilmId }) {
+  const F = FILMS[id];
+  return <F />;
 }
 
 /** **bold** inside lesson strings */
@@ -50,19 +58,19 @@ export function renderBlocks(blocks: Block[]) {
           {b.h}
         </h3>
       );
+    if ('proscons' in b) return <ProsCons key={i} />;
     if ('table' in b) return <Table key={i} head={b.table[0]} rows={b.table.slice(1).map((r) => r.map(md))} note={b.note ? md(b.note) : undefined} />;
     return (
       <Suspense
         key={i}
         fallback={<div className="grid aspect-video w-full place-items-center rounded-2xl bg-[#05070b] font-mono text-xs font-bold uppercase tracking-[0.14em] text-slate-400">Loading 3D film…</div>}
       >
-        <PdmFilm startRow={b.film} />
+        {b.film === 'journey' ? <PdmFilm startRow={1} /> : <FilmById id={b.film} />}
       </Suspense>
     );
   });
 }
 
-/* film steps: 0 scattered files · 1 vault · 2 check-out · 3 review · 4 Rev A released · 5 ECR · 6 where-used · 7 ECO Rev B · 8 departments */
 
 export const LESSONS: Record<string, Lesson> = {
   '1.1': {
@@ -81,6 +89,7 @@ export const LESSONS: Record<string, Lesson> = {
       { h: 'Why is product data important?' },
       { p: 'Every activity in a factory depends on product data. A machinist needs a drawing, a buyer needs a BOM, an inspector needs tolerances, and a service technician needs the part number of a spare. If the data is wrong, the physical work based on it will also be wrong.' },
       { ex: 'A supplier receives an old drawing of a flange with four holes, while the current design has six. The supplier makes 500 flanges, and none of them fits the mating part. The machines and workers performed correctly; the information given to them was wrong.', title: 'Real-time example' },
+      { film: 'flange' },
       { h: 'Characteristics of good product data' },
       {
         table: [
@@ -119,7 +128,7 @@ export const LESSONS: Record<string, Lesson> = {
       { p: 'It mainly supports:' },
       { list: ['Design Department', 'Engineering Department', 'Manufacturing Department', 'Quality Department', 'Purchase Department'], cols: 2 },
       { ex: 'A design team is creating a new car door. Several engineers work on the panel, hinge, lock, and window mechanism. If each engineer saves files on a personal computer, one may design the hinge to fit an old version of the panel. With PDM, all files are kept in one controlled location, so every engineer works with the correct version.', title: 'Industrial example: automobile manufacturing' },
-      { film: 1 },
+      { film: 'vault' },
       { h: 'History of Product Data Management' },
       { p: 'In early manufacturing, drawings were made by hand and stored as paper copies in a drawing office. A register recorded drawing numbers and revisions, and a clerk issued copies to the shop floor.' },
       { p: 'When CAD became common, drawings turned into computer files. Files were easy to copy, so many uncontrolled copies appeared. PDM systems were developed to control these electronic files. Later, PDM became a foundation of the wider PLM approach.' },
@@ -157,7 +166,7 @@ export const LESSONS: Record<string, Lesson> = {
     blocks: [
       { def: 'A data vault is the secure central storage area of a PDM system. It holds the files, while a database records information about them.' },
       { ex: 'An engineer saves a shaft drawing in the vault. The system records who created it, when it was changed, and its current revision.', title: 'Example' },
-      { film: 1 },
+      { film: 'vault' },
       { h: 'Parts of a PDM system' },
       {
         table: [
@@ -178,6 +187,7 @@ export const LESSONS: Record<string, Lesson> = {
     blocks: [
       { def: 'CAD software is used to create 2D drawings and 3D models. PDM manages the files that CAD software creates.' },
       { h: 'Examples of CAD software' },
+      { film: 'cad' },
       { list: ['SolidWorks', 'CATIA', 'Siemens NX', 'AutoCAD', 'PTC Creo'], cols: 3 },
       { h: 'Examples of PDM software' },
       { list: ['SOLIDWORKS PDM', 'Autodesk Vault', 'PTC Windchill PDMLink', 'Siemens Teamcenter (a PLM system with PDM functions)'], cols: 2 },
@@ -188,7 +198,7 @@ export const LESSONS: Record<string, Lesson> = {
     blocks: [
       { def: '**Check-out** locks a file so that only one user can edit it. **Check-in** saves the changes back to the vault and releases the lock.' },
       { ex: 'Engineer A checks out a connecting rod model. Engineer B can view it but cannot change it until Engineer A checks it in.', title: 'Example' },
-      { film: 2 },
+      { film: 'checkout' },
       { h: 'Step-by-step: editing a released part' },
       { steps: ['Search for the part and check where it is used.', 'Start the change process so that a new revision can be created.', 'Check out the file and edit it in CAD.', 'Check in the file with a comment describing the change.', 'Submit it for review and release.'] },
       { key: 'A useful check-in comment says what changed and why, for example "Increased keyway width to 8 mm to suit new coupling". A comment such as "updated" gives no help to the next engineer.', label: 'Good practice' },
@@ -206,7 +216,7 @@ export const LESSONS: Record<string, Lesson> = {
           ['Rev C', 'Material specification updated'],
         ],
       },
-      { film: 7 },
+      { film: 'revision' },
       { key: 'Revision control helps prevent the use of outdated drawings.' },
     ],
     takeaway: 'Every check-in makes a version; only an approved, released change makes a new revision.',
@@ -224,6 +234,7 @@ export const LESSONS: Record<string, Lesson> = {
           ['Status', 'Released'],
         ],
       },
+      { film: 'metadata' },
       { h: 'File references and relationships' },
       { p: 'CAD files depend on one another. An assembly file refers to its part files, and a drawing refers to the model it shows. PDM records these links.' },
       { ex: 'If an engineer renames a part file in Windows Explorer, the assembly may no longer find it. When the rename is done inside PDM, the system updates the references.', title: 'Example' },
@@ -255,6 +266,7 @@ export const LESSONS: Record<string, Lesson> = {
           ['Fasteners', '8'],
         ],
       },
+      { film: 'bom' },
       { h: 'Engineering BOM and Manufacturing BOM' },
       { p: 'The **Engineering BOM (EBOM)** shows the product as designed. The **Manufacturing BOM (MBOM)** shows it as it will be built, including items such as adhesive, lubricant, or packaging.' },
       {
@@ -278,7 +290,7 @@ export const LESSONS: Record<string, Lesson> = {
     blocks: [
       { def: 'Product structure shows how parts and subassemblies make up a product. A **where-used** search shows every assembly that contains a particular part.' },
       { ex: 'Before changing an M10 bracket bolt, an engineer checks which machines use it, so that no other design is affected by mistake.', title: 'Example' },
-      { film: 6 },
+      { film: 'whereused' },
     ],
     takeaway: 'Always run a where-used search before changing a part, so no other design is affected by mistake.',
   },
@@ -294,7 +306,7 @@ export const LESSONS: Record<string, Lesson> = {
           ['Obsolete', 'No longer to be used'],
         ],
       },
-      { film: 3 },
+      { film: 'lifecycle' },
     ],
     takeaway: 'Lifecycle states tell everyone whether data is being worked on, waiting for approval, released or obsolete.',
   },
@@ -303,7 +315,7 @@ export const LESSONS: Record<string, Lesson> = {
       { def: 'A workflow controls the sequence of activities needed to move data from one state to another.' },
       { h: 'Example: drawing approval workflow' },
       { steps: ['**Design Engineer:** creates the drawing and submits it.', '**Design Manager:** reviews technical details.', '**Quality Department:** checks the drawing and specifications.', '**Approved Drawing:** released for production.'] },
-      { film: 3 },
+      { film: 'workflow' },
     ],
     takeaway: 'A workflow moves data through its states in a fixed, approved sequence.',
   },
@@ -311,7 +323,7 @@ export const LESSONS: Record<string, Lesson> = {
     blocks: [
       { def: 'An **Engineering Change Request (ECR)** asks for a change and starts its evaluation. An **Engineering Change Order (ECO)** authorizes an approved change.' },
       { ex: 'A machine bracket bends during operation. An ECR requests an increase in thickness from 5 mm to 8 mm. After review, an ECO authorizes the change and the drawing is revised.', title: 'Example' },
-      { film: 5 },
+      { film: 'ecr' },
       { h: 'Variants and configurations' },
       { p: 'Many companies sell variants of one basic product. PDM can manage them as configurations so that common parts are not duplicated.' },
       {
@@ -363,7 +375,7 @@ export const LESSONS: Record<string, Lesson> = {
           ['Supplier', 'View selected files only'],
         ],
       },
-      { film: 2 },
+      { film: 'access' },
     ],
     takeaway: 'Each user gets only the access their job needs.',
   },
@@ -371,7 +383,7 @@ export const LESSONS: Record<string, Lesson> = {
     blocks: [
       { p: 'Modern manufacturing companies handle thousands of engineering files. Managing them manually causes problems such as:' },
       { list: ['Incorrect drawings being used in production.', 'Files being overwritten or lost.', 'Duplicate parts and repeated design work.', 'Time wasted searching for information.', 'Difficulty tracking changes.'] },
-      { film: 0 },
+      { film: 'flange' },
     ],
     takeaway: 'Thousands of files cannot be managed safely by hand.',
   },
@@ -392,11 +404,11 @@ export const LESSONS: Record<string, Lesson> = {
     takeaway: 'One controlled, searchable vault replaces files scattered across computers.',
   },
   '3.3': {
-    blocks: [{ ex: 'A shaft drawing is changed from 30 mm to 32 mm diameter. If production still uses the old drawing, wrong parts are made. PDM shows the latest released revision and marks the old one as superseded.' }, { film: 7 }],
+    blocks: [{ ex: 'A shaft drawing is changed from 30 mm to 32 mm diameter. If production still uses the old drawing, wrong parts are made. PDM shows the latest released revision and marks the old one as superseded.' }, { film: 'revision' }],
     takeaway: 'PDM shows only the latest released revision and marks the old one as superseded.',
   },
   '3.4': {
-    blocks: [{ ex: "Two engineers edit the same assembly in a shared folder, and the second save erases the first engineer's work. Check-in and check-out prevent this." }, { film: 2 }],
+    blocks: [{ ex: "Two engineers edit the same assembly in a shared folder, and the second save erases the first engineer's work. Check-in and check-out prevent this." }, { film: 'checkout' }],
     takeaway: 'Check-out locking stops one engineer from overwriting another.',
   },
   '3.5': {
@@ -421,11 +433,11 @@ export const LESSONS: Record<string, Lesson> = {
     takeaway: 'Everyone works to the same approved requirements.',
   },
   '3.7': {
-    blocks: [{ ex: 'A customer asks for new mounting holes in a machine base. The change is reviewed, the drawing is revised and approved, and the change history is kept.' }, { film: 5 }],
+    blocks: [{ ex: 'A customer asks for new mounting holes in a machine base. The change is reviewed, the drawing is revised and approved, and the change history is kept.' }, { film: 'ecr' }],
     takeaway: 'Every change is reviewed, approved and recorded.',
   },
   '3.8': {
-    blocks: [{ ex: 'A design team in India and a manufacturing plant in Germany can use the same released data, with access permissions.' }, { film: 8 }],
+    blocks: [{ ex: 'A design team in India and a manufacturing plant in Germany can use the same released data, with access permissions.' }, { film: 'depts' }],
     takeaway: 'Teams in different places work from the same released data.',
   },
   '3.9': {
@@ -439,7 +451,7 @@ export const LESSONS: Record<string, Lesson> = {
           'Approval records cannot be found during an audit.',
         ],
       },
-      { film: 0 },
+      { film: 'flange' },
     ],
     takeaway: 'Confusing file names, repeated parts and lost approvals are signs a company needs PDM.',
   },
@@ -447,7 +459,7 @@ export const LESSONS: Record<string, Lesson> = {
     blocks: [{ p: 'A small company with one designer and a few simple products may manage with well-organized folders, naming rules, and regular backups. PDM becomes more valuable as the number of designers, parts, revisions, and suppliers increases.' }],
     takeaway: 'PDM pays off more as designers, parts, revisions and suppliers grow.',
   },
-  '4.1': { blocks: [{ p: 'Engineers get the controlled drawing from one place.' }, { key: 'Saves time and reduces confusion.', label: 'Benefit' }, { film: 1 }], takeaway: 'One place for every controlled drawing.' },
+  '4.1': { blocks: [{ p: 'Engineers get the controlled drawing from one place.' }, { key: 'Saves time and reduces confusion.', label: 'Benefit' }, { film: 'vault' }], takeaway: 'One place for every controlled drawing.' },
   '4.2': { blocks: [{ p: 'Several designers can work on one assembly without overwriting each other.' }, { key: 'Improves coordination.', label: 'Benefit' }], takeaway: 'Designers share one assembly safely.' },
   '4.3': { blocks: [{ p: 'An existing mounting bracket can be found and used again in a new machine.' }, { key: 'Reduces development time and part count.', label: 'Benefit' }], takeaway: 'Find and reuse instead of redesigning.' },
   '4.4': { blocks: [{ p: 'Production uses released drawings only.' }, { key: 'Less rework and material wastage.', label: 'Benefit' }], takeaway: 'Released drawings only means less rework.' },
@@ -469,7 +481,7 @@ export const LESSONS: Record<string, Lesson> = {
           ['Management', 'Sees the status of design work'],
         ],
       },
-      { film: 8 },
+      { film: 'depts' },
     ],
     takeaway: 'Every department benefits from the same correct data.',
   },
@@ -490,39 +502,11 @@ export const LESSONS: Record<string, Lesson> = {
     takeaway: 'Measure before and after, so the benefit of PDM can be shown.',
   },
   '5.1': {
-    blocks: [{ list: ['Centralized and searchable engineering data.', 'Controlled revisions and approvals.', 'Accurate BOM information.', 'Reuse of existing designs.', 'Faster engineering changes.'] }],
-    takeaway: 'Central data, controlled revisions, accurate BOMs, reuse and faster changes.',
-  },
-  '5.2': {
     blocks: [
-      {
-        list: [
-          '**Initial cost:** licenses, servers, and setup may be expensive for a small company.',
-          '**Training:** engineers must learn check-in, check-out, and workflows.',
-          '**Implementation:** connecting PDM with CAD and ERP systems can be complex.',
-          '**Data migration:** old files may have duplicates or missing information.',
-          '**Resistance to change:** some users prefer local folders.',
-          '**Maintenance:** administration, backups, and upgrades are required.',
-        ],
-      },
+      { p: 'Like any engineering system, PDM brings clear long-term gains, but it also needs money, effort and discipline to set up and run. Compare both sides before deciding.' },
+      { proscons: true },
     ],
-    takeaway: 'PDM costs money, training and effort to set up and maintain.',
-  },
-  '5.3': {
-    blocks: [
-      {
-        table: [
-          ['Advantages', 'Disadvantages'],
-          ['Centralized data', 'Initial investment'],
-          ['Revision control', 'Training needs'],
-          ['Better collaboration', 'Implementation effort'],
-          ['Design reuse', 'Data migration'],
-          ['Traceability', 'Ongoing maintenance'],
-        ],
-      },
-      { key: 'PDM is not simply a software purchase. Its success depends on clear rules, clean data, trained people, and proper planning.', label: 'Important conclusion' },
-    ],
-    takeaway: 'PDM succeeds through clear rules, clean data, trained people and planning, not just software.',
+    takeaway: 'PDM gives central data, controlled revisions, accurate BOMs, reuse, faster changes and traceability. It costs money, training and effort to set up and maintain, so success needs clear rules, clean data, trained people and planning.',
   },
   '6.1': { blocks: [{ p: 'List where files are kept, who creates them, who approves them, and what problems occur. The people who do the daily work should take part.' }], takeaway: 'Start by understanding how work is done today.' },
   '6.2': {
@@ -546,7 +530,7 @@ export const LESSONS: Record<string, Lesson> = {
   },
   '6.4': { blocks: [{ p: 'Decide the folder structure, part numbering, mandatory properties, revision scheme, lifecycle states, and user permissions **before** loading data.' }], takeaway: 'Set the rules before loading any data.' },
   '6.5': {
-    blocks: [{ steps: ['Identify duplicate and obsolete files.', 'Repair missing references in assemblies.', 'Fill in essential properties.', 'Load a small sample and check it.', 'Load the remaining data and verify the results.'] }, { film: 1 }],
+    blocks: [{ steps: ['Identify duplicate and obsolete files.', 'Repair missing references in assemblies.', 'Fill in essential properties.', 'Load a small sample and check it.', 'Load the remaining data and verify the results.'] }, { film: 'vault' }],
     takeaway: 'Clean the data first, then migrate it in small, checked steps.',
   },
   '6.6': { blocks: [{ p: 'Start with one team or product. Train users on real tasks, collect their difficulties, and correct the rules before wider use.' }], takeaway: 'Pilot with one team, learn, then roll out.' },
@@ -579,7 +563,7 @@ export const LESSONS: Record<string, Lesson> = {
           ['Supplier orders', 'No', 'Yes'],
         ],
       },
-      { film: 8 },
+      { film: 'depts' },
     ],
     takeaway: 'PDM owns design data; ERP owns stock, orders and planning. Integration passes released data across.',
   },
@@ -599,6 +583,7 @@ export const LESSONS: Record<string, Lesson> = {
         ],
         note: 'The table is one possible arrangement. Each company sets its own rules.',
       },
+      { film: 'access' },
     ],
     takeaway: 'Permissions depend on both the role and the state of the data.',
   },
@@ -647,7 +632,7 @@ export const LESSONS: Record<string, Lesson> = {
     takeaway: 'Each test result is linked to the exact revision that was tested.',
   },
   '8.4': {
-    blocks: [{ p: 'The validated design is released. **Data:** drawings, BOM, CNC programs, and inspection plans. **Role of PDM:** gives the shop floor the released versions.' }, { film: 4 }],
+    blocks: [{ p: 'The validated design is released. **Data:** drawings, BOM, CNC programs, and inspection plans. **Role of PDM:** gives the shop floor the released versions.' }, { film: 'workflow' }],
     takeaway: 'The shop floor gets only released versions.',
   },
   '8.5': {
@@ -703,7 +688,7 @@ export const LESSONS: Record<string, Lesson> = {
   '9.4': {
     blocks: [
       { p: 'Design, manufacturing, and quality engineers review the dimensions, material, and manufacturing feasibility. After approval, the status changes from **In Review** to **Released**, and PDM records who approved it.' },
-      { film: 4 },
+      { film: 'workflow' },
     ],
     takeaway: 'Release happens only after review, and PDM records who approved it.',
   },
@@ -735,7 +720,7 @@ export const LESSONS: Record<string, Lesson> = {
   '11.1': {
     blocks: [
       { p: 'Follow a pump shaft from creation to a revision. The film below walks through the whole exercise.' },
-      { film: 1 },
+      { film: 'journey' },
       {
         steps: [
           'Create a new item and obtain part number **PMP-SH-001**.',
@@ -764,14 +749,14 @@ export const LESSONS: Record<string, Lesson> = {
           ['Change approved', 'B', 'Released'],
         ],
       },
-      { film: 7 },
+      { film: 'lifecycle' },
     ],
     takeaway: 'Each revision passes through Work in Progress, In Review and Released.',
   },
   '11.3': {
     blocks: [
       { key: 'Why must the impeller bore be checked? A larger shaft will not fit an unchanged bore, so related parts must be changed together.', label: 'Think about it' },
-      { film: 6 },
+      { film: 'whereused' },
     ],
     takeaway: 'A change to one part can force changes to the parts it fits into.',
   },

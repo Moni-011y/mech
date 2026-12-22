@@ -96,9 +96,7 @@ export const PARTS: Part[] = [
         num: 5,
         title: 'Advantages and Disadvantages of PDM',
         subs: [
-          { id: '5.1', title: 'Advantages of PDM' },
-          { id: '5.2', title: 'Disadvantages of PDM' },
-          { id: '5.3', title: 'Advantages vs Disadvantages – Summary' },
+          { id: '5.1', title: 'Advantages and Disadvantages of PDM' },
         ],
       },
       {
@@ -213,6 +211,8 @@ export const BASE = '/topics/pdm';
 export const subPath = (id: string) => `${BASE}/${id.replace('.', '-')}`;
 export const idFromPath = (pathname: string) => {
   const m = pathname.match(/^\/topics\/pdm\/(\d+)-(\d+)/);
-  const id = m ? `${m[1]}.${m[2]}` : null;
+  let id = m ? `${m[1]}.${m[2]}` : null;
+  // 5.2 and 5.3 were merged into 5.1 (advantages and disadvantages on one page)
+  if (id === '5.2' || id === '5.3') id = '5.1';
   return id && ALL_SUBS.some((s) => s.id === id) ? id : null;
 };
