@@ -116,6 +116,11 @@ export default function Footer() {
                   Product Lifecycle Management
                 </Link>
               </li>
+              <li>
+                <Link to="/topics/pdm" className="inline-block hover:text-white hover:translate-x-1 transition-all">
+                  Product Data Management
+                </Link>
+              </li>
             </ul>
           </StaggerItem>
 

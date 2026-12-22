@@ -150,6 +150,14 @@ export const TOPICS_MENU_TREE: TopicMenuItem[] = [
     badge: 'NEW',
     desc: 'Concept → design → manufacturing → service → end-of-life',
   },
+  {
+    id: 'pdm',
+    title: 'PRODUCT DATA MANAGEMENT',
+    link: '/topics/pdm',
+    icon: '🗄️',
+    badge: 'NEW',
+    desc: 'Vault, check-in/out, revisions, BOM, ECR/ECO and release',
+  },
 ];
 
 interface TopicsMegaMenuProps {

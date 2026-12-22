@@ -166,6 +166,7 @@ export default function AnimationPlayer({
   cameraAt,
   minDistance = 2.5,
   maxPolarAngle = Math.PI * 0.49,
+  labels = { module: 'PLM', subject: 'the aircraft' },
 }: {
   title: string;
   duration: number;
@@ -184,10 +185,13 @@ export default function AnimationPlayer({
   cameraAt?: (t: number) => CamKey;
   minDistance?: number;
   maxPolarAngle?: number;
+  /** wording of the teaching panel: module name and what the film follows */
+  labels?: { module: string; subject: string };
 }) {
-  void startRow;
-  const ctl = useRef<Ctl>({ t: 0, playing: false, speed: 1, autoCam: true, invalidate: () => {} });
-  const [ui, setUi] = useState({ t: 0, playing: false });
+  // open at a given stage (e.g. the lesson that this film illustrates)
+  const t0 = startRow != null && steps[startRow] ? (steps[startRow].at ?? steps[startRow].t) : 0;
+  const ctl = useRef<Ctl>({ t: t0, playing: false, speed: 1, autoCam: true, invalidate: () => {} });
+  const [ui, setUi] = useState({ t: t0, playing: false });
   const [slow, setSlow] = useState(false);
   const [fs, setFs] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -375,20 +379,20 @@ export default function AnimationPlayer({
           </div>
           <section aria-live="polite" className="rounded-2xl border border-blue-100 bg-white p-4 shadow-[0_10px_30px_-24px_rgba(15,40,80,.6)]">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="font-mono text-[11px] font-extrabold uppercase tracking-[0.14em] text-blue-700">PLM stage {stepIdx + 1} of {steps.length}</span>
+              <span className="font-mono text-[11px] font-extrabold uppercase tracking-[0.14em] text-blue-700">{labels.module} stage {stepIdx + 1} of {steps.length}</span>
               <h3 className="text-[17px] font-extrabold text-slate-900">{step.title}</h3>
             </div>
             <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate-700">{step.text}</p>
             <div className="mt-3 grid gap-3 md:grid-cols-2">
               {step.doing && (
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-                  <div className="font-mono text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">What the aircraft is doing</div>
+                  <div className="font-mono text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">What {labels.subject} is doing</div>
                   <p className="mt-1 text-[13px] leading-snug text-slate-700">{step.doing}</p>
                 </div>
               )}
               {step.why && (
                 <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-3">
-                  <div className="font-mono text-[10.5px] font-extrabold uppercase tracking-wider text-blue-700">Why it matters in PLM</div>
+                  <div className="font-mono text-[10.5px] font-extrabold uppercase tracking-wider text-blue-700">Why it matters in {labels.module}</div>
                   <p className="mt-1 text-[13px] leading-snug text-slate-700">{step.why}</p>
                 </div>
               )}

@@ -23,6 +23,8 @@ import IndustrialExamplesPage from '../components/SheetMetal/IndustrialExamplesP
 import ExercisesPage from '../components/SheetMetal/ExercisesPage';
 import PlmTopicCard from '../components/PLM/PlmTopicCard';
 import PlmPage from '../components/PLM/PlmPage';
+import PdmTopicCard from '../components/PDM/PdmTopicCard';
+import PdmPage from '../components/PDM/PdmPage';
 
 // Mini 3D Gear for the GEARS Card
 function MiniGear3D() {
@@ -104,7 +106,8 @@ export default function Topics() {
     <div className="flex flex-col min-h-screen bg-background text-text-primary">
       <Navbar />
 
-      <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 flex-1">
+      {/* PLM uses the full page width; the other topics keep the centred column */}
+      <main className={`${isRoute('/topics/plm') || isRoute('/topics/pdm') ? 'w-full px-3 sm:px-4' : 'max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8'} py-6 sm:py-8 space-y-8 flex-1`}>
         {/* Breadcrumb Navigation */}
         <div className="flex items-center gap-2 text-xs font-mono text-slate-500">
           <Link to="/" className="hover:text-blue-600">HOME</Link>
@@ -297,6 +300,9 @@ export default function Topics() {
 
               {/* Card 7: PRODUCT LIFECYCLE MANAGEMENT — sits directly below Sheet Metal */}
               <PlmTopicCard onOpen={() => navigate('/topics/plm')} className="md:col-start-2 lg:col-start-3" />
+
+              {/* Card 8: PRODUCT DATA MANAGEMENT */}
+              <PdmTopicCard onOpen={() => navigate('/topics/pdm')} />
             </div>
           </div>
         )}
@@ -406,6 +412,9 @@ export default function Topics() {
 
         {/* 7. PRODUCT LIFECYCLE MANAGEMENT VIEW */}
         {isRoute('/topics/plm') && <PlmPage />}
+
+        {/* 8. PRODUCT DATA MANAGEMENT VIEW */}
+        {isRoute('/topics/pdm') && <PdmPage />}
 
         {/* 6. SHEET METAL VIEW */}
         {isRoute('/topics/sheet-metal') &&
