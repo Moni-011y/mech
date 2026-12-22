@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, ChevronRigh
 import { ALL_SUBS, BASE, PARTS, chapterCount, chapterDone, idFromPath, subPath, usePlmProgress, type Chapter } from './outline';
 import { CONTENT } from './content';
 import { LifecycleWheel } from './visuals/lifecycle';
-const LifecycleFilm = lazy(() => import('./gearbox/LifecycleFilm'));
+const AeroCinematic = lazy(() => import('./gearbox/AeroCinematic'));
 import { Panel } from './visuals/diagrams';
 
 /* Product Lifecycle Management — learning environment: sidebar of parts / chapters / subtopics,
@@ -366,8 +366,14 @@ export default function PlmPage() {
 
       {!current && (
         <section aria-label="Product lifecycle animation">
-          <Suspense fallback={<div className="aspect-video w-full animate-pulse rounded-2xl bg-[#071d3d]" />}>
-            <LifecycleFilm />
+          <Suspense
+            fallback={
+              <div className="grid aspect-video w-full place-items-center rounded-2xl bg-[#05070b] font-mono text-xs font-bold uppercase tracking-[0.14em] text-slate-400">
+                <span className="animate-pulse">Loading 3D aircraft film…</span>
+              </div>
+            }
+          >
+            <AeroCinematic />
           </Suspense>
         </section>
       )}

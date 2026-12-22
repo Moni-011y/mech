@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
-import { Maximize2, Minimize2, Pause, Play, RotateCcw, ScanSearch, Timer } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Pause, Play, RotateCcw, ScanSearch, Timer } from 'lucide-react';
 import { useNearViewport } from '../../SheetMetal/SmViewport';
 
 /* Shared player for the PLM film-style 3D animations: deterministic timeline (scrub, replay, slow motion),
@@ -13,6 +13,12 @@ export interface Step {
   t: number;
   title: string;
   text: string;
+  /** optional teaching detail, shown in a panel under the film when present */
+  doing?: string;
+  why?: string;
+  terms?: string[];
+  /** where a jump to this step lands (default: its start), e.g. just after a fade-in */
+  at?: number;
 }
 export interface CamKey {
   t: number;
@@ -60,7 +66,7 @@ function camAt(keys: CamKey[], t: number) {
   return keys[keys.length - 1];
 }
 
-function Driver({ ctl, duration, keys, onUi }: { ctl: MutableRefObject<Ctl>; duration: number; keys: CamKey[]; onUi: (t: number, playing: boolean) => void }) {
+function Driver({ ctl, duration, keys, cameraAt, onUi }: { ctl: MutableRefObject<Ctl>; duration: number; keys: CamKey[]; cameraAt?: (t: number) => CamKey; onUi: (t: number, playing: boolean) => void }) {
   const invalidate = useThree((s) => s.invalidate);
   const camera = useThree((s) => s.camera);
   const controls = useThree((s) => s.controls) as OrbitControlsImpl | null;
@@ -90,7 +96,7 @@ function Driver({ ctl, duration, keys, onUi }: { ctl: MutableRefObject<Ctl>; dur
       }
     }
     if (c.autoCam && controls) {
-      const k = camAt(keys, c.t);
+      const k = cameraAt ? cameraAt(c.t) : camAt(keys, c.t);
       camera.position.set(...k.pos);
       controls.target.set(...k.target);
       controls.update();
@@ -157,6 +163,9 @@ export default function AnimationPlayer({
   startRow,
   dark = false,
   backdrop,
+  cameraAt,
+  minDistance = 2.5,
+  maxPolarAngle = Math.PI * 0.49,
 }: {
   title: string;
   duration: number;
@@ -171,6 +180,10 @@ export default function AnimationPlayer({
   dark?: boolean;
   /** tailwind gradient classes replacing the default dark backdrop (only with `dark`) */
   backdrop?: string;
+  /** custom camera path (overrides the keyframe interpolation of `camera`, which then only seeds the start) */
+  cameraAt?: (t: number) => CamKey;
+  minDistance?: number;
+  maxPolarAngle?: number;
 }) {
   void startRow;
   const ctl = useRef<Ctl>({ t: 0, playing: false, speed: 1, autoCam: true, invalidate: () => {} });
@@ -259,15 +272,28 @@ export default function AnimationPlayer({
     return cur;
   }, [steps, ui.t]);
   const stepIdx = steps.indexOf(step);
+  const stepEnd = stepIdx + 1 < steps.length ? steps[stepIdx + 1].t : duration;
+  const stepFrac = Math.min(1, Math.max(0, (ui.t - step.t) / Math.max(0.001, stepEnd - step.t)));
+  const goStep = (i: number) => {
+    const j = Math.min(steps.length - 1, Math.max(0, i));
+    seek(steps[j].at ?? steps[j].t + 0.01);
+  };
+  // previous: back to the start of this stage first, then to the one before
+  const prevStep = () => goStep(ui.t - step.t > 1.5 ? stepIdx : stepIdx - 1);
+  const nextStep = () => goStep(stepIdx + 1);
+  const detailed = steps.some((s) => s.why || s.doing);
   const k0 = camera[0];
-  const btn = 'inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:border-blue-300 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500';
+  const btn = 'inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:border-blue-300 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-40';
 
   return (
     <div className="space-y-3">
       <div ref={wrap} className={`overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-[0_18px_40px_-28px_rgba(15,40,80,.6)] ${fs ? 'flex flex-col bg-slate-50' : ''}`}>
         <div className="flex items-center justify-between gap-3 border-b border-blue-100 bg-gradient-to-r from-blue-50 to-white px-3.5 py-2">
           <div className="font-mono text-[11px] font-extrabold uppercase tracking-[0.12em] text-slate-600">{title}</div>
-          <div className="font-mono text-[11px] font-bold text-blue-700">{fmt(ui.t)} / {fmt(duration)}</div>
+          <div className="flex items-center gap-3 font-mono text-[11px] font-bold text-blue-700">
+            {detailed && <span className="hidden text-slate-500 sm:inline">Stage {stepIdx + 1} / {steps.length}</span>}
+            <span>{fmt(ui.t)} / {fmt(duration)}</span>
+          </div>
         </div>
 
         <div className={fs ? 'min-h-0 flex-1' : 'aspect-video w-full'}>
@@ -276,22 +302,22 @@ export default function AnimationPlayer({
               <CtlCtx.Provider value={ctl}>
                 <Canvas
                   frameloop="demand"
-                  shadows
+                  shadows={{ type: THREE.PCFShadowMap }}
                   dpr={[1, 1.75]}
                   camera={{ fov, position: k0.pos, near: 0.1, far: 120 }}
                   gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
                   aria-label={title}
                 >
-                  <Driver ctl={ctl} duration={duration} keys={camera} onUi={onUi} />
+                  <Driver ctl={ctl} duration={duration} keys={camera} cameraAt={cameraAt} onUi={onUi} />
                   {dark ? <>{children}</> : <IndustrialStage>{children}</IndustrialStage>}
-                  <OrbitControls makeDefault enablePan={false} enableZoom={fs} enableDamping dampingFactor={0.12} minDistance={2.5} maxDistance={dark ? 40 : 26} maxPolarAngle={Math.PI * 0.49} target={k0.target} />
+                  <OrbitControls makeDefault enablePan={false} enableZoom={fs} enableDamping dampingFactor={0.12} minDistance={minDistance} maxDistance={dark ? 40 : 26} maxPolarAngle={maxPolarAngle} target={k0.target} />
                 </Canvas>
               </CtlCtx.Provider>
             )}
             <div className="pointer-events-none absolute inset-x-3 bottom-3 sm:inset-x-4 sm:bottom-4">
               <div className="max-w-[28rem] rounded-xl border border-blue-100 bg-white/90 px-3 py-2 shadow-md backdrop-blur-sm">
                 <div className="flex items-center gap-2">
-                  <span className="grid h-5 w-5 place-items-center rounded-md bg-blue-600 font-mono text-[11px] font-black text-white">{stepIdx + 1}</span>
+                  <span className="grid h-5 min-w-5 place-items-center rounded-md bg-blue-600 px-1 font-mono text-[11px] font-black text-white">{stepIdx + 1}</span>
                   <span className="text-[13.5px] font-extrabold text-slate-900">{step.title}</span>
                 </div>
                 <p className="mt-0.5 text-[12px] leading-snug text-slate-600">{step.text}</p>
@@ -307,6 +333,12 @@ export default function AnimationPlayer({
           </button>
           <button type="button" className={btn} aria-label="Replay from the start" onClick={replay}>
             <RotateCcw size={16} />
+          </button>
+          <button type="button" className={btn} aria-label="Previous stage" title="Previous stage" onClick={prevStep} disabled={stepIdx === 0 && ui.t - step.t <= 1.5}>
+            <ChevronLeft size={16} />
+          </button>
+          <button type="button" className={btn} aria-label="Next stage" title="Next stage" onClick={nextStep} disabled={stepIdx === steps.length - 1}>
+            <ChevronRight size={16} />
           </button>
           <div className="relative min-w-[8rem] flex-1">
             <input
@@ -332,18 +364,60 @@ export default function AnimationPlayer({
         </div>
       </div>
 
-      <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      {detailed && (
+        <>
+          <div className="flex gap-1" aria-hidden>
+            {steps.map((s, i) => (
+              <div key={s.title} className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+                <div className="h-full rounded-full bg-blue-600" style={{ width: `${i < stepIdx ? 100 : i === stepIdx ? stepFrac * 100 : 0}%` }} />
+              </div>
+            ))}
+          </div>
+          <section aria-live="polite" className="rounded-2xl border border-blue-100 bg-white p-4 shadow-[0_10px_30px_-24px_rgba(15,40,80,.6)]">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="font-mono text-[11px] font-extrabold uppercase tracking-[0.14em] text-blue-700">PLM stage {stepIdx + 1} of {steps.length}</span>
+              <h3 className="text-[17px] font-extrabold text-slate-900">{step.title}</h3>
+            </div>
+            <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate-700">{step.text}</p>
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
+              {step.doing && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                  <div className="font-mono text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">What the aircraft is doing</div>
+                  <p className="mt-1 text-[13px] leading-snug text-slate-700">{step.doing}</p>
+                </div>
+              )}
+              {step.why && (
+                <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-3">
+                  <div className="font-mono text-[10.5px] font-extrabold uppercase tracking-wider text-blue-700">Why it matters in PLM</div>
+                  <p className="mt-1 text-[13px] leading-snug text-slate-700">{step.why}</p>
+                </div>
+              )}
+            </div>
+            {step.terms && step.terms.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 font-mono text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">Key terms</span>
+                {step.terms.map((term) => (
+                  <span key={term} className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[12px] font-semibold text-slate-700">
+                    {term}
+                  </span>
+                ))}
+              </div>
+            )}
+          </section>
+        </>
+      )}
+      <ol className={`grid gap-2 sm:grid-cols-2 ${steps.length > 8 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
         {steps.map((s, i) => (
           <li key={s.title}>
             <button
               type="button"
               onClick={() => {
-                seek(s.t);
+                seek(s.at ?? s.t);
                 play();
               }}
               className={`h-full w-full rounded-xl border px-3 py-2 text-left transition ${i === stepIdx ? 'border-blue-400 bg-blue-50' : 'border-slate-200 bg-white hover:border-blue-200'}`}
             >
-              <div className="font-mono text-[10.5px] font-extrabold uppercase tracking-wider text-blue-700">Step {i + 1} · {fmt(s.t)}</div>
+              <div className="font-mono text-[10.5px] font-extrabold uppercase tracking-wider text-blue-700">{detailed ? 'Stage' : 'Step'} {i + 1} · {fmt(s.t)}</div>
               <div className="mt-0.5 text-[13px] font-extrabold leading-snug text-slate-900">{s.title}</div>
             </button>
           </li>

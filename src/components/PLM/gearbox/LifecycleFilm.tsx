@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useThree } from '@react-three/fiber';
-import { Environment, Html, Lightformer } from '@react-three/drei';
+import { Environment, Html, Lightformer, Sky } from '@react-three/drei';
 import * as THREE from 'three';
 import AnimationPlayer, { useFilmTime, type CamKey, type Step } from './AnimationPlayer';
 import { buildAircraft, type Mode } from './aircraft';
@@ -131,29 +131,49 @@ const activeAt = (t: number) => {
   return -1;
 };
 
-interface Pose { u: number; alt: number; gear: number; pitch: number; moving: boolean; m: number }
-const holdPose = (k: number): Pose => ({ u: U(k), alt: 0, gear: 1, pitch: 0, moving: false, m: -1 });
+interface Pose { u: number; alt: number; gear: number; pitch: number; squat: number; moving: boolean; m: number }
+const holdPose = (k: number, squat = 0): Pose => ({ u: U(k), alt: -squat, gear: 1, pitch: -squat * 0.4, squat, moving: false, m: -1 });
 function poseAt(t: number): Pose {
   if (t <= h0(0)) {
     const m = t / h0(0);
-    return { u: U_START + (U(0) - U_START) * sm(m), alt: ALT * (1 - sm(m)), gear: sm((m - 0.65) / 0.3), pitch: -0.16 * Math.sin(Math.PI * m * 0.9), moving: true, m };
+    // approach, flare just before touchdown
+    const flare = Math.exp(-(((m - 0.88) / 0.1) ** 2)) * 0.14;
+    return {
+      u: U_START + (U(0) - U_START) * sm(m),
+      alt: ALT * (1 - sm(m)),
+      gear: sm((m - 0.55) / 0.3),
+      pitch: -0.1 * Math.sin(Math.PI * m * 0.8) + flare,
+      squat: 0,
+      moving: true,
+      m,
+    };
   }
   for (let k = 0; k < N; k++) {
-    if (t <= h1(k)) return holdPose(k);
+    if (t <= h1(k)) {
+      // subtle oleo suspension compression right after touchdown
+      const dt = t - h0(k);
+      const squat = dt < 0.45 ? Math.sin((dt / 0.45) * Math.PI) * 0.045 * Math.exp(-dt * 3) : 0;
+      return holdPose(k, squat);
+    }
     const nxt = k < N - 1 ? h0(k + 1) : DURATION;
     if (t <= nxt) {
       const m = (t - h1(k)) / (nxt - h1(k));
       if (k < N - 1) {
+        // realistic takeoff rotation -> climb -> cruise -> descent -> landing flare
+        const takeoffRot = Math.exp(-(((m - 0.1) / 0.08) ** 2)) * 0.16;
+        const flare = Math.exp(-(((m - 0.9) / 0.08) ** 2)) * 0.14;
+        const climbPitch = 0.18 * Math.cos(Math.PI * m) * Math.pow(Math.sin(Math.PI * m), 0.45);
         return {
           u: U(k) + (U(k + 1) - U(k)) * sm(m),
-          alt: ALT * Math.pow(Math.sin(Math.PI * m), 0.7),
-          gear: m < 0.5 ? 1 - sm((m - 0.08) / 0.2) : sm((m - 0.72) / 0.2),
-          pitch: 0.22 * Math.cos(Math.PI * m) * Math.pow(Math.sin(Math.PI * m), 0.4),
+          alt: ALT * Math.pow(Math.sin(Math.PI * m), 0.78),
+          gear: m < 0.5 ? 1 - sm((m - 0.08) / 0.22) : sm((m - 0.68) / 0.22),
+          pitch: climbPitch + takeoffRot + flare,
+          squat: 0,
           moving: true,
           m,
         };
       }
-      return { u: U(k) + (U_END - U(k)) * sm(m), alt: ALT * sm(m * 1.4), gear: 1 - sm(m / 0.3), pitch: 0.2 * (1 - m), moving: true, m };
+      return { u: U(k) + (U_END - U(k)) * sm(m), alt: ALT * sm(m * 1.4), gear: 1 - sm(m / 0.3), pitch: 0.2 * (1 - m), squat: 0, moving: true, m };
     }
   }
   return holdPose(N - 1);
@@ -386,14 +406,36 @@ function Scene() {
     swRing.rotateY(Math.PI / 2);
     sweepInner.add(new THREE.Mesh(swRing, reg.m(new THREE.MeshBasicMaterial({ color: '#0e7490' }))));
 
-    // wingtip trails
-    const TR = 36;
+    // 4-streamline aerodynamic CFD-style trails (wingtips + inner wing/nacelle strakes)
+    const TR = 44;
     const trailGeo = reg.g(new THREE.BufferGeometry());
-    trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TR * 2 * 3), 3));
-    trailGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TR * 2 * 3), 3));
-    const trail = new THREE.Points(trailGeo, reg.m(new THREE.PointsMaterial({ size: 0.11, vertexColors: true, transparent: true, depthWrite: false })));
+    trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TR * 4 * 3), 3));
+    trailGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TR * 4 * 3), 3));
+    const trail = new THREE.Points(trailGeo, reg.m(new THREE.PointsMaterial({ size: 0.12, vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false })));
     trail.frustumCulled = false;
     trail.visible = false;
+
+    // luminous infinity-loop energy ribbon + portal rings (bright-theme friendly)
+    const ribbonGeo = reg.g(new THREE.TubeGeometry(CURVE, 220, 0.065, 10, true));
+    const energyRibbon = new THREE.Mesh(
+      ribbonGeo,
+      reg.m(new THREE.MeshBasicMaterial({ color: '#0284c7', transparent: true, opacity: 0.28, depthWrite: false }))
+    );
+    energyRibbon.position.y = 0.09;
+
+    const portalGeo = reg.g(new THREE.TorusGeometry(1.15, 0.032, 12, 48));
+    const portalRings = Array.from({ length: N - 1 }, (_, k) => {
+      const uMid = U(k) + 0.05;
+      const P = CURVE.getPointAt(uMid);
+      const T = CURVE.getTangentAt(uMid);
+      const ring = new THREE.Mesh(
+        portalGeo,
+        reg.m(new THREE.MeshBasicMaterial({ color: ACCENT[k], transparent: true, opacity: 0.42, depthWrite: false }))
+      );
+      ring.position.set(P.x, GROUND + ALT * 0.72, P.z);
+      ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), T.clone().normalize());
+      return ring;
+    });
 
     const life = makeLife(reg, CURVE, taxTex, textures);
     // dust puffs at touchdown and take-off
@@ -408,7 +450,7 @@ function Scene() {
     dust.visible = false;
     const dustSeed = Array.from({ length: DUST }, () => ({ a: rnd(), b: rnd(), c: rnd() }));
 
-    return { reg, textures, life, dust, dustMat, dustSeed, DUST, field, apron, taxi, facilities, ac, acB, sweep, sweepInner, trail, TR, padGeo, padMats, ringGeo, ringMats, robots, sparks, sparkSeed, SP, airflow, afSeed, AF, scan, conceptRings, dims, svc };
+    return { reg, textures, life, dust, dustMat, dustSeed, DUST, field, apron, taxi, facilities, ac, acB, sweep, sweepInner, trail, TR, energyRibbon, portalRings, padGeo, padMats, ringGeo, ringMats, robots, sparks, sparkSeed, SP, airflow, afSeed, AF, scan, conceptRings, dims, svc };
   }, []);
 
   useEffect(
@@ -457,12 +499,15 @@ function Scene() {
     CURVE.getTangentAt(wrap(u + 0.004), vT2);
     let dyaw = Math.atan2(-vT2.z, vT2.x) - yaw;
     dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
-    const roll = p.moving ? Math.max(-0.5, Math.min(0.5, -dyaw * 16)) * Math.sin(Math.PI * Math.min(1, Math.max(0, p.m))) : 0;
+    const baseRoll = p.moving ? Math.max(-0.55, Math.min(0.55, -dyaw * 18)) * Math.sin(Math.PI * Math.min(1, Math.max(0, p.m))) : 0;
+    const airWave = p.moving && p.alt > 0.15 ? Math.min(1, (p.alt - 0.15) / 0.5) : 0;
+    const roll = baseRoll + airWave * 0.028 * Math.sin(t * 2.7);
+    const heave = airWave * 0.025 * Math.sin(t * 2.1 + 0.6);
     [ac, acB].forEach((a) => {
-      a.root.position.set(vP.x, GROUND + p.alt, vP.z);
+      a.root.position.set(vP.x, GROUND + p.alt + heave, vP.z);
       a.root.rotation.set(roll, yaw, p.pitch, 'YZX');
       a.gearLegs.forEach((l) => {
-        l.scale.y = Math.max(0.001, p.gear);
+        l.scale.y = Math.max(0.001, p.gear * (1 - p.squat * 1.6));
         l.visible = p.gear > 0.02;
       });
     });
@@ -495,32 +540,55 @@ function Scene() {
       acB.clip.set(vNone, 1e6);
     }
 
-    // trails from both wingtips while flying
+    // 4-streamline multi-colored aerodynamic trails while flying (accounting for bank & pitch)
     const tp = kit.trail;
     if (p.moving && p.alt > 0.12) {
       const pos = tp.geometry.getAttribute('position') as THREE.BufferAttribute;
       const col = tp.geometry.getAttribute('color') as THREE.BufferAttribute;
+      const offsets = [2.2, 1.05, -1.05, -2.2];
       for (let i = 0; i < kit.TR; i++) {
-        const q = poseAt(Math.max(0, t - i * 0.035));
+        const qt = Math.max(0, t - i * 0.03);
+        const q = poseAt(qt);
         const qu = wrap(q.u);
         CURVE.getPointAt(qu, vA);
         CURVE.getTangentAt(qu, vB);
         const qy = Math.atan2(-vB.z, vB.x);
+        CURVE.getTangentAt(wrap(qu + 0.004), vT2);
+        let qdy = Math.atan2(-vT2.z, vT2.x) - qy;
+        qdy = Math.atan2(Math.sin(qdy), Math.cos(qdy));
+        const qRoll = q.moving ? Math.max(-0.55, Math.min(0.55, -qdy * 18)) * Math.sin(Math.PI * Math.min(1, Math.max(0, q.m))) : 0;
         const cs = Math.cos(qy);
         const sn = Math.sin(qy);
+        const cr = Math.cos(qRoll);
+        const sr = Math.sin(qRoll);
         const f = 1 - i / kit.TR;
-        [1, -1].forEach((sd, j) => {
-          const lx = -0.72 * SCALE;
-          const lz = sd * 2.2 * SCALE;
-          const idx = i * 2 + j;
-          pos.setXYZ(idx, vA.x + lx * cs + lz * sn, GROUND + q.alt - 0.04, vA.z - lx * sn + lz * cs);
-          col.setXYZ(idx, 0.15 + 0.7 * (1 - f), 0.45 + 0.4 * (1 - f), 0.95 + 0.05 * (1 - f));
+        offsets.forEach((span, j) => {
+          const isOuter = j === 0 || j === 3;
+          const lx = (isOuter ? -0.72 : -0.35) * SCALE;
+          const lz = span * SCALE;
+          const ly = (isOuter ? -0.04 : -0.14) + lz * sr - lx * Math.sin(q.pitch) * 0.5;
+          const rlz = lz * cr;
+          const idx = i * 4 + j;
+          pos.setXYZ(idx, vA.x + lx * cs + rlz * sn, GROUND + q.alt + ly, vA.z - lx * sn + rlz * cs);
+          if (isOuter) {
+            // cyan to sky-blue wingtip vortices
+            col.setXYZ(idx, 0.05 + 0.3 * (1 - f), 0.55 + 0.35 * f, 0.95);
+          } else {
+            // warm amber-to-emerald inner CFD streamlines
+            col.setXYZ(idx, 0.95 * f + 0.1 * (1 - f), 0.65 + 0.25 * (1 - f), 0.15 + 0.65 * (1 - f));
+          }
         });
       }
       pos.needsUpdate = true;
       col.needsUpdate = true;
       tp.visible = true;
     } else tp.visible = false;
+
+    // pulse portal rings gently
+    kit.portalRings.forEach((r, idx) => {
+      const s = 1 + 0.06 * Math.sin(t * 2.5 + idx * 0.8);
+      r.scale.setScalar(s);
+    });
 
     const k = activeAt(t);
 
@@ -608,7 +676,8 @@ function Scene() {
     }
 
     kit.life.update(t);
-    [ac, acB].forEach((a) => a.fans.forEach((f) => (f.rotation.x = t * 7)));
+    const fanSpeed = p.moving ? 22 : 5;
+    [ac, acB].forEach((a) => a.fans.forEach((f) => (f.rotation.x = t * fanSpeed)));
 
     // dust: wheels touching down / lifting off
     let ev = -1;
@@ -663,7 +732,8 @@ function Scene() {
 
   return (
     <>
-      <fogExp2 attach="fog" args={['#d6e6f7', 0.012]} />
+      <Sky sunPosition={[80, 34, 70]} turbidity={5.5} rayleigh={1.3} mieCoefficient={0.004} mieDirectionalG={0.82} />
+      <fogExp2 attach="fog" args={['#dce9f7', 0.0085]} />
       <ambientLight intensity={0.15} />
       <hemisphereLight args={["#dbeaff", "#8d9a80", 0.4]} />
       <directionalLight ref={sun} position={[8, 12, 7]} intensity={3.1} color="#fff6e8" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-22} shadow-camera-right={22} shadow-camera-top={14} shadow-camera-bottom={-14} shadow-camera-near={1} shadow-camera-far={50} shadow-bias={-0.0004} shadow-normalBias={0.02} />
@@ -685,6 +755,8 @@ function Scene() {
       <primitive object={kit.acB.root} />
       <primitive object={kit.sweep} />
       <primitive object={kit.trail} />
+      <primitive object={kit.energyRibbon} />
+      {kit.portalRings.map((r, i) => <primitive key={i} object={r} />)}
       <group ref={follow}>
         {ui.tr >= 0 && (
           <Html center zIndexRange={[12, 0]} style={{ pointerEvents: 'none' }}>

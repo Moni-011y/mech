@@ -10,7 +10,7 @@ import { Registry } from './build';
    Nose points along +x, up is +y, length is about 4.2. */
 
 export type Mode = 'ghost' | 'sketch' | 'cad' | 'heat' | 'bom' | 'blueprint' | 'raw' | 'scan' | 'final' | 'service';
-type Role = 'body' | 'fuselage' | 'fin' | 'engine' | 'dark' | 'steel' | 'tire' | 'line';
+type Role = 'body' | 'fuselage' | 'fin' | 'engine' | 'dark' | 'steel' | 'tire' | 'line' | 'primer' | 'liner';
 
 export interface Aircraft {
   root: THREE.Group;
@@ -20,13 +20,17 @@ export interface Aircraft {
   engineGroups: THREE.Group[];
   /** engine fans: spin them about x */
   fans: THREE.Object3D[];
+  /** fuselage barrel sections (children of parts.fuselage): split at x = 1.0 and x = -1.1 */
+  sections: { nose: THREE.Group; mid: THREE.Group; aft: THREE.Group };
+  /** internal wing box (front/rear spar, ribs), hidden by default; index 0 = right wing */
+  wingStructures: THREE.Group[];
   setMode: (m: Mode) => void;
   /** world-space clipping plane shared by every material (move it to dissolve between two looks) */
   clip: THREE.Plane;
   dispose: () => void;
 }
 
-export const AC = { LENGTH: 4.2, WHEEL_DROP: 0.64 };
+export const AC = { LENGTH: 4.2, WHEEL_DROP: 0.64, WHEEL_BOTTOM: -0.715, SPLIT_FWD: 1.0, SPLIT_AFT: -1.1 };
 
 /** engine centre in aircraft space (x, y) and its distance from the centreline */
 const ENG = { x: 0.72, y: -0.43, z: 0.86 };
@@ -258,6 +262,11 @@ export function buildAircraft(): Aircraft {
     steel: reg.m(new THREE.MeshStandardMaterial({ color: '#aeb8c6', metalness: 1, roughness: 0.3 })),
     tire: reg.m(new THREE.MeshStandardMaterial({ color: '#14171b', roughness: 0.92 })),
     line: reg.m(new THREE.LineBasicMaterial({ color: '#4b5563', transparent: true, opacity: 0.8 })),
+    // zinc-chromate primer on the inside of the barrels, frames and floor beams
+    primer: reg.m(new THREE.MeshStandardMaterial({ color: '#8aa35e', roughness: 0.72, metalness: 0.15 })),
+    liner: reg.m(new THREE.MeshStandardMaterial({ color: '#7d9655', roughness: 0.78, metalness: 0.1, side: THREE.BackSide })),
+    rib: reg.m(new THREE.MeshStandardMaterial({ color: '#9fb86f', roughness: 0.6, metalness: 0.2, side: THREE.DoubleSide })),
+    spar: reg.m(new THREE.MeshStandardMaterial({ color: '#c9d1db', roughness: 0.35, metalness: 0.9, side: THREE.DoubleSide })),
   };
   Object.values(M).forEach((m) => {
     m.clippingPlanes = [clip];
@@ -302,7 +311,7 @@ export function buildAircraft(): Aircraft {
   const gear = new THREE.Group();
   root.add(fuselage, wingR, wingL, tail, engines, gear);
 
-  /* ---- fuselage ---- */
+  /* ---- fuselage: nose, centre and aft barrel sections ---- */
   const R0 = 0.36;
   const rf = (x: number) => {
     if (x > 1.3) {
@@ -315,69 +324,166 @@ export function buildAircraft(): Aircraft {
     }
     return R0;
   };
-  const prof: THREE.Vector2[] = [new THREE.Vector2(0, -2.1)];
-  for (let i = 1; i <= 120; i++) {
-    const x = -2.1 + (4.2 * i) / 120;
-    prof.push(new THREE.Vector2(rf(x), x));
-  }
-  const fus = new THREE.LatheGeometry(prof, 48);
-  fus.rotateZ(-Math.PI / 2);
-  {
-    // up-swept tail cone and a slightly drooped nose
-    const p = fus.getAttribute('position');
+  /** centreline height: up-swept tail cone and a slightly drooped nose */
+  const cy = (x: number) => (x < -0.9 ? 0.11 * Math.pow((-0.9 - x) / 1.2, 2) : 0) + (x > 1.5 ? -0.05 * Math.pow((x - 1.5) / 0.6, 2) : 0);
+  const mtx = new THREE.Matrix4();
+  const sections = { nose: new THREE.Group(), mid: new THREE.Group(), aft: new THREE.Group() };
+  fuselage.add(sections.nose, sections.mid, sections.aft);
+  const skin = (x0: number, x1: number, k = 1, closeTail = false) => {
+    const n = Math.max(6, Math.round(((x1 - x0) / 4.2) * 140));
+    const prof: THREE.Vector2[] = closeTail ? [new THREE.Vector2(0, x0)] : [];
+    for (let i = closeTail ? 1 : 0; i <= n; i++) {
+      const x = x0 + ((x1 - x0) * i) / n;
+      prof.push(new THREE.Vector2(Math.max(1e-4, rf(x) * k), x));
+    }
+    const g = new THREE.LatheGeometry(prof, 56);
+    g.rotateZ(-Math.PI / 2);
+    const p = g.getAttribute('position');
+    const uv = g.getAttribute('uv');
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i);
-      let y = p.getY(i);
-      if (x < -0.9) y += 0.11 * Math.pow((-0.9 - x) / 1.2, 2);
-      if (x > 1.5) y -= 0.05 * Math.pow((x - 1.5) / 0.6, 2);
-      p.setY(i, y);
+      p.setY(i, p.getY(i) + cy(x));
+      uv.setY(i, (x + 2.1) / 4.2); // livery runs tail (0) to nose (1) across all three sections
     }
+    g.computeVertexNormals();
+    return g;
+  };
+  const SF = AC.SPLIT_FWD;
+  const SA = AC.SPLIT_AFT;
+  const spans: [THREE.Group, number, number, boolean][] = [
+    [sections.aft, -2.1, SA, true],
+    [sections.mid, SA, SF, false],
+    [sections.nose, SF, 2.1, false],
+  ];
+  const frameGeo = reg.g(new THREE.TorusGeometry(1, 0.026, 5, 40));
+  frameGeo.rotateY(Math.PI / 2);
+  spans.forEach(([grp, x0, x1, closeTail]) => {
+    add(grp, skin(x0, x1, 1, closeTail), 'fuselage');
+    add(grp, skin(x0, x1, 0.975, closeTail), 'liner');
+    // circumferential frames, visible through the open barrel ends
+    const xs: number[] = [];
+    for (let x = x0 + 0.06; x < x1 - 0.03; x += 0.17) if (rf(x) > 0.12 && x < 1.5) xs.push(x);
+    const fr = new THREE.InstancedMesh(frameGeo, M.primer, xs.length);
+    xs.forEach((x, i) => {
+      const r = rf(x) * 0.965;
+      mtx.compose(new THREE.Vector3(x, cy(x), 0), new THREE.Quaternion(), new THREE.Vector3(r, r, r));
+      fr.setMatrixAt(i, mtx);
+    });
+    fr.instanceMatrix.needsUpdate = true;
+    tagged.push({ mesh: fr as unknown as THREE.Mesh, role: 'primer' });
+    grp.add(fr);
+  });
+  // cabin floor beam grid inside the centre section
+  {
+    const fl = new THREE.BoxGeometry(SF - SA - 0.04, 0.012, 0.62);
+    fl.translate((SF + SA) / 2, -0.13, 0);
+    add(sections.mid, fl, 'primer');
   }
-  fus.computeVertexNormals();
-  add(fuselage, fus, 'fuselage');
+  // join lines where the barrels meet
+  {
+    const pts: THREE.Vector3[] = [];
+    [SF, SA].forEach((x) => {
+      const r = rf(x) + 0.0025;
+      for (let i = 0; i < 64; i++) {
+        const a0 = (i / 64) * Math.PI * 2;
+        const a1 = ((i + 1) / 64) * Math.PI * 2;
+        pts.push(new THREE.Vector3(x, cy(x) + r * Math.cos(a0), r * Math.sin(a0)), new THREE.Vector3(x, cy(x) + r * Math.cos(a1), r * Math.sin(a1)));
+      }
+    });
+    addLines(sections.mid, pts);
+  }
 
   // wing-body fairing
   const fair = new THREE.SphereGeometry(1, 24, 14);
   fair.scale(0.78, 0.11, 0.4);
   fair.translate(0.15, -0.27, 0);
-  add(fuselage, fair, 'body');
+  add(sections.mid, fair, 'body');
 
-  // cabin windows
-  const winGeo = reg.g(new THREE.SphereGeometry(0.03, 10, 8));
-  const wx: number[] = [];
-  for (let x = -0.78; x <= 1.3; x += 0.115) if (Math.abs(x - 1.17) > 0.1 && Math.abs(x + 0.95) > 0.1 && Math.abs(x - 0.18) > 0.13) wx.push(x);
-  const wins = new THREE.InstancedMesh(winGeo, M.dark, wx.length * 2);
-  const mtx = new THREE.Matrix4();
-  wx.forEach((x, i) => {
-    [1, -1].forEach((s, j) => {
-      mtx.compose(new THREE.Vector3(x, 0.115, s * 0.352), new THREE.Quaternion(), new THREE.Vector3(1, 1.4, 0.4));
-      wins.setMatrixAt(i * 2 + j, mtx);
+  // cabin windows: rounded panes lying on the skin
+  {
+    const ws = new THREE.Shape();
+    const w = 0.021;
+    const h = 0.03;
+    const rr = 0.012;
+    ws.moveTo(-w + rr, -h);
+    ws.lineTo(w - rr, -h);
+    ws.quadraticCurveTo(w, -h, w, -h + rr);
+    ws.lineTo(w, h - rr);
+    ws.quadraticCurveTo(w, h, w - rr, h);
+    ws.lineTo(-w + rr, h);
+    ws.quadraticCurveTo(-w, h, -w, h - rr);
+    ws.lineTo(-w, -h + rr);
+    ws.quadraticCurveTo(-w, -h, -w + rr, -h);
+    const winGeo = reg.g(new THREE.ShapeGeometry(ws, 3));
+    const y0 = 0.115;
+    const zc = Math.sqrt(R0 * R0 - y0 * y0);
+    const wx: number[] = [];
+    for (let x = -0.78; x <= 1.3; x += 0.115) if (Math.abs(x - 1.17) > 0.1 && Math.abs(x + 0.95) > 0.1 && Math.abs(x - 0.18) > 0.13) wx.push(x);
+    ([[sections.mid, (x: number) => x < SF], [sections.nose, (x: number) => x >= SF]] as const).forEach(([grp, keep]) => {
+      const xs = wx.filter(keep);
+      const wins = new THREE.InstancedMesh(winGeo, M.dark, xs.length * 2);
+      xs.forEach((x, i) => {
+        [1, -1].forEach((sd, j) => {
+          const n = new THREE.Vector3(0, y0, sd * zc).normalize();
+          const up = new THREE.Vector3(0, n.z, -n.y);
+          const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), up, n));
+          mtx.compose(new THREE.Vector3(x, y0, sd * zc).addScaledVector(n, 0.004), q, new THREE.Vector3(1, 1, 1));
+          wins.setMatrixAt(i * 2 + j, mtx);
+        });
+      });
+      wins.instanceMatrix.needsUpdate = true;
+      tagged.push({ mesh: wins as unknown as THREE.Mesh, role: 'dark' });
+      grp.add(wins);
     });
-  });
-  wins.instanceMatrix.needsUpdate = true;
-  tagged.push({ mesh: wins as unknown as THREE.Mesh, role: 'dark' });
-  fuselage.add(wins);
+  }
 
-  // cockpit glazing: panes sit on the nose skin, facing along its surface normal
-  const pane = (x: number, alpha: number, w: number, h: number) => {
-    const r = rf(x);
-    const dr = (rf(x + 0.01) - rf(x - 0.01)) / 0.02;
-    const droop = x > 1.5 ? -0.05 * Math.pow((x - 1.5) / 0.6, 2) : 0;
-    const radial = new THREE.Vector3(0, Math.cos(alpha), Math.sin(alpha));
-    const n = new THREE.Vector3(-dr, radial.y, radial.z).normalize();
-    const tng = new THREE.Vector3(0, -Math.sin(alpha), Math.cos(alpha));
-    const up = new THREE.Vector3().crossVectors(n, tng).normalize();
-    const g = reg.g(new THREE.BoxGeometry(w, h, 0.012));
-    const m = new THREE.Mesh(g, M.dark);
-    m.position.set(x, r * radial.y + droop, r * radial.z).addScaledVector(n, 0.002);
-    m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(tng, up, n));
-    tagged.push({ mesh: m, role: 'dark' });
-    fuselage.add(m);
-  };
-  [1, -1].forEach((s) => {
-    pane(1.77, s * 0.34, 0.1, 0.075); // windshield
-    pane(1.73, s * 0.92, 0.095, 0.075); // side window
-  });
+  // cockpit glazing: curved panes that follow the nose skin. Each pane is a patch between four (x, angle-from-top)
+  // corners; its lower edge sits on one sill height, and the gaps between panes read as window posts.
+  {
+    const SILL = 0.105; // sill height above the fuselage centreline
+    const below = (x: number) => Math.acos(Math.min(0.999, SILL / rf(x)));
+    const surf = (x: number, a: number, lift: number) => {
+      const r = rf(x) + lift;
+      return new THREE.Vector3(x, cy(x) + r * Math.cos(a), r * Math.sin(a));
+    };
+    const patch = (A: [number, number], B: [number, number], C: [number, number], D: [number, number], s: number) => {
+      // A aft-top, B fwd-top, C fwd-bottom, D aft-bottom
+      const N = 10;
+      const pos: number[] = [];
+      const idx: number[] = [];
+      for (let i = 0; i <= N; i++) {
+        const u = i / N;
+        for (let j = 0; j <= N; j++) {
+          const v = j / N;
+          const x = (1 - u) * ((1 - v) * A[0] + v * B[0]) + u * ((1 - v) * D[0] + v * C[0]);
+          const a = (1 - u) * ((1 - v) * A[1] + v * B[1]) + u * ((1 - v) * D[1] + v * C[1]);
+          const p = surf(x, a * s, 0.0018);
+          pos.push(p.x, p.y, p.z);
+        }
+      }
+      for (let i = 0; i < N; i++)
+        for (let j = 0; j < N; j++) {
+          const k = i * (N + 1) + j;
+          if (s < 0) idx.push(k, k + 1, k + N + 1, k + 1, k + N + 2, k + N + 1);
+          else idx.push(k, k + N + 1, k + 1, k + 1, k + N + 1, k + N + 2);
+        }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      const m = new THREE.Mesh(reg.g(g), M.dark);
+      tagged.push({ mesh: m, role: 'dark' });
+      sections.nose.add(m);
+    };
+    [1, -1].forEach((s) => {
+      // main windshield: from the centre post down to a raked post at the sill
+      patch([1.79, 0.045], [1.948, 0.045], [1.925, below(1.925)], [1.805, 0.6], s);
+      // opening side window, between the raked post and the aft post
+      patch([1.70, 0.64], [1.79, 0.615], [1.912, below(1.912)], [1.70, below(1.70)], s);
+      // aft side window with a raked rear edge
+      patch([1.615, 0.69], [1.686, 0.655], [1.686, below(1.686)], [1.628, below(1.628)], s);
+    });
+  }
 
   // doors, emergency exits and cargo door as panel lines on the skin
   {
@@ -386,14 +492,34 @@ export function buildAircraft(): Aircraft {
       const P = [new THREE.Vector3(x0, y0, s * rr), new THREE.Vector3(x1, y0, s * rr), new THREE.Vector3(x1, y1, s * rr), new THREE.Vector3(x0, y1, s * rr)];
       return [P[0], P[1], P[1], P[2], P[2], P[3], P[3], P[0]];
     };
+    const fwd: THREE.Vector3[] = [];
     const pts: THREE.Vector3[] = [];
     [1, -1].forEach((s) => {
-      pts.push(...rect(1.07, 1.27, -0.2, 0.22, s)); // forward passenger door
+      fwd.push(...rect(1.07, 1.27, -0.2, 0.22, s)); // forward passenger door
       pts.push(...rect(-1.05, -0.85, -0.18, 0.2, s)); // rear door
       pts.push(...rect(0.07, 0.17, -0.02, 0.2, s)); // over-wing exit
       pts.push(...rect(0.29, 0.39, -0.02, 0.2, s));
     });
-    addLines(fuselage, pts);
+    addLines(sections.nose, fwd);
+    addLines(sections.mid, pts);
+    // blade antennas on the crown and belly
+    [
+      [0.62, 1],
+      [0.95, 1],
+      [0.35, -1],
+    ].forEach(([x, up]) => {
+      const sh = new THREE.Shape();
+      sh.moveTo(0.05, 0);
+      sh.lineTo(-0.03, 0);
+      sh.lineTo(-0.045, 0.07);
+      sh.lineTo(-0.025, 0.07);
+      sh.closePath();
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.006, bevelEnabled: false });
+      g.translate(0, 0, -0.003);
+      if (up < 0) g.rotateX(Math.PI);
+      g.translate(x, up * (R0 - 0.004), 0);
+      add(sections.mid, g, 'body');
+    });
   }
 
   /* ---- wings ---- */
@@ -403,6 +529,8 @@ export function buildAircraft(): Aircraft {
     { z: 2.2, xle: -0.55, chord: 0.36, tc: 0.095, camber: 0.008, twist: -0.03, y: -0.18 },
   ];
   const WING_LIFT = 0.004;
+  const wingStructures: THREE.Group[] = [];
+  const pylonCarrier: Record<number, THREE.Group> = {};
   ([[1, wingR], [-1, wingL]] as const).forEach(([s, grp]) => {
     add(grp, loft(wingSecs, s < 0), 'body');
     // control surfaces as panel lines on the upper skin
@@ -442,6 +570,61 @@ export function buildAircraft(): Aircraft {
     wl.translate(0, -0.18, s * 2.2);
     add(grp, wl, 'fin');
     lamp(grp, s > 0 ? lampGreen : lampRed, new THREE.Vector3(-0.83, 0.14, s * 2.205));
+    // flap-track fairings ("canoes") under the trailing edge
+    [0.52, 0.9, 1.28].forEach((z) => {
+      const lo = surfPt(wingSecs, z, 0.78, false);
+      const g = new THREE.SphereGeometry(1, 18, 10);
+      g.scale(0.26, 0.045, 0.032);
+      g.translate(lo.x - 0.02, lo.y - 0.03, s * z);
+      add(grp, g, 'body');
+    });
+    // internal wing box: front and rear spar webs and ribs (shown in the x-ray detail shot)
+    const st = new THREE.Group();
+    st.visible = false;
+    const web = (sFrac: number) => {
+      const pos: number[] = [];
+      const idx: number[] = [];
+      const N = 20;
+      for (let i = 0; i <= N; i++) {
+        const z = 0.14 + ((2.12 - 0.14) * i) / N;
+        const u = surfPt(wingSecs, z, sFrac, true, -0.004);
+        const l = surfPt(wingSecs, z, sFrac, false, -0.004);
+        pos.push(u.x, u.y, s * z, l.x, l.y, s * z);
+        if (i < N) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      const m = new THREE.Mesh(reg.g(g), M.spar);
+      st.add(m);
+    };
+    web(0.15);
+    web(0.62);
+    for (let z = 0.2; z < 2.12; z += 0.12) {
+      const pos: number[] = [];
+      const idx: number[] = [];
+      const N = 8;
+      for (let i = 0; i <= N; i++) {
+        const f = 0.15 + ((0.62 - 0.15) * i) / N;
+        const u = surfPt(wingSecs, z, f, true, -0.005);
+        const l = surfPt(wingSecs, z, f, false, -0.005);
+        pos.push(u.x, u.y, s * z, l.x, l.y, s * z);
+        if (i < N) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      st.add(new THREE.Mesh(reg.g(g), M.rib));
+    }
+    grp.add(st);
+    wingStructures.push(st);
+    // pylons hang from the wing; this carrier cancels the dihedral so they stay level
+    const pc = new THREE.Group();
+    pc.rotation.x = 0.05 * s;
+    grp.add(pc);
+    pylonCarrier[s] = pc;
     grp.rotation.x = -0.05 * s;
   });
 
@@ -495,7 +678,48 @@ export function buildAircraft(): Aircraft {
   ]).getPoints(60).map((p) => new THREE.Vector2(Math.max(0, p.x), p.y));
   const engineGroups: THREE.Group[] = [];
   const fans: THREE.Object3D[] = [];
-  const fanBlade = reg.g(new THREE.BoxGeometry(0.01, 0.105, 0.03));
+  // wide-chord fan blade: twisted from root to tip and slightly swept, built double-sided
+  const fanBlade = (() => {
+    const NR = 7;
+    const NC = 4;
+    const r0 = 0.045;
+    const r1 = 0.142;
+    const front: number[] = [];
+    for (let i = 0; i <= NR; i++) {
+      const f = i / NR;
+      const r = r0 + (r1 - r0) * f;
+      const th = 1.0 - 0.72 * f; // blade angle from the plane of rotation
+      const ch = 0.034 + 0.03 * Math.sin(f * Math.PI * 0.8);
+      for (let j = 0; j <= NC; j++) {
+        const c = (j / NC - 0.5) * ch;
+        const camber = 0.004 * (1 - (2 * j / NC - 1) ** 2);
+        front.push(c * Math.sin(th) - 0.012 * f + camber * Math.cos(th), r, c * Math.cos(th) - camber * Math.sin(th));
+      }
+    }
+    const idxF: number[] = [];
+    for (let i = 0; i < NR; i++)
+      for (let j = 0; j < NC; j++) {
+        const a = i * (NC + 1) + j;
+        idxF.push(a, a + 1, a + NC + 1, a + 1, a + NC + 2, a + NC + 1);
+      }
+    const g1 = new THREE.BufferGeometry();
+    g1.setAttribute('position', new THREE.Float32BufferAttribute(front, 3));
+    g1.setIndex(idxF);
+    g1.computeVertexNormals();
+    const nF = Array.from(g1.getAttribute('normal').array as Float32Array);
+    const cnt = front.length / 3;
+    const pos = [...front, ...front];
+    const nor = [...nF, ...nF.map((v) => -v)];
+    const idx = [...idxF];
+    for (let k = 0; k < idxF.length; k += 3) idx.push(idxF[k] + cnt, idxF[k + 2] + cnt, idxF[k + 1] + cnt);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setIndex(idx);
+    g1.dispose();
+    return reg.g(g);
+  })();
+  const FAN_N = 22;
   [1, -1].forEach((s) => {
     const eg = new THREE.Group();
     eg.position.set(ENG.x, ENG.y, s * ENG.z);
@@ -509,11 +733,18 @@ export function buildAircraft(): Aircraft {
     const fm = new THREE.Mesh(fan, M.dark);
     tagged.push({ mesh: fm, role: 'dark' });
     eg.add(fm);
-    const blades = new THREE.InstancedMesh(fanBlade, M.steel, 18);
+    // fan case: dark inner barrel behind the intake lip
+    const fc = reg.g(new THREE.CylinderGeometry(0.152, 0.152, 0.2, 40, 1, true));
+    fc.rotateZ(Math.PI / 2);
+    fc.translate(0.27, 0, 0);
+    const fcm = new THREE.Mesh(fc, M.dark);
+    tagged.push({ mesh: fcm, role: 'dark' });
+    eg.add(fcm);
+    const blades = new THREE.InstancedMesh(fanBlade, M.steel, FAN_N);
     const bm = new THREE.Matrix4();
-    for (let i = 0; i < 18; i++) {
-      const a = (i / 18) * Math.PI * 2;
-      bm.compose(new THREE.Vector3(0.32, 0.075 * Math.cos(a), 0.075 * Math.sin(a)), new THREE.Quaternion().setFromEuler(new THREE.Euler(a, 0, 0)), new THREE.Vector3(1, 1, 1));
+    for (let i = 0; i < FAN_N; i++) {
+      const a = (i / FAN_N) * Math.PI * 2;
+      bm.compose(new THREE.Vector3(0.32, 0, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(a, 0, 0)), new THREE.Vector3(1, 1, 1));
       blades.setMatrixAt(i, bm);
     }
     blades.instanceMatrix.needsUpdate = true;
@@ -544,8 +775,8 @@ export function buildAircraft(): Aircraft {
     sh.lineTo(-0.05, 0.1);
     sh.closePath();
     const pg = new THREE.ExtrudeGeometry(sh, { depth: 0.045, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2 });
-    pg.translate(0, 0, -0.0225);
-    add(eg, pg, 'body', new THREE.Vector3(ENG.x, ENG.y, s * ENG.z));
+    pg.translate(ENG.x, ENG.y, s * ENG.z - 0.0225);
+    add(pylonCarrier[s], pg, 'body');
     engines.add(eg);
     engineGroups.push(eg);
   });
@@ -611,7 +842,10 @@ export function buildAircraft(): Aircraft {
     tagged.forEach(({ mesh, role }) => {
       mesh.visible = true;
       mesh.castShadow = !wire;
-      if (role === 'dark') {
+      if (role === 'primer' || role === 'liner') {
+        mesh.visible = !wire;
+        mesh.material = role === 'primer' ? M.primer : M.liner;
+      } else if (role === 'dark') {
         mesh.visible = !wire;
         mesh.material = M.dark;
       } else if (role === 'line') {
@@ -635,6 +869,8 @@ export function buildAircraft(): Aircraft {
     gearLegs,
     engineGroups,
     fans,
+    sections,
+    wingStructures,
     setMode,
     clip,
     dispose: () => {
