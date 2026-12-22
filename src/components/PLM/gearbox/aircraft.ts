@@ -9,7 +9,7 @@ import { Registry } from './build';
    - panel lines, doors, cockpit glazing, cabin windows, navigation lights
    Nose points along +x, up is +y, length is about 4.2. */
 
-export type Mode = 'ghost' | 'sketch' | 'cad' | 'heat' | 'bom' | 'blueprint' | 'raw' | 'scan' | 'final' | 'service';
+export type Mode = 'ghost' | 'sketch' | 'cad' | 'heat' | 'bom' | 'blueprint' | 'raw' | 'scan' | 'final' | 'brand' | 'service';
 type Role = 'body' | 'fuselage' | 'fin' | 'engine' | 'dark' | 'steel' | 'tire' | 'line' | 'primer' | 'liner';
 
 export interface Aircraft {
@@ -187,6 +187,83 @@ function loft(secs: Sec[], mirror = false, n = 14): THREE.BufferGeometry {
 
 /* ------------------------------------------------------------------ livery */
 
+/** the site's own logo, served from /public; loaded once and shared by every aircraft */
+let logoImg: HTMLImageElement | null = null;
+const logoWaiters: (() => void)[] = [];
+function withLogo(fn: (img: HTMLImageElement) => void) {
+  if (logoImg?.complete && logoImg.naturalWidth) return fn(logoImg);
+  if (!logoImg) {
+    logoImg = new Image();
+    logoImg.onload = () => logoWaiters.splice(0).forEach((w) => w());
+    logoImg.src = '/lasak-edu-logo.png';
+  }
+  logoWaiters.push(() => fn(logoImg!));
+}
+
+/** airline-style branding painted over the base livery: the LASAK EDU name along both sides, in the logo's blue */
+function brandTexture(): THREE.CanvasTexture {
+  const base = liveryTexture();
+  const cv = base.image as HTMLCanvasElement;
+  const g = cv.getContext('2d')!;
+  const W = cv.width;
+  const H = cv.height;
+  // along the fuselage (canvas y = length, nose at the top); uc = circumferential centre of the lettering
+  const side = (uc: number, flip: boolean) => {
+    g.save();
+    g.translate(uc * W, H * 0.47);
+    g.rotate(flip ? Math.PI / 2 : -Math.PI / 2);
+    // the texture spans the fuselage length in 512 px but its girth in 1024 px: squeeze the letters to true shape
+    g.scale(0.29, 1);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '800 102px "Segoe UI", Arial, Helvetica, sans-serif';
+    const name = 'LASAK';
+    const edu = ' EDU';
+    const wName = g.measureText(name).width;
+    const wEdu = g.measureText(edu).width;
+    const x0 = -(wName + wEdu) / 2;
+    g.textAlign = 'left';
+    g.fillStyle = '#006599';
+    g.fillText(name, x0, 0);
+    g.fillText(edu, x0 + wName, 0);
+    g.restore();
+  };
+  side(0.84, false);
+  side(0.66, true);
+  return base;
+}
+
+/** tail logo: the mark on a white disc, a transparent decal for each side of the fin */
+function tailLogoTexture(): THREE.CanvasTexture {
+  const S = 256;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const g = cv.getContext('2d')!;
+  g.fillStyle = '#ffffff';
+  g.beginPath();
+  g.arc(S / 2, S / 2, S / 2 - 4, 0, Math.PI * 2);
+  g.fill();
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  withLogo((img) => {
+    g.save();
+    g.beginPath();
+    g.arc(S / 2, S / 2, S / 2 - 4, 0, Math.PI * 2);
+    g.clip();
+    g.globalCompositeOperation = 'multiply';
+    // keep the logo's own proportions inside the disc
+    const box = S * 0.8;
+    const k = Math.min(box / img.naturalWidth, box / img.naturalHeight);
+    const w = img.naturalWidth * k;
+    const h = img.naturalHeight * k;
+    g.drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+    g.restore();
+    t.needsUpdate = true;
+  });
+  return t;
+}
+
 function liveryTexture(): THREE.CanvasTexture {
   const W = 1024;
   const H = 512;
@@ -241,7 +318,9 @@ export function buildAircraft(): Aircraft {
   const textures: THREE.Texture[] = [];
   const clip = new THREE.Plane(new THREE.Vector3(1, 0, 0), 1e6);
   const livery = liveryTexture();
-  textures.push(livery);
+  const brand = brandTexture();
+  const tailLogo = tailLogoTexture();
+  textures.push(livery, brand, tailLogo);
   const M = {
     ghost: reg.m(new THREE.MeshBasicMaterial({ color: '#0284c7', transparent: true, opacity: 0.32, depthWrite: false })),
     sketch: reg.m(new THREE.MeshBasicMaterial({ color: '#d97706', wireframe: true, transparent: true, opacity: 0.85, depthWrite: false })),
@@ -255,8 +334,11 @@ export function buildAircraft(): Aircraft {
     finalFus: reg.m(new THREE.MeshPhysicalMaterial({ map: livery, color: '#ffffff', metalness: 0.25, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.1 })),
     finalFin: reg.m(new THREE.MeshPhysicalMaterial({ color: '#1d4ed8', metalness: 0.3, roughness: 0.28, clearcoat: 1 })),
     finalEngine: reg.m(new THREE.MeshPhysicalMaterial({ color: '#dfe5ee', metalness: 0.6, roughness: 0.3, clearcoat: 0.6 })),
+    brandFus: reg.m(new THREE.MeshPhysicalMaterial({ map: brand, color: '#ffffff', metalness: 0.25, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.24 })),
+    tailLogo: reg.m(new THREE.MeshPhysicalMaterial({ map: tailLogo, transparent: true, alphaTest: 0.02, metalness: 0.2, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.24, polygonOffset: true, polygonOffsetFactor: -2 })),
+    tailLogoWorn: reg.m(new THREE.MeshStandardMaterial({ map: tailLogo, color: '#e4e8ee', transparent: true, alphaTest: 0.02, metalness: 0.15, roughness: 0.66, polygonOffset: true, polygonOffsetFactor: -2 })),
     service: reg.m(new THREE.MeshStandardMaterial({ color: '#e1e7ee', metalness: 0.2, roughness: 0.62 })),
-    serviceFus: reg.m(new THREE.MeshStandardMaterial({ map: livery, color: '#e4e8ee', metalness: 0.15, roughness: 0.66 })),
+    serviceFus: reg.m(new THREE.MeshStandardMaterial({ map: brand, color: '#e4e8ee', metalness: 0.15, roughness: 0.66 })),
     serviceFin: reg.m(new THREE.MeshStandardMaterial({ color: '#1e3a8a', metalness: 0.2, roughness: 0.6 })),
     dark: reg.m(new THREE.MeshStandardMaterial({ color: '#0b1220', metalness: 0.7, roughness: 0.12 })),
     steel: reg.m(new THREE.MeshStandardMaterial({ color: '#aeb8c6', metalness: 1, roughness: 0.3 })),
@@ -279,6 +361,7 @@ export function buildAircraft(): Aircraft {
   const lamps: THREE.Mesh[] = [];
 
   const tagged: { mesh: THREE.Mesh; role: Role }[] = [];
+  const tailDecals: THREE.Mesh[] = [];
   const add = (parent: THREE.Object3D, geo: THREE.BufferGeometry, role: Role, off = new THREE.Vector3()) => {
     reg.g(geo);
     if (role === 'body' || role === 'fuselage' || role === 'fin' || role === 'engine') paintHeat(geo, off);
@@ -656,6 +739,16 @@ export function buildAircraft(): Aircraft {
     add(tail, finG, 'fin');
     const pts = [new THREE.Vector3(-1.78, 0.3, 0.017), new THREE.Vector3(-1.98, 0.99, 0.017), new THREE.Vector3(-1.78, 0.3, -0.017), new THREE.Vector3(-1.98, 0.99, -0.017)];
     addLines(tail, pts);
+    // logo discs on both sides of the fin, just proud of its skin
+    const disc = reg.g(new THREE.CircleGeometry(0.19, 48));
+    ([1, -1] as const).forEach((s) => {
+      const d = new THREE.Mesh(disc, M.tailLogo);
+      d.position.set(-1.82, 0.6, s * 0.031);
+      if (s < 0) d.rotation.y = Math.PI;
+      d.visible = false;
+      tail.add(d);
+      tailDecals.push(d);
+    });
     lamp(tail, lampWhite, new THREE.Vector3(-2.13, 1.0, 0), 0.02);
     lamp(fuselage, lampRed, new THREE.Vector3(0.3, 0.37, 0), 0.02); // beacon
     lamp(tail, lampWhite, new THREE.Vector3(-2.14, 0.14, 0), 0.018);
@@ -855,11 +948,16 @@ export function buildAircraft(): Aircraft {
       } else if (role === 'tire') {
         mesh.material = wire ?? M.tire;
       } else if (wire) mesh.material = wire;
+      else if (m === 'brand') mesh.material = role === 'fin' ? M.finalFin : role === 'engine' ? M.finalEngine : role === 'fuselage' ? M.brandFus : M.finalBody;
       else if (m === 'final') mesh.material = role === 'fin' ? M.finalFin : role === 'engine' ? M.finalEngine : role === 'fuselage' ? M.finalFus : M.finalBody;
       else if (m === 'service') mesh.material = role === 'fin' ? M.serviceFin : role === 'engine' ? M.finalEngine : role === 'fuselage' ? M.serviceFus : M.service;
       else mesh.material = M[m];
     });
     lamps.forEach((l) => (l.visible = !wire));
+    tailDecals.forEach((d) => {
+      d.visible = m === 'brand' || m === 'service';
+      d.material = m === 'service' ? M.tailLogoWorn : M.tailLogo;
+    });
   };
   setMode('ghost');
 

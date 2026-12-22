@@ -137,6 +137,8 @@ const LOOKS: Look[] = [
   { t: 47.2, look: 'raw', kind: 'sweep', d: 1.6, r: 5 },
   { t: 60.6, look: 'scan', kind: 'sweep', d: 3.2, r: 2.8 },
   { t: 64.6, look: 'final', kind: 'sweep', d: 1.8, r: 2.8 },
+  // stage 8: the operator's livery (Lasak Edu) is applied as the aircraft is handed over
+  { t: 68.0, look: 'brand', kind: 'sweep', d: 1.6, r: 2.8 },
   { t: 80, look: 'service', kind: 'cut' },
 ];
 
@@ -1019,7 +1021,7 @@ function Film({ quality, onDecline }: { quality: 'high' | 'low'; onDecline: () =
     gl.localClippingEnabled = true;
     scene.fog = new THREE.FogExp2('#060b14', 0.03);
     scene.background = new THREE.Color('#060b14');
-    const modes: Mode[] = ['sketch', 'cad', 'heat', 'bom', 'blueprint', 'raw', 'scan', 'final', 'service'];
+    const modes: Mode[] = ['sketch', 'cad', 'heat', 'bom', 'blueprint', 'raw', 'scan', 'final', 'brand', 'service'];
     kit.copies.forEach((c) => (c.root.visible = true));
     kit.hangar.group.visible = true;
     modes.forEach((m) => {
