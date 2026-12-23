@@ -202,7 +202,7 @@ export default function PumpLifecycleFilm() {
   const btn = 'inline-flex h-10 min-w-10 items-center justify-center rounded-full border border-slate-200 bg-white px-3 text-slate-700 transition hover:border-blue-300 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500';
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_18px_40px_-32px_rgba(11,37,69,.55)]" onKeyDown={onKey}>
+    <div className="@container overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_18px_40px_-32px_rgba(11,37,69,.55)]" onKeyDown={onKey}>
       {/* stages */}
       <div className="grid grid-cols-6 border-b border-slate-200" role="tablist" aria-label="Lifecycle stages">
         {STAGES.map((st, n) => {
@@ -227,7 +227,8 @@ export default function PumpLifecycleFilm() {
       </div>
 
       {/* viewport */}
-      <div ref={view} className="relative aspect-[4/3] w-full overflow-hidden sm:aspect-video" style={{ background: def.bg }}>
+      {/* 16:9 (4:3 on phones), but never taller than the screen allows: tabs + video + controls stay in view together */}
+      <div ref={view} className="relative w-full overflow-hidden [--ar:75cqw] sm:[--ar:56.25cqw]" style={{ background: def.bg, height: 'min(var(--ar), calc(100svh - 265px))', minHeight: 220 }}>
         {visible && (
           <FilmCtx.Provider value={ctl}>
             <Canvas

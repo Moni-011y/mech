@@ -67,7 +67,10 @@ function Overview({ onPick }: { onPick: (id: string) => void }) {
           <p className="mt-1 text-[15px] text-slate-600">Watch how PLM follows a complex product through every stage of its life.</p>
         </div>
         <Suspense fallback={<div className="grid aspect-video w-full place-items-center rounded-2xl bg-[#05070b] text-sm text-slate-400">Loading 3D aircraft film…</div>}>
-          <AeroCinematic />
+          {/* video + its control bar (~90px) fit one screen under the site header */}
+          <div className="mx-auto" style={{ maxWidth: 'min(100%, calc((100svh - 195px) * 16 / 9))' }}>
+            <AeroCinematic />
+          </div>
         </Suspense>
       </section>
 
