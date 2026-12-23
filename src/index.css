@@ -1104,6 +1104,12 @@ body, #root { overflow-x: clip; }
 .sm-3d-label.is-red { color: #b91c1c; border-color: #fca5a5; }
 .sm-3d-label.is-amber { color: #b45309; border-color: #fcd34d; }
 
+/* PLM water-pump lifecycle film: in-scene dimensions and callouts */
+.plm-dim { white-space: nowrap; padding: .1rem .4rem; border-radius: 4px; font: 800 11px/1.2 ui-monospace, monospace; color: #a5f3fc; background: rgba(4, 20, 40, .78); border: 1px solid rgba(95, 227, 255, .55); letter-spacing: .02em; }
+.plm-callout { animation: plm-callout-in .35s ease-out both; box-shadow: 0 10px 24px -14px rgba(0,0,0,.9); }
+@keyframes plm-callout-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (max-width: 640px) { .plm-callout { transform-origin: left top; scale: .86; } }
+
 .sm-step { display: inline-flex; align-items: center; gap: .4rem; padding: .32rem .7rem .32rem .35rem; border-radius: 9999px; font-size: 12.5px; font-weight: 800; color: #475569; background: #fff; border: 1px solid #dbe4f0; transition: all .2s; }
 .sm-step-n { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 9999px; background: #eef2f7; font-size: 11px; }
 .sm-step.is-on { color: #fff; background: var(--sm-acc); border-color: var(--sm-acc); }

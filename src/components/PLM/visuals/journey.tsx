@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, ChevronLeft, ChevronRight, Factory, FlaskConical, Lightbulb, Pause, Play, Recycle, RotateCcw, ShoppingBag, PenTool, type LucideIcon } from 'lucide-react';
 import { STAGES } from '../outline';
@@ -107,7 +107,41 @@ function HeroRoad() {
 
 /* ═════════════════ 01 · Pump journey ═════════════════ */
 
+const PumpLifecycleFilm = lazy(() => import('./pumpFilm/PumpLifecycleFilm'));
+
+/** WebGL is needed for the 3D film; without it the illustrated version below is shown */
+function hasWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
+
 export function PumpJourney() {
+  const [gl] = useState(() => (typeof document === 'undefined' ? false : hasWebGL()));
+  if (!gl) return <PumpJourneyIllustrated />;
+  return (
+    <section className="space-y-3">
+      <SectionHead n="01" title="Follow a water pump through its lifecycle" sub="A cinematic 3D walk through all six stages. Click a stage to play it, or let the whole lifecycle run." />
+      <Suspense
+        fallback={
+          <div className="grid aspect-[4/3] place-items-center rounded-2xl border border-[#cfe0f5] bg-[#05080f] sm:aspect-video">
+            <div className="flex items-center gap-2 font-mono text-[12px] font-bold text-cyan-200">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-cyan-300" /> Loading 3D lifecycle…
+            </div>
+          </div>
+        }
+      >
+        <PumpLifecycleFilm />
+      </Suspense>
+    </section>
+  );
+}
+
+/** illustrated fallback (devices without WebGL) */
+function PumpJourneyIllustrated() {
   const [i, setI] = useState(0);
   const [playing, setPlaying] = useState(true);
   useEffect(() => {
