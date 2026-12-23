@@ -1,27 +1,30 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, ChevronRight, Layers, ListTree, PlayCircle, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronRight, ListTree, Sparkles } from 'lucide-react';
 import { ALL_SUBS, BASE, PARTS, idFromPath, subPath } from './outline';
 import { CONTENT } from './content';
-import { LifecycleWheel } from './visuals/lifecycle';
-const AeroCinematic = lazy(() => import('./gearbox/AeroCinematic'));
-import { Panel } from './visuals/diagrams';
+const PumpLifecycleFilm = lazy(() => import('./visuals/pumpFilm/PumpLifecycleFilm'));
 
-/* Product Lifecycle Management — learning environment: sidebar of parts / chapters / subtopics,
-   one subtopic at a time with previous / next and key takeaways. */
+/* Product Lifecycle Management — a calm, presentation-style module: an overview (title, the six-stage
+   lifecycle film, the topics) and one lesson at a time with a quiet topic list beside it. */
+
+const hasWebGL = () => {
+  try {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch {
+    return false;
+  }
+};
 
 function Sidebar({ current, onPick }: { current: string | null; onPick: (id: string) => void }) {
-  // main topics only: each chapter is one entry that opens its first subtopic (subtopics are reached from the page itself)
   const curChapter = ALL_SUBS.find((s) => s.id === current)?.chapter.id;
-
   return (
-    <nav aria-label="PLM chapters" className="space-y-4">
+    <nav aria-label="PLM topics" className="space-y-5">
       {PARTS.map((p) => (
-        <div key={p.id} className="space-y-1.5">
-          <div className="px-1 font-mono text-[11px] font-extrabold uppercase tracking-[0.14em] text-cyan-700">
-            Part {p.num} · {p.title}
-          </div>
+        <div key={p.id} className="space-y-1">
+          <div className="px-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-slate-400">{p.title}</div>
           {p.chapters.map((c) => {
             const on = curChapter === c.id;
             return (
@@ -30,18 +33,9 @@ function Sidebar({ current, onPick }: { current: string | null; onPick: (id: str
                 type="button"
                 onClick={() => onPick(c.subs[0].id)}
                 aria-current={on ? 'page' : undefined}
-                className={`flex w-full items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left transition-colors ${on ? 'border-blue-600 bg-blue-600 text-white shadow-md shadow-blue-600/20' : 'border-slate-200 bg-white hover:border-blue-200 hover:bg-blue-50/50'}`}
+                className={`block w-full rounded-lg px-3 py-2 text-left text-[14px] leading-snug transition-colors ${on ? 'bg-blue-50 font-semibold text-blue-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
               >
-                <span
-                  className={`grid h-7 w-7 flex-none place-items-center rounded-lg font-mono text-[12px] font-black ${on ? 'bg-white/20 text-white' : 'bg-blue-50 text-blue-700'}`}
-                >
-                  {c.num}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className={`block text-[13.5px] font-extrabold leading-snug ${on ? 'text-white' : 'text-slate-900'}`}>{c.title}</span>
-                  <span className={`font-mono text-[11px] font-bold ${on ? 'text-blue-100' : 'text-slate-400'}`}>{c.subs.length} lessons</span>
-                </span>
-                <ChevronRight size={16} className={`flex-none ${on ? 'text-blue-100' : 'text-slate-400'}`} />
+                {c.title}
               </button>
             );
           })}
@@ -52,43 +46,59 @@ function Sidebar({ current, onPick }: { current: string | null; onPick: (id: str
 }
 
 function Overview({ onPick }: { onPick: (id: string) => void }) {
+  const [gl] = useState(() => (typeof document === 'undefined' ? false : hasWebGL()));
   return (
-    <div className="space-y-6">
-      <Panel size="lg" title="The six-stage product lifecycle · click a stage">
-        <LifecycleWheel />
-      </Panel>
-      {PARTS.map((p) => (
-        <div key={p.id} className="space-y-3">
-          <div className="sm-chapter-head !py-3">
-            <div className="sm-chapter-num !h-11 !w-11 !text-[17px]">{p.num}</div>
-            <div>
-              <div className="font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-cyan-200">Part {p.num}</div>
-              <div className="text-[clamp(1.1rem,2vw,1.4rem)] font-black leading-tight">{p.title}</div>
+    <div className="space-y-14">
+      {/* header */}
+      <header className="max-w-3xl space-y-3">
+        <h1 className="text-[clamp(1.9rem,3.6vw,2.6rem)] font-bold leading-tight tracking-[-0.02em] text-[#0b2545]">Product Lifecycle Management (PLM)</h1>
+        <p className="text-[16.5px] leading-relaxed text-slate-600">
+          How a product is planned, designed, tested, made, sold, serviced and finally recycled — and how PLM keeps the information for every one of those stages in one place.
+        </p>
+      </header>
+
+      {/* the lifecycle — the visual highlight of the page */}
+      {gl && (
+        <section aria-labelledby="plm-life" className="space-y-4">
+          <div className="max-w-3xl">
+            <h2 id="plm-life" className="text-[21px] font-bold text-[#0b2545]">
+              The product lifecycle
+            </h2>
+            <p className="mt-1 text-[15px] text-slate-600">Follow a water pump through the six stages of its life, from the first idea to recycling.</p>
+          </div>
+          <Suspense fallback={<div className="grid aspect-[4/3] w-full place-items-center rounded-2xl border border-slate-200 bg-slate-50 text-sm text-slate-400 sm:aspect-video">Loading animation…</div>}>
+            <PumpLifecycleFilm />
+          </Suspense>
+        </section>
+      )}
+
+      {/* topics */}
+      <section aria-labelledby="plm-topics" className="space-y-8">
+        <h2 id="plm-topics" className="text-[21px] font-bold text-[#0b2545]">
+          What you will learn
+        </h2>
+        {PARTS.map((p) => (
+          <div key={p.id} className="space-y-3">
+            <h3 className="text-[15px] font-semibold text-slate-500">{p.title}</h3>
+            <div className="grid gap-3 md:grid-cols-2">
+              {p.chapters.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => onPick(c.subs[0].id)}
+                  className="group rounded-xl border border-slate-200 bg-white p-5 text-left transition hover:border-blue-300 hover:shadow-[0_12px_28px_-22px_rgba(37,99,235,.55)]"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-[16px] font-semibold leading-snug text-[#0b2545]">{c.title}</span>
+                    <ArrowRight size={17} className="mt-0.5 flex-none text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-blue-600" />
+                  </div>
+                  <p className="mt-2 text-[13.5px] leading-relaxed text-slate-500">{c.subs.map((x) => x.title.replace(/^Stage \d+ – /, '')).join(' · ')}</p>
+                </button>
+              ))}
             </div>
           </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            {p.chapters.map((c) => (
-              <button key={c.id} type="button" onClick={() => onPick(c.subs[0].id)} className="sm-card sm-lift group p-4 text-left">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11.5px] font-extrabold uppercase tracking-wider text-blue-600">Chapter {c.num}</span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-500">{c.subs.length} lessons</span>
-                </div>
-                <div className="mt-1 text-[16px] font-black leading-snug text-[#0b2545]">{c.title}</div>
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {c.subs.map((s) => (
-                    <span key={s.id} className="rounded-md bg-blue-50 px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-blue-700">
-                      {s.id}
-                    </span>
-                  ))}
-                </div>
-                <div className="mt-2 flex items-center gap-1 text-[13px] font-extrabold text-blue-600">
-                  Open chapter <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
+        ))}
+      </section>
     </div>
   );
 }
@@ -100,97 +110,59 @@ function SubView({ id, onPick, onHome }: { id: string; onPick: (id: string) => v
   const next = ALL_SUBS[idx + 1];
   const c = CONTENT[id];
   return (
-    <motion.article key={id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25 }} className="space-y-7">
-      {/* 1–2 · breadcrumb + titles */}
-      <header className="space-y-2.5 border-b border-[#d6e6fa] pb-5">
-        <nav aria-label="Lesson location" className="flex flex-wrap items-center gap-1 text-[12.5px] font-semibold text-slate-500">
-          <Link to={BASE} className="rounded px-1 text-blue-700 hover:bg-blue-50">
-            PLM
-          </Link>
-          <ChevronRight size={13} className="text-slate-300" />
-          <span className="px-1">
-            Part {s.part.num} · {s.part.title}
-          </span>
-          <ChevronRight size={13} className="text-slate-300" />
-          <span className="px-1 text-slate-700">Chapter {s.chapter.num}</span>
-        </nav>
-        <div className="font-mono text-[11.5px] font-extrabold uppercase tracking-[0.12em] text-cyan-700">{s.chapter.title}</div>
-        {c?.hero ? (
-          c.hero({ id: s.id, title: s.title })
-        ) : (
-          <h1 className="plm-title">
-            <span className="plm-title-num">{s.id}</span>
-            {s.title}
-          </h1>
-        )}
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-0.5 text-[12.5px] font-semibold text-slate-500">
-          <span className="flex items-center gap-1.5">
-            <BookOpen size={14} className="text-blue-500" /> Lesson {idx + 1} of {ALL_SUBS.length}
-          </span>
-        </div>
+    <motion.article key={id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }} className="space-y-8">
+      <header className="space-y-2 border-b border-slate-200 pb-6">
+        <div className="text-[13px] font-semibold text-blue-700">{s.chapter.title}</div>
+        {c?.hero ? c.hero({ id: s.id, title: s.title }) : <h1 className="plm-title">{s.title}</h1>}
       </header>
 
-      {/* 3–5 · theory, with a compact supporting visual alongside on wide screens */}
       {c?.aside ? (
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_330px] xl:gap-8">
-          <div className="@container min-w-0 space-y-5">{c.body()}</div>
+          <div className="@container min-w-0 space-y-6">{c.body()}</div>
           <aside className="@container min-w-0 space-y-3 xl:sticky xl:top-[96px]">{c.aside()}</aside>
         </div>
       ) : (
-        <div className={`@container ${c?.hero ? 'space-y-9' : 'space-y-5'}`}>{c?.body()}</div>
+        <div className={`@container ${c?.hero ? 'space-y-10' : 'space-y-6'}`}>{c?.body()}</div>
       )}
 
-      {/* 6 · examples (full width) */}
-      {c?.after && <div className="@container space-y-5">{c.after()}</div>}
+      {c?.after && <div className="@container space-y-6">{c.after()}</div>}
 
-      {/* 7 · takeaway */}
       {c && (
         <div className="plm-takeaway">
-          <Sparkles size={18} className="mt-0.5 flex-none text-cyan-600" />
+          <Sparkles size={17} className="mt-0.5 flex-none text-blue-600" />
           <div className="text-[15px] leading-relaxed">
-            <b>Key takeaway · </b>
+            <b>Key takeaway: </b>
             {c.takeaway}
           </div>
         </div>
       )}
 
-      {/* 8 · previous / next */}
-      <footer className="space-y-3 border-t border-[#d6e6fa] pt-5">
-        <div className="grid gap-3 sm:grid-cols-2">
-          {prev ? (
-            <button type="button" className="plm-pager" onClick={() => onPick(prev.id)}>
-              <span className="plm-pager-k">
-                <ArrowLeft size={14} /> Previous
-              </span>
-              <span className="plm-pager-t">
-                {prev.id} · {prev.title}
-              </span>
-            </button>
-          ) : (
-            <span className="hidden sm:block" />
-          )}
-          {next ? (
-            <button
-              type="button"
-              className="plm-pager is-next"
-              onClick={() => onPick(next.id)}
-            >
-              <span className="plm-pager-k">
-                Next <ArrowRight size={14} />
-              </span>
-              <span className="plm-pager-t">
-                {next.id} · {next.title}
-              </span>
-            </button>
-          ) : (
-            <button type="button" className="plm-pager is-next" onClick={onHome}>
-              <span className="plm-pager-k">
-                Finish <ArrowRight size={14} />
-              </span>
-              <span className="plm-pager-t">Back to the PLM module overview</span>
-            </button>
-          )}
-        </div>
+      <footer className="grid gap-3 border-t border-slate-200 pt-6 sm:grid-cols-2">
+        {prev ? (
+          <button type="button" className="plm-pager" onClick={() => onPick(prev.id)}>
+            <span className="plm-pager-k">
+              <ArrowLeft size={14} /> Previous
+            </span>
+            <span className="plm-pager-t">{prev.title}</span>
+          </button>
+        ) : (
+          <span className="hidden sm:block" />
+        )}
+        {next ? (
+          <button type="button" className="plm-pager is-next" onClick={() => onPick(next.id)}>
+            <span className="plm-pager-k">
+              Next <ArrowRight size={14} />
+            </span>
+            <span className="plm-pager-t">{next.title}</span>
+          </button>
+        ) : (
+          <button type="button" className="plm-pager is-next" onClick={onHome}>
+            <span className="plm-pager-k">
+              Overview <ArrowRight size={14} />
+            </span>
+            <span className="plm-pager-t">Back to Product Lifecycle Management</span>
+          </button>
+        )}
       </footer>
     </motion.article>
   );
@@ -229,92 +201,37 @@ export default function PlmPage() {
     if (el && el.getBoundingClientRect().top < 0) window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 90, behavior: 'smooth' });
   }, [current]);
 
-  return (
-    <div className="sm-view space-y-6">
-      {!current && (
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link to="/topics" className="sm-btn">
-          <ArrowLeft size={16} /> Back to Topics
-        </Link>
-        <div className="flex items-center gap-2 text-[13px] font-bold text-slate-500">
-          <Layers size={15} className="text-blue-600" /> LASAK Edu · Product Lifecycle Management
-        </div>
+  if (!current) {
+    return (
+      <div className="sm-view mx-auto max-w-6xl py-2">
+        <Overview onPick={pick} />
       </div>
-      )}
+    );
+  }
 
-      {!current && (
-        <section className="sm-hero">
-          <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-            <div className="space-y-4">
-              <div className="sm-eyebrow">
-                <span className="h-2 w-2 rounded-full bg-cyan-500" /> 3 parts · 7 chapters · {ALL_SUBS.length} lessons
-              </div>
-              <h1 className="sm-h1">
-                PRODUCT LIFECYCLE <span>MANAGEMENT</span>
-              </h1>
-              <p className="sm-sub">
-                PLM from the basic level to industrial applications — structured so that a student with no previous knowledge of PLM can understand the
-                concepts and eventually understand how PLM is used in real manufacturing companies.
-              </p>
-              <p className="text-[14px] text-slate-500">Practical examples from the automotive, mechanical, aerospace, and manufacturing industries.</p>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className="sm-btn sm-btn-primary sm-btn-lg" onClick={() => pick(ALL_SUBS[0].id)}>
-                  <PlayCircle size={18} /> Start learning
-                </button>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              {PARTS.map((p) => (
-                <div key={p.id} className="sm-card p-3 text-center">
-                  <div className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-cyan-700">Part {p.num}</div>
-                  <div className="mt-1 text-[13.5px] font-black leading-snug text-[#0b2545]">{p.title}</div>
-                  <div className="mt-1 font-mono text-[11px] text-slate-500">
-                    Ch {p.chapters.map((c) => c.num).join(', ')}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {!current && (
-        <section aria-label="Product lifecycle animation">
-          <Suspense
-            fallback={
-              <div className="grid aspect-video w-full place-items-center rounded-2xl bg-[#05070b] font-mono text-xs font-bold uppercase tracking-[0.14em] text-slate-400">
-                <span className="animate-pulse">Loading 3D aircraft film…</span>
-              </div>
-            }
-          >
-            <AeroCinematic />
-          </Suspense>
-        </section>
-      )}
-
-      <div ref={topRef} className="grid items-start gap-6 lg:grid-cols-[272px_minmax(0,1fr)] xl:gap-10">
+  return (
+    <div className="sm-view">
+      <div ref={topRef} className="grid items-start gap-6 lg:grid-cols-[250px_minmax(0,1fr)] xl:gap-12">
         <aside ref={asideRef} className="lg:sticky lg:top-[88px] lg:max-h-[calc(100vh-104px)] lg:overflow-y-auto lg:pr-1">
           <div className="lg:hidden">
-          <button type="button" className="sm-btn mb-3 w-full justify-between" onClick={() => setNavOpen(!navOpen)} aria-expanded={navOpen}>
-            <span className="flex items-center gap-2">
-              <ListTree size={16} /> Chapters & lessons
-            </span>
-            <span className="font-mono text-[12px] text-blue-700">
-              <ChevronDown size={14} className={`inline transition-transform ${navOpen ? 'rotate-180' : ''}`} />
-            </span>
-          </button>
+            <button type="button" className="sm-btn mb-3 w-full justify-between" onClick={() => setNavOpen(!navOpen)} aria-expanded={navOpen}>
+              <span className="flex items-center gap-2">
+                <ListTree size={16} /> Topics
+              </span>
+              <ChevronDown size={14} className={`transition-transform ${navOpen ? 'rotate-180' : ''}`} />
+            </button>
           </div>
           <div className={`${navOpen ? 'block' : 'hidden'} lg:block`}>
+            <button type="button" className="mb-4 flex items-center gap-1 px-3 text-[13.5px] font-semibold text-blue-700 hover:text-blue-900" onClick={() => navigate(BASE)}>
+              <ChevronRight size={14} className="rotate-180" /> PLM overview
+            </button>
             <Sidebar current={current} onPick={pick} />
-            {current && (
-              <button type="button" className="sm-btn mt-3 w-full justify-center" onClick={() => navigate(BASE)}>
-                <BookOpen size={16} /> Module overview
-              </button>
-            )}
           </div>
         </aside>
         <div className="min-w-0">
-          <AnimatePresence mode="wait">{current ? <SubView key={current} id={current} onPick={pick} onHome={() => navigate(BASE)} /> : <Overview key="ov" onPick={pick} />}</AnimatePresence>
+          <AnimatePresence mode="wait">
+            <SubView key={current} id={current} onPick={pick} onHome={() => navigate(BASE)} />
+          </AnimatePresence>
         </div>
       </div>
     </div>

@@ -4,7 +4,6 @@ import {
   Cpu,
   Factory,
   FileText,
-  FlaskConical,
   Gauge,
   Layers,
   Lightbulb,
@@ -29,7 +28,7 @@ import {
 import { Benefit, Def, Example, IconCards, Key, Label, List, P, Points, Role, Steps, Table } from './ui';
 import { lazy, Suspense } from 'react';
 import { StageStrip } from './visuals/lifecycle';
-import { ProductHero, ProductShowcase, SimpleVsComplex } from './visuals/product';
+import { ProductHero, ProductShowcase, SectionHead, SimpleVsComplex } from './visuals/product';
 import { LifecycleHero, OrderStages, PumpJourney } from './visuals/journey';
 import { DesignRelease, PlmHero } from './visuals/plmIntro';
 import { CompareHero, LayerCompare, SortStatements } from './visuals/compare';
@@ -97,6 +96,7 @@ function StageBlock({ idx, intro, activities, numbered, example, role }: { idx: 
 
 const BomAnimation = lazy(() => import('./gearbox/BomAnimation'));
 const CadAnimation = lazy(() => import('./gearbox/CadAnimation'));
+const AeroCinematic = lazy(() => import('./gearbox/AeroCinematic'));
 const EcmAnimation = lazy(() => import('./gearbox/EcmAnimation'));
 const PdmAnimation = lazy(() => import('./gearbox/PdmAnimation'));
 
@@ -119,6 +119,14 @@ export const CONTENT: Record<string, SubContent> = {
         <PumpJourney />
         <OrderStages />
       </>
+    ),
+    after: () => (
+      <section className="space-y-3">
+        <SectionHead title="The same lifecycle for an aircraft" sub="A larger, more complex product passes through the same journey — from requirements to recycling." />
+        <Suspense fallback={<div className="grid aspect-video w-full place-items-center rounded-2xl bg-[#05070b] text-xs font-semibold text-slate-400">Loading 3D aircraft film…</div>}>
+          <AeroCinematic />
+        </Suspense>
+      </section>
     ),
     takeaway: "A product's lifecycle does not end at the sale — service, maintenance and end-of-life management are part of the journey too.",
   },
@@ -369,7 +377,7 @@ export const CONTENT: Record<string, SubContent> = {
         <P>Managing all product information manually becomes difficult as the company grows. This creates problems such as:</P>
         <ProblemCards />
         <Key label="The answer">PLM helps companies manage these challenges through structured product data and processes.</Key>
-        <Label>Seven reasons industries need PLM (next lessons)</Label>
+        <Label>Seven reasons industries need PLM</Label>
         <IconCards
           cols={4}
           items={[
@@ -878,10 +886,6 @@ export const CONTENT: Record<string, SubContent> = {
           <P>Before releasing a new machine assembly, the team reviews its dimensions, material, assembly method, manufacturing feasibility, and safety requirements.</P>
         </Example>
         <Key label="PLM's role">PLM can manage review comments, approvals, and related documents.</Key>
-        <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-cyan-50 p-4">
-          <FlaskConical size={22} className="flex-none text-emerald-600" />
-          <div className="text-[14.5px] font-bold text-emerald-900">This is the last lesson of the PLM module. Mark it complete to finish all seven chapters.</div>
-        </div>
       </>
     ),
     takeaway: 'A formal design review by the relevant team checks a design before release; PLM manages its comments, approvals and documents.',

@@ -19,7 +19,6 @@ export function ProductHero({ id, title }: { id: string; title: string }) {
     <section className="plm-hero plm-hero--film">
       <div className="min-w-0 space-y-3.5">
         <h1 className="plm-title">
-          <span className="plm-title-num">{id}</span>
           {title}
         </h1>
         <p className="plm-hero-def">
@@ -63,7 +62,7 @@ const SHOWCASE = [
 export function ProductShowcase() {
   return (
     <section className="space-y-3">
-      <SectionHead n="01" title="Products around us" sub="Hover or tap a product to bring it to life." />
+      <SectionHead title="Products around us" sub="Hover or tap a product to bring it to life." />
       <div className="grid gap-3.5 @lg:grid-cols-2 @3xl:grid-cols-4">
         {SHOWCASE.map((p, i) => (
           <ShowcaseCard key={p.name} p={p} i={i} />
@@ -234,7 +233,7 @@ export function SimpleVsComplex() {
   const simple = mode === 'simple';
   return (
     <section className="space-y-3">
-      <SectionHead n="02" title="Simple or complex?" sub="A product can be a single component or an assembly of many. Switch between them and click the parts." />
+      <SectionHead title="Simple or complex?" sub="A product can be a single component or an assembly of many. Switch between them and click the parts." />
       <div className="plm-fig plm-fig-lg">
         <div className="plm-fig-head">
           <div className="plm-seg" role="tablist" aria-label="Product type">
@@ -327,14 +326,12 @@ function Count({ n, label }: { n: string; label: string }) {
 
 /* ═════════════════ shared ═════════════════ */
 
-export function SectionHead({ n, title, sub }: { n: string; title: string; sub: string }) {
+/** section heading inside a lesson (the optional n is ignored: lessons are not numbered) */
+export function SectionHead({ title, sub }: { n?: string; title: string; sub: string }) {
   return (
-    <div className="flex items-start gap-3">
-      <span className="plm-sec-num">{n}</span>
-      <div>
-        <h2 className="text-[18px] font-black leading-tight text-[#0b2545]">{title}</h2>
-        <p className="text-[13.5px] text-slate-500">{sub}</p>
-      </div>
+    <div>
+      <h2 className="text-[18px] font-bold leading-tight text-[#0b2545]">{title}</h2>
+      <p className="mt-0.5 text-[14px] text-slate-500">{sub}</p>
     </div>
   );
 }

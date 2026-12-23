@@ -1,5 +1,3 @@
-import { useCallback, useEffect, useState } from 'react';
-
 /* Structure of the LASAK Edu "Product Lifecycle Management (PLM)" book — 3 parts, 7 chapters. */
 
 export interface Sub {
@@ -157,40 +155,3 @@ export const idFromPath = (pathname: string) => {
   const id = m ? `${m[1]}.${m[2]}` : null;
   return id && ALL_SUBS.some((s) => s.id === id) ? id : null;
 };
-
-/* ───── progress (localStorage) ───── */
-const KEY = 'lasak-plm-v1-done';
-const read = (): string[] => {
-  try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? '[]');
-    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
-  } catch {
-    return [];
-  }
-};
-
-export function usePlmProgress() {
-  const [done, setDone] = useState<string[]>(read);
-  useEffect(() => {
-    const on = (e: StorageEvent) => e.key === KEY && setDone(read());
-    window.addEventListener('storage', on);
-    return () => window.removeEventListener('storage', on);
-  }, []);
-  const save = (next: string[]) => {
-    setDone(next);
-    try {
-      localStorage.setItem(KEY, JSON.stringify(next));
-    } catch {
-      /* storage unavailable */
-    }
-  };
-  const mark = useCallback((id: string, on = true) => {
-    const cur = read();
-    save(on ? Array.from(new Set([...cur, id])) : cur.filter((x) => x !== id));
-  }, []);
-  const reset = useCallback(() => save([]), []);
-  return { done, mark, reset };
-}
-
-export const chapterDone = (c: Chapter, done: string[]) => c.subs.every((s) => done.includes(s.id));
-export const chapterCount = (c: Chapter, done: string[]) => c.subs.filter((s) => done.includes(s.id)).length;

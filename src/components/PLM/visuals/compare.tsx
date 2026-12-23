@@ -25,7 +25,6 @@ export function CompareHero({ id, title }: { id: string; title: string }) {
     <section className="plm-hero">
       <div className="min-w-0 space-y-3">
         <h1 className="plm-title">
-          <span className="plm-title-num">{id}</span>
           {title}
         </h1>
         <p className="plm-hero-def">
@@ -118,7 +117,7 @@ export function LayerCompare() {
   const focus = ROWS[r].focus;
   return (
     <section className="space-y-3">
-      <SectionHead n="01" title="Same car, two layers" sub="Click a row — the drawing shows what each side means." />
+      <SectionHead title="Same car, two layers" sub="Click a row — the drawing shows what each side means." />
       <div className="plm-fig plm-fig-lg">
         <div className="overflow-x-auto border-b border-[#e3edf9] p-3 sm:p-3.5">
           <LayerDiagram focus={focus} />
@@ -267,7 +266,7 @@ export function SortStatements() {
   };
   return (
     <section className="space-y-3">
-      <SectionHead n="02" title="Lifecycle or PLM?" sub="Read each statement and choose where it belongs." />
+      <SectionHead title="Lifecycle or PLM?" sub="Read each statement and choose where it belongs." />
       <div className="plm-fig plm-fig-md p-3.5 sm:p-4">
         <div className="mb-3 flex items-center gap-2">
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-blue-100">

@@ -17,7 +17,6 @@ export function LifecycleHero({ id, title }: { id: string; title: string }) {
     <section className="plm-hero">
       <div className="min-w-0 space-y-3">
         <h1 className="plm-title">
-          <span className="plm-title-num">{id}</span>
           {title}
         </h1>
         <p className="plm-hero-def">
@@ -124,7 +123,7 @@ export function PumpJourney() {
   if (!gl) return <PumpJourneyIllustrated />;
   return (
     <section className="space-y-3">
-      <SectionHead n="01" title="Follow a water pump through its lifecycle" sub="A cinematic 3D walk through all six stages. Click a stage to play it, or let the whole lifecycle run." />
+      <SectionHead title="Follow a water pump through its lifecycle" sub="A cinematic 3D walk through all six stages. Click a stage to play it, or let the whole lifecycle run." />
       <Suspense
         fallback={
           <div className="grid aspect-[4/3] place-items-center rounded-2xl border border-[#cfe0f5] bg-[#05080f] sm:aspect-video">
@@ -156,7 +155,7 @@ function PumpJourneyIllustrated() {
   const Icon = ICONS[i];
   return (
     <section className="space-y-3">
-      <SectionHead n="01" title="Follow a water pump through its lifecycle" sub="Imagine a company wants to develop a new water pump. Click a stage, or let it play." />
+      <SectionHead title="Follow a water pump through its lifecycle" sub="Imagine a company wants to develop a new water pump. Click a stage, or let it play." />
       <div className="plm-fig plm-fig-lg">
         {/* stepper */}
         <div className="border-b border-[#e3edf9] px-3 pb-3 pt-3.5 sm:px-4">
@@ -386,7 +385,7 @@ export function OrderStages() {
   };
   return (
     <section className="space-y-3">
-      <SectionHead n="02" title="Check yourself" sub="Tap the stages in the right order, from idea to disposal." />
+      <SectionHead title="Check yourself" sub="Tap the stages in the right order, from idea to disposal." />
       <div className="plm-fig plm-fig-lg p-3.5 sm:p-4">
         <div className="grid grid-cols-3 gap-2 @xl:grid-cols-6">
           {STAGES.map((s, n) => {

@@ -16,7 +16,6 @@ export function PlmHero({ id, title }: { id: string; title: string }) {
     <section className="plm-hero">
       <div className="min-w-0 space-y-3">
         <h1 className="plm-title">
-          <span className="plm-title-num">{id}</span>
           {title}
         </h1>
         <p className="plm-hero-def">
@@ -142,7 +141,7 @@ export function DesignRelease() {
 
   return (
     <section className="space-y-3">
-      <SectionHead n="01" title="Release a design change · automobile example" sub="Design updates the car's 3D model to Rev C. Release it with and without PLM — then click a department." />
+      <SectionHead title="Release a design change · automobile example" sub="Design updates the car's 3D model to Rev C. Release it with and without PLM — then click a department." />
       <div className="plm-fig plm-fig-lg">
         <div className="plm-fig-head">
           <div className="plm-seg" role="tablist" aria-label="Coordination">
