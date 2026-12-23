@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, PerspectiveCamera, OrthographicCamera, Grid } from '@react-three/drei';
+import { OrbitControls, PerspectiveCamera, OrthographicCamera, Grid, Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { CAD_FEATURES_DATA } from './cadFeatureData';
 import CadExtrudeMesh from './CadExtrudeMesh';
@@ -103,7 +103,7 @@ export default function CadFeatureSimulator() {
               onClick={() => handleSelectFeature(featName)}
               className={`p-3.5 rounded-xl border text-center transition-all flex items-center justify-center gap-2 ${
                 isSelected
-                  ? 'bg-accent text-background border-accent font-black shadow-lg shadow-accent/25 ring-2 ring-accent'
+                  ? 'border-accent text-accent font-black'
                   : 'bg-surface-elevated text-text-primary border-border hover:border-accent/40 font-bold hover:bg-surface'
               }`}
             >
@@ -117,7 +117,7 @@ export default function CadFeatureSimulator() {
       {/* 2. Main Simulation Layout: 3D Viewport + Information Panel */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Left: Interactive 3D CAD Viewport */}
-        <div className="xl:col-span-8 bg-slate-950 rounded-2xl overflow-hidden border border-slate-200 shadow-md flex flex-col relative">
+        <div className="xl:col-span-8 bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-md flex flex-col relative">
           {/* Top HUD: Feature Banner & Viewport Quick Toggles */}
           <div className="p-3 sm:p-4 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 z-10">
             <div className="flex items-center gap-2.5">
@@ -150,7 +150,7 @@ export default function CadFeatureSimulator() {
                 onClick={() => setOrthographic(!orthographic)}
                 className={`px-2 py-1 text-[12.5px] font-mono font-bold rounded border transition ${
                   orthographic
-                    ? 'bg-accent text-background border-accent'
+                    ? 'bg-blue-600 text-white border-blue-600'
                     : 'bg-surface-elevated border-border text-text-secondary hover:text-text-primary'
                 }`}
                 title="Toggle Orthographic / Perspective Projection"
@@ -161,7 +161,7 @@ export default function CadFeatureSimulator() {
                 onClick={() => setWireframe(!wireframe)}
                 className={`px-2 py-1 text-[12.5px] font-mono font-bold rounded border transition ${
                   wireframe
-                    ? 'bg-accent text-background border-accent'
+                    ? 'bg-blue-600 text-white border-blue-600'
                     : 'bg-surface-elevated border-border text-text-secondary hover:text-text-primary'
                 }`}
                 title="Toggle Wireframe CAD Mode"
@@ -172,7 +172,7 @@ export default function CadFeatureSimulator() {
                 onClick={() => setXray(!xray)}
                 className={`px-2 py-1 text-[12.5px] font-mono font-bold rounded border transition ${
                   xray
-                    ? 'bg-accent text-background border-accent'
+                    ? 'bg-blue-600 text-white border-blue-600'
                     : 'bg-surface-elevated border-border text-text-secondary hover:text-text-primary'
                 }`}
                 title="Toggle X-Ray / Transparent Inspection"
@@ -205,7 +205,7 @@ export default function CadFeatureSimulator() {
           </div>
 
           {/* 3D Canvas Viewport */}
-          <div className="relative w-full h-[460px] bg-gradient-to-b from-[#090D16] via-[#0D1424] to-[#080B12]">
+          <div className="relative w-full h-[460px] bg-gradient-to-b from-[#fbfdff] via-[#f1f6fc] to-[#e4edf7]">
             <ErrorBoundary fallbackTitle="WebGL 3D Canvas Simulation Error">
             <Canvas shadows dpr={[1, 2]}>
               {orthographic ? (
@@ -228,10 +228,17 @@ export default function CadFeatureSimulator() {
                 />
               )}
 
-              <ambientLight intensity={0.8} />
-              <directionalLight position={[12, 18, 10]} intensity={1.5} castShadow />
-              <directionalLight position={[-10, 10, -10]} intensity={0.6} />
-              <pointLight position={[0, -5, 0]} intensity={0.4} color="#38bdf8" />
+              {/* light studio: soft white key + fill, and a local (offline) environment so metal reads as bright steel */}
+              <hemisphereLight args={['#ffffff', '#c9d6e6', 0.6]} />
+              <directionalLight position={[12, 18, 10]} intensity={1.6} castShadow />
+              <directionalLight position={[-10, 10, -10]} intensity={0.7} />
+              <Environment resolution={256}>
+                <color attach="background" args={['#7f8ea2']} />
+                <Lightformer intensity={2.4} rotation-x={Math.PI / 2} position={[0, 8, 0]} scale={[10, 10, 1]} color="#ffffff" />
+                <Lightformer intensity={1.4} rotation-y={Math.PI / 2} position={[-8, 2, 0]} scale={[8, 2.5, 1]} color="#eef5ff" />
+                <Lightformer intensity={1.1} rotation-y={-Math.PI / 2} position={[8, 2, 0]} scale={[8, 2.5, 1]} color="#ffffff" />
+                <Lightformer intensity={0.35} position={[0, 2, -8]} scale={[12, 4, 1]} color="#dbe7f5" />
+              </Environment>
 
               <OrbitControls
                 ref={controlsRef}
@@ -247,10 +254,10 @@ export default function CadFeatureSimulator() {
                   args={[30, 30]}
                   cellSize={1}
                   cellThickness={0.8}
-                  cellColor="#1e293b"
+                  cellColor="#cbd5e1"
                   sectionSize={5}
                   sectionThickness={1.5}
-                  sectionColor="#38bdf8"
+                  sectionColor="#93b4dc"
                   fadeDistance={35}
                 />
               )}
@@ -314,7 +321,7 @@ export default function CadFeatureSimulator() {
             </ErrorBoundary>
 
             {/* Corner CAD Watermark */}
-            <div className="absolute bottom-2 left-3 pointer-events-none text-[12.5px] font-mono text-text-secondary/50 uppercase">
+            <div className="absolute bottom-2 left-3 pointer-events-none text-[12.5px] font-mono text-slate-400 uppercase">
               MECH INDUSTRIAL 3D CAD SIMULATOR • REAL-TIME MESH GENERATOR
             </div>
           </div>
@@ -342,7 +349,7 @@ export default function CadFeatureSimulator() {
                 }}
                 className="w-full h-2 bg-background rounded-lg appearance-none cursor-pointer accent-accent"
                 style={{
-                  background: `linear-gradient(to right, #14b8a6 ${progress * 100}%, rgba(48, 54, 61, 0.8) ${progress * 100}%)`,
+                  background: `linear-gradient(to right, #14b8a6 ${progress * 100}%, #e2e8f0 ${progress * 100}%)`,
                 }}
               />
             </div>
@@ -356,7 +363,7 @@ export default function CadFeatureSimulator() {
                     if (progress >= 1.0) setProgress(0);
                     setIsPlaying(!isPlaying);
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-accent text-background font-mono font-bold text-[12.5px] flex items-center gap-1.5 shadow-md shadow-accent/20 hover:scale-105 transition"
+                  className="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-mono font-bold text-[12.5px] flex items-center gap-1.5 shadow-md shadow-accent/20 hover:scale-105 transition"
                 >
                   <span>{isPlaying ? '⏸ PAUSE' : '▶ PLAY'}</span>
                 </button>

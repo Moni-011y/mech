@@ -158,11 +158,11 @@ export default function CadLoftMesh({
       {/* Profile 1: Circular Base */}
       <group>
         <lineLoop geometry={loop1Geo}>
-          <lineBasicMaterial color="#38bdf8" />
+          <lineBasicMaterial color="#2563eb" />
         </lineLoop>
         {isProfilesPhase && (
           <Html position={[2.6, Y1, 0]} center>
-            <div className="bg-surface-elevated/90 border border-sky-400 text-sky-400 text-[10px] font-mono px-2 py-0.5 rounded shadow whitespace-nowrap">
+            <div className="bg-white/95 border border-sky-400 text-sky-700 text-[10px] font-mono px-2 py-0.5 rounded shadow whitespace-nowrap">
               Profile 01: Circle Ø44 mm (Z=-28)
             </div>
           </Html>
@@ -172,11 +172,11 @@ export default function CadLoftMesh({
       {/* Profile 2: Oval Transition Waist */}
       <group>
         <lineLoop geometry={loop2Geo}>
-          <lineBasicMaterial color="#f59e0b" />
+          <lineBasicMaterial color="#d97706" />
         </lineLoop>
         {isProfilesPhase && (
           <Html position={[3.6, Y2, 0]} center>
-            <div className="bg-surface-elevated/90 border border-amber-400 text-amber-400 text-[10px] font-mono px-2 py-0.5 rounded shadow whitespace-nowrap">
+            <div className="bg-white/95 border border-amber-400 text-amber-700 text-[10px] font-mono px-2 py-0.5 rounded shadow whitespace-nowrap">
               Profile 02: Oval 64 × 28 mm (Z=0)
             </div>
           </Html>
@@ -186,11 +186,11 @@ export default function CadLoftMesh({
       {/* Profile 3: Rounded Rectangular Exit */}
       <group>
         <lineLoop geometry={loop3Geo}>
-          <lineBasicMaterial color="#a855f7" />
+          <lineBasicMaterial color="#9333ea" />
         </lineLoop>
         {isProfilesPhase && (
           <Html position={[2.6, Y3, 0]} center>
-            <div className="bg-surface-elevated/90 border border-violet-400 text-violet-400 text-[10px] font-mono px-2 py-0.5 rounded shadow whitespace-nowrap">
+            <div className="bg-white/95 border border-violet-400 text-violet-700 text-[10px] font-mono px-2 py-0.5 rounded shadow whitespace-nowrap">
               Profile 03: Rounded Rect 44 × 44 mm (Z=+28)
             </div>
           </Html>
@@ -202,13 +202,13 @@ export default function CadLoftMesh({
         guideGeos.map((geo, idx) => (
           // @ts-expect-error: Three.js <line> conflicts with SVG intrinsic element type
           <line key={idx} geometry={geo}>
-            <lineBasicMaterial color="#22d3ee" />
+            <lineBasicMaterial color="#0284c7" />
           </line>
         ))}
 
       {isGuidesPhase && (
         <Html position={[0, 0, 2.5]} center>
-          <div className="bg-slate-900/95 border border-cyan-400 text-cyan-300 text-[10px] font-mono px-2 py-0.5 rounded shadow whitespace-nowrap">
+          <div className="bg-white/95 border border-cyan-400 text-cyan-700 text-[10px] font-mono px-2 py-0.5 rounded shadow whitespace-nowrap">
             ⇡ 4 Boundary Guide Curves (Tangency Constraints)
           </div>
         </Html>
@@ -218,7 +218,7 @@ export default function CadLoftMesh({
       {loftGeo && (
         <mesh geometry={loftGeo} castShadow receiveShadow>
           <meshStandardMaterial
-            color={isCompletedPhase ? '#64748b' : '#818cf8'}
+            color={isCompletedPhase ? '#a9b4c0' : '#6366f1'}
             metalness={isCompletedPhase ? 0.85 : 0.4}
             roughness={isCompletedPhase ? 0.25 : 0.35}
             wireframe={wireframe}
@@ -235,13 +235,13 @@ export default function CadLoftMesh({
         <>
           <mesh position={[0, Y1, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <circleGeometry args={[2.2, 32]} />
-            <meshStandardMaterial color="#475569" metalness={0.8} roughness={0.3} side={THREE.DoubleSide} />
+            <meshStandardMaterial color="#b4bec9" metalness={0.75} roughness={0.3} side={THREE.DoubleSide} />
           </mesh>
 
           <Html position={[0, -3.6, 0]} center>
-            <div className="bg-slate-900/95 border border-emerald-400 text-emerald-300 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
+            <div className="bg-white/95 border border-emerald-400 text-emerald-700 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
               <span className="font-bold">Lofted Solid Complete:</span>
-              <span className="text-white">Continuous G2 Transition Duct</span>
+              <span className="text-slate-900">Continuous G2 Transition Duct</span>
             </div>
           </Html>
         </>

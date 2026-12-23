@@ -93,7 +93,7 @@ export default function CadPatternMesh({
           <mesh position={[0, 0, 0]} castShadow receiveShadow>
             <cylinderGeometry args={[5.2, 5.2, 0.8, 48]} />
             <meshStandardMaterial
-              color={isCompletedPhase ? '#64748b' : '#334155'}
+              color={isCompletedPhase ? '#a9b4c0' : '#8693a3'}
               metalness={0.85}
               roughness={0.25}
               wireframe={wireframe}
@@ -106,24 +106,24 @@ export default function CadPatternMesh({
           {/* Central Flange Hub */}
           <mesh position={[0, 0.8, 0]} castShadow receiveShadow>
             <cylinderGeometry args={[2.2, 2.4, 0.8, 36]} />
-            <meshStandardMaterial color="#475569" metalness={0.85} roughness={0.3} />
+            <meshStandardMaterial color="#b4bec9" metalness={0.8} roughness={0.3} />
           </mesh>
 
           {/* Central Bore Hole */}
           <mesh position={[0, 0.4, 0]}>
             <cylinderGeometry args={[1.2, 1.2, 1.7, 32]} />
-            <meshStandardMaterial color="#0b0f19" roughness={0.9} />
+            <meshStandardMaterial color="#3a4552" roughness={0.9} />
           </mesh>
 
           {/* Pitch Circle Diameter (PCD) Reference Guide */}
           <lineLoop geometry={pcdRingGeo}>
-            <lineBasicMaterial color="#22d3ee" />
+            <lineBasicMaterial color="#0284c7" />
           </lineLoop>
 
           {/* Center Rotation Axis Line */}
           {/* @ts-expect-error: Three.js <line> conflicts with SVG intrinsic element type */}
           <line geometry={axisGeo}>
-            <lineBasicMaterial color="#f59e0b" />
+            <lineBasicMaterial color="#d97706" />
           </line>
 
           {/* Pattern Instances (Bolt Holes) */}
@@ -142,7 +142,7 @@ export default function CadPatternMesh({
                 <mesh position={[0, 0.1, 0]}>
                   <cylinderGeometry args={[0.55, 0.55, 0.85, 24]} />
                   <meshStandardMaterial
-                    color="#0f172a"
+                    color="#3a4552"
                     metalness={0.2}
                     roughness={0.8}
                     wireframe={wireframe}
@@ -153,8 +153,8 @@ export default function CadPatternMesh({
                 <mesh position={[0, 0.42, 0]} rotation={[-Math.PI / 2, 0, 0]}>
                   <ringGeometry args={[0.35, 0.55, 24]} />
                   <meshStandardMaterial
-                    color={isSeed ? '#f59e0b' : '#38bdf8'}
-                    emissive={isSeed ? '#f59e0b' : '#0284c7'}
+                    color={isSeed ? '#d97706' : '#2563eb'}
+                    emissive={isSeed ? '#d97706' : '#1d4ed8'}
                     emissiveIntensity={0.6}
                     side={THREE.DoubleSide}
                   />
@@ -163,7 +163,7 @@ export default function CadPatternMesh({
                 {/* Seed Feature Badge on Instance 0 */}
                 {isSeed && (
                   <Html position={[0, 1.2, 0]} center>
-                    <div className="bg-amber-500/20 border border-amber-400 text-amber-400 text-[10px] font-mono font-bold px-2 py-0.5 rounded shadow whitespace-nowrap">
+                    <div className="bg-amber-50 border border-amber-400 text-amber-700 text-[10px] font-mono font-bold px-2 py-0.5 rounded shadow whitespace-nowrap">
                       ★ SEED FEATURE #1 (0°)
                     </div>
                   </Html>
@@ -172,7 +172,7 @@ export default function CadPatternMesh({
                 {/* Instance Index Badge */}
                 {!isSeed && isReplicatingPhase && i === activeInstanceCount - 1 && (
                   <Html position={[0, 0.8, 0]} center>
-                    <div className="bg-sky-500/20 border border-sky-400 text-sky-400 text-[9px] font-mono px-1.5 py-0.5 rounded shadow whitespace-nowrap animate-pulse">
+                    <div className="bg-sky-50 border border-sky-400 text-sky-700 text-[9px] font-mono px-1.5 py-0.5 rounded shadow whitespace-nowrap animate-pulse">
                       #{i + 1} ({Math.round((angle * 180) / Math.PI)}°)
                     </div>
                   </Html>
@@ -184,19 +184,19 @@ export default function CadPatternMesh({
           {/* HUD Annotations */}
           {isSeedPhase && (
             <Html position={[0, -1.8, 0]} center>
-              <div className="bg-slate-900/95 border border-amber-400 text-amber-300 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
+              <div className="bg-white/95 border border-amber-400 text-amber-700 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
                 <span>PCD Guide:</span>
-                <span className="text-white font-bold">Ø70.0 mm</span>
-                <span className="text-slate-300">(Seed Hole: Ø11 mm C'Bore)</span>
+                <span className="text-slate-900 font-bold">Ø70.0 mm</span>
+                <span className="text-slate-500">(Seed Hole: Ø11 mm C'Bore)</span>
               </div>
             </Html>
           )}
 
           {isCompletedPhase && (
             <Html position={[0, -2.2, 0]} center>
-              <div className="bg-slate-900/95 border border-emerald-400 text-emerald-300 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
+              <div className="bg-white/95 border border-emerald-400 text-emerald-700 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
                 <span className="font-bold">Circular Pattern Complete:</span>
-                <span className="text-white font-mono">{N}× Holes on Ø70 mm PCD (Equal Spacing)</span>
+                <span className="text-slate-900 font-mono">{N}× Holes on Ø70 mm PCD (Equal Spacing)</span>
               </div>
             </Html>
           )}
@@ -208,7 +208,7 @@ export default function CadPatternMesh({
           <mesh position={[0, -0.3, 0]} castShadow receiveShadow>
             <boxGeometry args={[8.8, 0.6, 5.8]} />
             <meshStandardMaterial
-              color={isCompletedPhase ? '#64748b' : '#334155'}
+              color={isCompletedPhase ? '#a9b4c0' : '#8693a3'}
               metalness={0.8}
               roughness={0.25}
               wireframe={wireframe}
@@ -223,11 +223,11 @@ export default function CadPatternMesh({
             <group position={[1.5, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
               <mesh position={[0, 0.8, 0]}>
                 <cylinderGeometry args={[0.03, 0.03, 1.6, 12]} />
-                <meshBasicMaterial color="#38bdf8" />
+                <meshBasicMaterial color="#2563eb" />
               </mesh>
               <mesh position={[0, 1.7, 0]}>
                 <coneGeometry args={[0.12, 0.3, 12]} />
-                <meshBasicMaterial color="#38bdf8" />
+                <meshBasicMaterial color="#2563eb" />
               </mesh>
             </group>
 
@@ -235,11 +235,11 @@ export default function CadPatternMesh({
             <group position={[0, 0, 1.2]} rotation={[Math.PI / 2, 0, 0]}>
               <mesh position={[0, 0.6, 0]}>
                 <cylinderGeometry args={[0.03, 0.03, 1.2, 12]} />
-                <meshBasicMaterial color="#38bdf8" />
+                <meshBasicMaterial color="#2563eb" />
               </mesh>
               <mesh position={[0, 1.3, 0]}>
                 <coneGeometry args={[0.12, 0.3, 12]} />
-                <meshBasicMaterial color="#38bdf8" />
+                <meshBasicMaterial color="#2563eb" />
               </mesh>
             </group>
           </group>
@@ -254,13 +254,13 @@ export default function CadPatternMesh({
               <group key={i} position={[pos.x, 0, pos.z]}>
                 <mesh position={[0, 0.05, 0]}>
                   <cylinderGeometry args={[0.45, 0.45, 0.7, 24]} />
-                  <meshStandardMaterial color="#0f172a" roughness={0.8} />
+                  <meshStandardMaterial color="#3a4552" roughness={0.8} />
                 </mesh>
                 <mesh position={[0, 0.36, 0]} rotation={[-Math.PI / 2, 0, 0]}>
                   <ringGeometry args={[0.3, 0.45, 24]} />
                   <meshStandardMaterial
-                    color={isSeed ? '#f59e0b' : '#38bdf8'}
-                    emissive={isSeed ? '#f59e0b' : '#0284c7'}
+                    color={isSeed ? '#d97706' : '#2563eb'}
+                    emissive={isSeed ? '#d97706' : '#1d4ed8'}
                     emissiveIntensity={0.6}
                     side={THREE.DoubleSide}
                   />
@@ -268,7 +268,7 @@ export default function CadPatternMesh({
 
                 {isSeed && (
                   <Html position={[0, 0.8, 0]} center>
-                    <div className="bg-amber-500/20 border border-amber-400 text-amber-400 text-[10px] font-mono font-bold px-2 py-0.5 rounded shadow whitespace-nowrap">
+                    <div className="bg-amber-50 border border-amber-400 text-amber-700 text-[10px] font-mono font-bold px-2 py-0.5 rounded shadow whitespace-nowrap">
                       ★ SEED FEATURE #1
                     </div>
                   </Html>
@@ -279,9 +279,9 @@ export default function CadPatternMesh({
 
           {isCompletedPhase && (
             <Html position={[0, -1.8, 0]} center>
-              <div className="bg-slate-900/95 border border-emerald-400 text-emerald-300 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
+              <div className="bg-white/95 border border-emerald-400 text-emerald-700 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
                 <span className="font-bold">Linear Pattern Complete:</span>
-                <span className="text-white font-mono">{N} Instances (ΔX: 20 mm, ΔZ: 24 mm)</span>
+                <span className="text-slate-900 font-mono">{N} Instances (ΔX: 20 mm, ΔZ: 24 mm)</span>
               </div>
             </Html>
           )}

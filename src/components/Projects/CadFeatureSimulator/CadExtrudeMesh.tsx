@@ -126,10 +126,10 @@ export default function CadExtrudeMesh({
         args={[10, 8]}
         cellSize={1}
         cellThickness={0.6}
-        cellColor="#1e293b"
+        cellColor="#cbd5e1"
         sectionSize={4}
         sectionThickness={1}
-        sectionColor="#164e63"
+        sectionColor="#93b4dc"
         fadeDistance={20}
         infiniteGrid={false}
         rotation={[Math.PI / 2, 0, 0]}
@@ -139,7 +139,7 @@ export default function CadExtrudeMesh({
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
         <planeGeometry args={[10, 8]} />
         <meshBasicMaterial
-          color="#0d1b2a"
+          color="#e6eef9"
           transparent
           opacity={isSketchPhase || isVectorPhase ? 0.65 : 0.2}
           side={THREE.DoubleSide}
@@ -150,22 +150,22 @@ export default function CadExtrudeMesh({
       <group rotation={[-Math.PI / 2, 0, 0]}>
         {outerGeo && (
           <lineLoop geometry={outerGeo}>
-            <lineBasicMaterial color="#38bdf8" />
+            <lineBasicMaterial color="#2563eb" />
           </lineLoop>
         )}
         {pocketGeo && (
           <lineLoop geometry={pocketGeo}>
-            <lineBasicMaterial color="#22d3ee" />
+            <lineBasicMaterial color="#0284c7" />
           </lineLoop>
         )}
         {hole1Geo && (
           <lineLoop geometry={hole1Geo}>
-            <lineBasicMaterial color="#22d3ee" />
+            <lineBasicMaterial color="#0284c7" />
           </lineLoop>
         )}
         {hole2Geo && (
           <lineLoop geometry={hole2Geo}>
-            <lineBasicMaterial color="#22d3ee" />
+            <lineBasicMaterial color="#0284c7" />
           </lineLoop>
         )}
       </group>
@@ -175,14 +175,14 @@ export default function CadExtrudeMesh({
         <group position={[0, 0, 0]}>
           <mesh position={[0, currentHeight / 2 + 0.5, 0]}>
             <cylinderGeometry args={[0.06, 0.06, Math.max(1, currentHeight + 1), 16]} />
-            <meshStandardMaterial color="#38bdf8" emissive="#0284c7" emissiveIntensity={0.6} />
+            <meshStandardMaterial color="#2563eb" emissive="#1d4ed8" emissiveIntensity={0.15} />
           </mesh>
           <mesh position={[0, currentHeight + 1.2, 0]}>
             <coneGeometry args={[0.25, 0.6, 16]} />
-            <meshStandardMaterial color="#22d3ee" emissive="#0ea5e9" emissiveIntensity={0.8} />
+            <meshStandardMaterial color="#0284c7" emissive="#0284c7" emissiveIntensity={0.2} />
           </mesh>
           <Html position={[1.2, currentHeight / 2 + 0.6, 0]} center>
-            <div className="bg-slate-900/95 border border-sky-400 text-sky-300 font-mono text-[11px] px-2 py-0.5 rounded shadow-lg whitespace-nowrap">
+            <div className="bg-white/95 border border-sky-400 text-sky-700 font-mono text-[11px] px-2 py-0.5 rounded shadow-lg whitespace-nowrap">
               ↑ NORMAL VECTOR (+Y)
             </div>
           </Html>
@@ -193,7 +193,7 @@ export default function CadExtrudeMesh({
       {(isExtrudingPhase || isVectorPhase) && outerGeo && (
         <group position={[0, currentHeight, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <lineLoop geometry={outerGeo}>
-            <lineBasicMaterial color="#a5f3fc" />
+            <lineBasicMaterial color="#60a5fa" />
           </lineLoop>
         </group>
       )}
@@ -208,7 +208,7 @@ export default function CadExtrudeMesh({
           receiveShadow
         >
           <meshStandardMaterial
-            color={isCompletedPhase ? '#64748b' : '#38bdf8'}
+            color={isCompletedPhase ? '#a9b4c0' : '#2563eb'}
             metalness={isCompletedPhase ? 0.85 : 0.4}
             roughness={isCompletedPhase ? 0.25 : 0.4}
             wireframe={wireframe}
@@ -222,20 +222,20 @@ export default function CadExtrudeMesh({
       {/* Dimension HUD Labels */}
       {isSketchPhase && (
         <Html position={[0, 0.4, 3.2]} center>
-          <div className="bg-slate-900/95 border border-blue-400 text-blue-300 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
+          <div className="bg-white/95 border border-blue-400 text-blue-700 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
             <span>📐 Profile Sketch:</span>
-            <span className="text-white font-bold">80 mm × 50 mm</span>
-            <span className="text-slate-300">(Ø25 mm Center Pocket)</span>
+            <span className="text-slate-900 font-bold">80 mm × 50 mm</span>
+            <span className="text-slate-500">(Ø25 mm Center Pocket)</span>
           </div>
         </Html>
       )}
 
       {(isExtrudingPhase || isCompletedPhase) && (
         <Html position={[4.5, currentHeight / 2, 0]} center>
-          <div className="bg-slate-900/95 border border-emerald-400 text-emerald-300 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex flex-col gap-0.5 whitespace-nowrap">
+          <div className="bg-white/95 border border-emerald-400 text-emerald-700 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex flex-col gap-0.5 whitespace-nowrap">
             <span className="font-bold">Extrusion Depth:</span>
-            <span className="text-white text-xs font-bold">{(currentHeight * 10).toFixed(1)} mm</span>
-            <span className="text-[10px] text-slate-300">Condition: Blind Normal</span>
+            <span className="text-slate-900 text-xs font-bold">{(currentHeight * 10).toFixed(1)} mm</span>
+            <span className="text-[10px] text-slate-500">Condition: Blind Normal</span>
           </div>
         </Html>
       )}

@@ -105,18 +105,18 @@ export default function CadRevolveMesh({
       <group>
         {/* @ts-expect-error: Three.js <line> conflicts with SVG intrinsic element type */}
         <line geometry={axisGeo}>
-          <lineBasicMaterial color="#f59e0b" />
+          <lineBasicMaterial color="#d97706" />
         </line>
         <mesh position={[0, -4.8, 0]}>
           <sphereGeometry args={[0.08, 12, 12]} />
-          <meshBasicMaterial color="#f59e0b" />
+          <meshBasicMaterial color="#d97706" />
         </mesh>
         <mesh position={[0, 4.8, 0]}>
           <sphereGeometry args={[0.08, 12, 12]} />
-          <meshBasicMaterial color="#f59e0b" />
+          <meshBasicMaterial color="#d97706" />
         </mesh>
         <Html position={[0, 5.1, 0]} center>
-          <div className="bg-surface-elevated/90 border border-amber-400 text-amber-400 font-mono text-[10px] px-2 py-0.5 rounded shadow-lg whitespace-nowrap">
+          <div className="bg-white/95 border border-amber-400 text-amber-700 font-mono text-[10px] px-2 py-0.5 rounded shadow-lg whitespace-nowrap">
             ℄ AXIS OF REVOLUTION
           </div>
         </Html>
@@ -124,14 +124,14 @@ export default function CadRevolveMesh({
 
       {/* 2D Half-Profile Outline (Base sketch at angle = 0) */}
       <lineLoop geometry={profileLineGeo}>
-        <lineBasicMaterial color="#38bdf8" />
+        <lineBasicMaterial color="#2563eb" />
       </lineLoop>
 
       {/* Leading Edge Profile Face (rotates with current angle) */}
       {isRotatingPhase && (
         <group rotation={[0, -currentAngle, 0]}>
           <lineLoop geometry={profileLineGeo}>
-            <lineBasicMaterial color="#22d3ee" />
+            <lineBasicMaterial color="#0284c7" />
           </lineLoop>
         </group>
       )}
@@ -141,10 +141,10 @@ export default function CadRevolveMesh({
         <group position={[0, 0, 0]}>
           <mesh rotation={[Math.PI / 2, 0, 0]}>
             <ringGeometry args={[2.35, 2.45, 48, 1, 0, isSketchPhase ? Math.PI * 2 : currentAngle]} />
-            <meshBasicMaterial color="#f59e0b" transparent opacity={0.6} side={THREE.DoubleSide} />
+            <meshBasicMaterial color="#d97706" transparent opacity={0.6} side={THREE.DoubleSide} />
           </mesh>
           <Html position={[Math.cos(currentAngle / 2) * 2.8, 0, Math.sin(currentAngle / 2) * 2.8]} center>
-            <div className="bg-slate-900/95 border border-sky-400 text-sky-300 text-[10px] font-mono px-1.5 py-0.5 rounded shadow whitespace-nowrap">
+            <div className="bg-white/95 border border-sky-400 text-sky-700 text-[10px] font-mono px-1.5 py-0.5 rounded shadow whitespace-nowrap">
               ↻ θ = {angleDeg}°
             </div>
           </Html>
@@ -155,7 +155,7 @@ export default function CadRevolveMesh({
       {latheGeo && (
         <mesh geometry={latheGeo} castShadow receiveShadow>
           <meshStandardMaterial
-            color={isCompletedPhase ? '#94a3b8' : '#38bdf8'}
+            color={isCompletedPhase ? '#94a3b8' : '#2563eb'}
             metalness={isCompletedPhase ? 0.85 : 0.5}
             roughness={isCompletedPhase ? 0.2 : 0.35}
             wireframe={wireframe}
@@ -170,19 +170,19 @@ export default function CadRevolveMesh({
       {/* Dimension & Feature HUD Indicators */}
       {isSketchPhase && (
         <Html position={[3.2, 0, 0]} center>
-          <div className="bg-slate-900/95 border border-blue-400 text-blue-300 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex flex-col gap-0.5 whitespace-nowrap">
+          <div className="bg-white/95 border border-blue-400 text-blue-700 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex flex-col gap-0.5 whitespace-nowrap">
             <span className="font-bold">2D Half-Profile:</span>
-            <span className="text-white text-[10px]">Max OD: Ø48 mm | Length: 70 mm</span>
-            <span className="text-slate-300 text-[10px]">Bearing Journals: Ø20 &amp; Ø32 mm</span>
+            <span className="text-slate-900 text-[10px]">Max OD: Ø48 mm | Length: 70 mm</span>
+            <span className="text-slate-500 text-[10px]">Bearing Journals: Ø20 &amp; Ø32 mm</span>
           </div>
         </Html>
       )}
 
       {isCompletedPhase && (
         <Html position={[0, -4.2, 0]} center>
-          <div className="bg-slate-900/95 border border-emerald-400 text-emerald-300 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-2 whitespace-nowrap">
+          <div className="bg-white/95 border border-emerald-400 text-emerald-700 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-2 whitespace-nowrap">
             <span className="font-bold">360° Revolved Solid Complete:</span>
-            <span className="text-white font-mono">Turned CNC Stepped Shaft</span>
+            <span className="text-slate-900 font-mono">Turned CNC Stepped Shaft</span>
           </div>
         </Html>
       )}

@@ -183,25 +183,25 @@ export default function CadSweepMesh({
       {/* 3D Trajectory Centerline */}
       {/* @ts-expect-error: Three.js <line> conflicts with SVG intrinsic element type */}
       <line geometry={pathGeo}>
-        <lineBasicMaterial color="#f59e0b" />
+        <lineBasicMaterial color="#d97706" />
       </line>
 
       {/* Trajectory waypoint nodes */}
       {curve.points.map((pt, idx) => (
         <mesh key={idx} position={pt}>
           <sphereGeometry args={[0.07, 12, 12]} />
-          <meshBasicMaterial color="#f59e0b" />
+          <meshBasicMaterial color="#d97706" />
         </mesh>
       ))}
 
       {/* Starting Profile Ring */}
       <lineLoop geometry={startProfileGeo}>
-        <lineBasicMaterial color="#38bdf8" />
+        <lineBasicMaterial color="#2563eb" />
       </lineLoop>
 
       {isSketchPhase && (
         <Html position={[curve.points[0].x - 0.5, curve.points[0].y + 0.6, curve.points[0].z]} center>
-          <div className="bg-slate-900/95 border border-sky-400 text-sky-300 text-[10px] font-mono px-2 py-0.5 rounded shadow whitespace-nowrap">
+          <div className="bg-white/95 border border-sky-400 text-sky-700 text-[10px] font-mono px-2 py-0.5 rounded shadow whitespace-nowrap">
             ⨁ START PROFILE (Ø28 mm)
           </div>
         </Html>
@@ -211,18 +211,18 @@ export default function CadSweepMesh({
       {isSweepingPhase && (
         <group>
           <lineLoop geometry={profileRingGeo}>
-            <lineBasicMaterial color="#22d3ee" />
+            <lineBasicMaterial color="#0284c7" />
           </lineLoop>
 
           {/* Tangent arrow at sweep front */}
           <group position={currentPos} quaternion={arrowQuat}>
             <mesh position={[0, 0.4, 0]}>
               <cylinderGeometry args={[0.03, 0.03, 0.7, 12]} />
-              <meshBasicMaterial color="#22d3ee" />
+              <meshBasicMaterial color="#0284c7" />
             </mesh>
             <mesh position={[0, 0.8, 0]}>
               <coneGeometry args={[0.12, 0.3, 12]} />
-              <meshBasicMaterial color="#22d3ee" />
+              <meshBasicMaterial color="#0284c7" />
             </mesh>
           </group>
         </group>
@@ -232,7 +232,7 @@ export default function CadSweepMesh({
       {activeGeo && (
         <mesh geometry={activeGeo} castShadow receiveShadow>
           <meshStandardMaterial
-            color={isCompletedPhase ? '#64748b' : '#38bdf8'}
+            color={isCompletedPhase ? '#a9b4c0' : '#2563eb'}
             metalness={isCompletedPhase ? 0.85 : 0.4}
             roughness={isCompletedPhase ? 0.25 : 0.35}
             wireframe={wireframe}
@@ -259,7 +259,7 @@ export default function CadSweepMesh({
 
       {isSweepingPhase && (
         <Html position={[currentPos.x + 0.6, currentPos.y + 0.6, currentPos.z]} center>
-          <div className="bg-slate-900/95 border border-blue-400 text-blue-300 px-2 py-0.5 rounded text-[10px] font-mono shadow-lg whitespace-nowrap">
+          <div className="bg-white/95 border border-blue-400 text-blue-700 px-2 py-0.5 rounded text-[10px] font-mono shadow-lg whitespace-nowrap">
             ▶ Sweep Traversal: {Math.round(t * 100)}%
           </div>
         </Html>
@@ -267,10 +267,10 @@ export default function CadSweepMesh({
 
       {isCompletedPhase && (
         <Html position={[0, -2.6, 0]} center>
-          <div className="bg-slate-900/95 border border-emerald-400 text-emerald-300 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
+          <div className="bg-white/95 border border-emerald-400 text-emerald-700 px-2 py-1 rounded text-[11px] font-mono shadow-xl flex items-center gap-1.5 whitespace-nowrap">
             <span className="font-bold">Swept Conduit Solid:</span>
-            <span className="text-white">Seamless 3D Routed Pipe</span>
-            <span className="text-slate-300">(Ø28 mm OD)</span>
+            <span className="text-slate-900">Seamless 3D Routed Pipe</span>
+            <span className="text-slate-500">(Ø28 mm OD)</span>
           </div>
         </Html>
       )}
