@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, ChevronDown, ChevronRight, ListTree, Sparkles } 
 import { ALL_SUBS, BASE, PARTS, idFromPath, subPath } from './outline';
 import { CONTENT } from './content';
 const PumpLifecycleFilm = lazy(() => import('./visuals/pumpFilm/PumpLifecycleFilm'));
+const AeroCinematic = lazy(() => import('./gearbox/AeroCinematic'));
 
 /* Product Lifecycle Management — a calm, presentation-style module: an overview (title, the six-stage
    lifecycle film, the topics) and one lesson at a time with a quiet topic list beside it. */
@@ -56,6 +57,19 @@ function Overview({ onPick }: { onPick: (id: string) => void }) {
           How a product is planned, designed, tested, made, sold, serviced and finally recycled — and how PLM keeps the information for every one of those stages in one place.
         </p>
       </header>
+
+      {/* aircraft lifecycle film */}
+      <section aria-labelledby="plm-aero" className="space-y-4">
+        <div className="max-w-3xl">
+          <h2 id="plm-aero" className="text-[21px] font-bold text-[#0b2545]">
+            An aircraft, from concept to recycling
+          </h2>
+          <p className="mt-1 text-[15px] text-slate-600">Watch how PLM follows a complex product through every stage of its life.</p>
+        </div>
+        <Suspense fallback={<div className="grid aspect-video w-full place-items-center rounded-2xl bg-[#05070b] text-sm text-slate-400">Loading 3D aircraft film…</div>}>
+          <AeroCinematic />
+        </Suspense>
+      </section>
 
       {/* the lifecycle — the visual highlight of the page */}
       {gl && (

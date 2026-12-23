@@ -28,7 +28,7 @@ import {
 import { Benefit, Def, Example, IconCards, Key, Label, List, P, Points, Role, Steps, Table } from './ui';
 import { lazy, Suspense } from 'react';
 import { StageStrip } from './visuals/lifecycle';
-import { ProductHero, ProductShowcase, SectionHead, SimpleVsComplex } from './visuals/product';
+import { ProductHero, ProductShowcase, SimpleVsComplex } from './visuals/product';
 import { LifecycleHero, OrderStages, PumpJourney } from './visuals/journey';
 import { DesignRelease, PlmHero } from './visuals/plmIntro';
 import { CompareHero, LayerCompare, SortStatements } from './visuals/compare';
@@ -96,7 +96,6 @@ function StageBlock({ idx, intro, activities, numbered, example, role }: { idx: 
 
 const BomAnimation = lazy(() => import('./gearbox/BomAnimation'));
 const CadAnimation = lazy(() => import('./gearbox/CadAnimation'));
-const AeroCinematic = lazy(() => import('./gearbox/AeroCinematic'));
 const EcmAnimation = lazy(() => import('./gearbox/EcmAnimation'));
 const PdmAnimation = lazy(() => import('./gearbox/PdmAnimation'));
 
@@ -119,14 +118,6 @@ export const CONTENT: Record<string, SubContent> = {
         <PumpJourney />
         <OrderStages />
       </>
-    ),
-    after: () => (
-      <section className="space-y-3">
-        <SectionHead title="The same lifecycle for an aircraft" sub="A larger, more complex product passes through the same journey — from requirements to recycling." />
-        <Suspense fallback={<div className="grid aspect-video w-full place-items-center rounded-2xl bg-[#05070b] text-xs font-semibold text-slate-400">Loading 3D aircraft film…</div>}>
-          <AeroCinematic />
-        </Suspense>
-      </section>
     ),
     takeaway: "A product's lifecycle does not end at the sale — service, maintenance and end-of-life management are part of the journey too.",
   },
