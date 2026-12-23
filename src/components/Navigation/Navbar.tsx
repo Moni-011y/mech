@@ -128,31 +128,6 @@ export default function Navbar() {
         transition={{ duration: 0.4, ease: JITTER_EASE }}
         className="fixed top-0 inset-x-0 w-full z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm"
       >
-        {/* Lasak EDU Top Utility Bar */}
-        <div className="hidden lg:block bg-slate-50 border-b border-slate-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between text-xs font-medium text-slate-600">
-            <div className="flex items-center gap-6">
-              <span className="flex items-center gap-1.5 font-semibold text-slate-700">
-                <span className="w-2 h-2 rounded-full bg-blue-600" />
-                Mech Industrial Engineering Platform
-              </span>
-              <span className="text-slate-300">|</span>
-              <span className="font-mono text-[11px] text-slate-500">
-                ASME Y14.5 · ISO 1101 · ISO 286 · AGMA 2001
-              </span>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="text-slate-500 hidden xl:inline">Interactive CAD, GD&amp;T &amp; FEA Learning Suite</span>
-              <Link
-                to="/workflow?tab=design-engineer"
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors font-bold text-[11px]"
-              >
-                11-Stage Pipeline →
-              </Link>
-            </div>
-          </div>
-        </div>
-
         {/* Main Navbar */}
         <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
           <div className="flex items-center justify-between gap-4">
