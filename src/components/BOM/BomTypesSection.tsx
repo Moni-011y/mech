@@ -324,17 +324,17 @@ export default function BomTypesSection({ onBackToBom }: BomTypesSectionProps) {
         </div>
 
         {/* 3D Engineering Assembly Diagram */}
-        <div className="p-5 rounded-2xl bg-[#060d1a] border border-[#1e3a5f] flex flex-col space-y-4">
+        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm flex flex-col space-y-4">
           {/* Header */}
-          <div className="flex justify-between items-center w-full text-[11px] font-mono text-[#14b8a6]">
+          <div className="flex justify-between items-center w-full text-[11px] font-mono text-blue-700">
             <span className="font-bold tracking-wider">ENGINEERING ASSEMBLY REVEAL &amp; DEFINITION DIAGRAM</span>
-            <span className="text-[#64748b]">Focus: Product Functional Architecture</span>
+            <span className="text-slate-500">Focus: Product Functional Architecture</span>
           </div>
 
           {/* 3D Scene */}
           <Suspense
             fallback={
-              <div className="flex items-center justify-center h-[380px] text-xs font-mono text-[#14b8a6]">
+              <div className="flex items-center justify-center h-[380px] text-xs font-mono text-blue-600">
                 <span className="animate-pulse">Loading 3D scene…</span>
               </div>
             }
@@ -351,11 +351,11 @@ export default function BomTypesSection({ onBackToBom }: BomTypesSectionProps) {
           {/* Five Engineering Information Panels */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
             {([
-              { id: 'cad',      icon: '🧊', label: 'CAD COMPONENTS',    sub: 'Solid 3D Geometry',          detail: 'STEP AP242 parametric solids, feature-based models, assembly mates.', color: '#14b8a6' },
-              { id: 'assembly', icon: '🧩', label: 'ASSEMBLY STRUCTURE', sub: 'Component hierarchy',          detail: 'Kinematic mates, parent-child hierarchy, DOF constraints.',             color: '#38bdf8' },
-              { id: 'parts',    icon: '🔢', label: 'PART NUMBERS',       sub: 'e.g. ENG-402-A',             detail: 'ENG-401 Housing · ENG-402-A Shaft · ENG-403 Plate · ENG-404 Bolt.',   color: '#a78bfa' },
-              { id: 'material', icon: '🔬', label: 'MATERIAL',           sub: 'Steel / EN8 / Al 6061',      detail: 'EN8 shaft 580 MPa UTS, Al 6061-T6 plates, Grade 8.8 fasteners.',      color: '#fb923c' },
-              { id: 'specs',    icon: '📋', label: 'DESIGN SPECS',       sub: 'GD\u0026T \u0026 Fits Limits', detail: 'H7/f7 clearance fit, ±0.05 bilateral tol., Ra 1.6 µm finish.',        color: '#4ade80' },
+              { id: 'cad',      icon: '🧊', label: 'CAD COMPONENTS',    sub: 'Solid 3D Geometry',          detail: 'STEP AP242 parametric solids, feature-based models, assembly mates.', color: '#0d9488' },
+              { id: 'assembly', icon: '🧩', label: 'ASSEMBLY STRUCTURE', sub: 'Component hierarchy',          detail: 'Kinematic mates, parent-child hierarchy, DOF constraints.',             color: '#0284c7' },
+              { id: 'parts',    icon: '🔢', label: 'PART NUMBERS',       sub: 'e.g. ENG-402-A',             detail: 'ENG-401 Housing · ENG-402-A Shaft · ENG-403 Plate · ENG-404 Bolt.',   color: '#7c3aed' },
+              { id: 'material', icon: '🔬', label: 'MATERIAL',           sub: 'Steel / EN8 / Al 6061',      detail: 'EN8 shaft 580 MPa UTS, Al 6061-T6 plates, Grade 8.8 fasteners.',      color: '#ea580c' },
+              { id: 'specs',    icon: '📋', label: 'DESIGN SPECS',       sub: 'GD\u0026T \u0026 Fits Limits', detail: 'H7/f7 clearance fit, ±0.05 bilateral tol., Ra 1.6 µm finish.',        color: '#16a34a' },
             ] as const).map((panel) => {
               const active = selected3DPanel === panel.id;
               return (
@@ -368,12 +368,12 @@ export default function BomTypesSection({ onBackToBom }: BomTypesSectionProps) {
                   }}
                   className={`p-3 rounded-xl border text-left transition-all duration-200 flex flex-col gap-1 group ${
                     active
-                      ? 'bg-[#0f172a] shadow-lg'
-                      : 'bg-[#0a0f1e] border-[#1e3a5f] hover:border-opacity-60'
+                      ? 'bg-white shadow-md'
+                      : 'bg-slate-50 border-slate-200 hover:bg-white hover:border-slate-300'
                   }`}
                   style={{
                     borderColor: active ? panel.color : undefined,
-                    boxShadow: active ? `0 0 16px ${panel.color}30` : undefined,
+                    boxShadow: active ? `0 6px 18px -8px ${panel.color}55` : undefined,
                   }}
                 >
                   <div className="flex items-center gap-1.5">
@@ -385,9 +385,9 @@ export default function BomTypesSection({ onBackToBom }: BomTypesSectionProps) {
                       {panel.label}
                     </span>
                   </div>
-                  <span className="text-[10px] text-[#94a3b8] font-mono">{panel.sub}</span>
+                  <span className="text-[10px] text-slate-500 font-mono">{panel.sub}</span>
                   {active && (
-                    <p className="text-[10px] text-[#cbd5e1] leading-snug mt-1 border-t border-[#1e3a5f] pt-1">
+                    <p className="text-[10px] text-slate-700 leading-snug mt-1 border-t border-slate-200 pt-1">
                       {panel.detail}
                     </p>
                   )}
@@ -402,7 +402,7 @@ export default function BomTypesSection({ onBackToBom }: BomTypesSectionProps) {
             })}
           </div>
 
-          <p className="text-xs text-[#64748b] text-center max-w-lg mx-auto">
+          <p className="text-xs text-slate-500 text-center max-w-lg mx-auto">
             The EBOM focuses exclusively on the engineering definition and functional configuration of a product prior to manufacturing planning.
           </p>
         </div>
