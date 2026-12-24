@@ -112,7 +112,10 @@ const PumpLifecycleFilm = lazy(() => import('./pumpFilm/PumpLifecycleFilm'));
 function hasWebGL() {
   try {
     const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+    const g = (c.getContext('webgl2') || c.getContext('webgl')) as WebGLRenderingContext | null;
+    // release the probe context straight away: browsers only allow a few live contexts per page
+    g?.getExtension('WEBGL_lose_context')?.loseContext();
+    return !!g;
   } catch {
     return false;
   }

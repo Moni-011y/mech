@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type MutableRefObject } from 'react';
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type MutableRefObject, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import { Bloom, DepthOfField, EffectComposer, ToneMapping, Vignette, SMAA } from '@react-three/postprocessing';
@@ -83,6 +83,9 @@ function Driver({ ctl, def, veil, onTick, onEnd, dof }: { ctl: MutableRefObject<
 }
 
 function Effects({ quality, dof }: { quality: Quality; dof: MutableRefObject<DepthOfFieldEffect | null> }) {
+  const gl = useThree((st) => st.gl);
+  const ctx = gl.getContext();
+  if (ctx.isContextLost() || !ctx.getContextAttributes()) return null;
   if (quality === 'high')
     return (
       <EffectComposer multisampling={0}>
@@ -102,11 +105,43 @@ function Effects({ quality, dof }: { quality: Quality; dof: MutableRefObject<Dep
   );
 }
 
+/** keeps a 3D failure inside the film (instead of taking the whole page down) and offers a retry */
+class SceneBoundary extends Component<{ children: ReactNode; onFail: () => void }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onFail();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/** reports when the browser drops the WebGL context (too many 3D views open, GPU reset, …) */
+function ContextWatch({ onLost }: { onLost: () => void }) {
+  const gl = useThree((st) => st.gl);
+  useEffect(() => {
+    const el = gl.domElement;
+    const lost = (e: Event) => {
+      e.preventDefault();
+      onLost();
+    };
+    el.addEventListener('webglcontextlost', lost);
+    return () => el.removeEventListener('webglcontextlost', lost);
+  }, [gl, onLost]);
+  return null;
+}
+
 export default function PumpLifecycleFilm() {
   const [stage, setStage] = useState(0);
   const [ui, setUi] = useState({ t: 0, playing: false });
   const [quality, setQuality] = useState<Quality>(initialQuality);
   const [visible, setVisible] = useState(false);
+  const [glDown, setGlDown] = useState(false);
+  const [glTry, setGlTry] = useState(0);
+  const onGlDown = useCallback(() => setGlDown(true), []);
   const ctl = useRef<FilmCtl>({ t: 0, dt: 0, playing: false, speed: 1, ready: false, quality, focus: new THREE.Vector3(), invalidate: () => {} });
   const veil = useRef<HTMLDivElement>(null);
   const view = useRef<HTMLDivElement>(null);
@@ -229,10 +264,11 @@ export default function PumpLifecycleFilm() {
       {/* viewport */}
       {/* 16:9 (4:3 on phones), but never taller than the screen allows: tabs + video + controls stay in view together */}
       <div ref={view} className="relative w-full overflow-hidden [--ar:75cqw] sm:[--ar:56.25cqw]" style={{ background: def.bg, height: 'min(var(--ar), calc(100svh - 265px))', minHeight: 220 }}>
-        {visible && (
+        {visible && !glDown && (
+          <SceneBoundary key={glTry} onFail={onGlDown}>
           <FilmCtx.Provider value={ctl}>
             <Canvas
-              key={quality}
+              key={`${quality}-${glTry}`}
               frameloop="demand"
               shadows={{ type: THREE.PCFSoftShadowMap }}
               dpr={quality === 'high' ? [1, 1.75] : [1, 1.25]}
@@ -243,6 +279,7 @@ export default function PumpLifecycleFilm() {
               }}
               aria-label={`3D animation: ${STAGES[stage].title}`}
             >
+              <ContextWatch onLost={onGlDown} />
               <PerformanceMonitor onDecline={() => ctl.current.ready && ctl.current.t > 2 && setQuality('medium')} flipflops={2} />
               <color attach="background" args={[def.bg]} />
               <Driver ctl={ctl} def={def} veil={veil} onTick={onTick} onEnd={onEnd} dof={dof} />
@@ -252,8 +289,27 @@ export default function PumpLifecycleFilm() {
               <Effects quality={quality} dof={dof} />
             </Canvas>
           </FilmCtx.Provider>
+          </SceneBoundary>
         )}
         <div ref={veil} aria-hidden className="pointer-events-none absolute inset-0 bg-black" style={{ opacity: 1 }} />
+        {glDown && (
+          <div className="absolute inset-0 z-20 grid place-items-center bg-slate-50 p-6 text-center">
+            <div className="max-w-sm space-y-3">
+              <p className="text-sm font-semibold text-slate-800">The 3D view was paused by the browser.</p>
+              <p className="text-[13px] text-slate-500">This can happen when several 3D views are open at once. The stage text and controls below still work.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setGlDown(false);
+                  setGlTry((k) => k + 1);
+                }}
+                className="rounded-lg bg-blue-600 px-3 py-1.5 text-[13px] font-semibold text-white hover:bg-blue-700"
+              >
+                Reload 3D view
+              </button>
+            </div>
+          </div>
+        )}
         {/* what is happening right now */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-3 pt-10 sm:px-5 sm:pb-4">
           <AnimatePresence mode="wait">

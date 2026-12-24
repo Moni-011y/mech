@@ -18,7 +18,8 @@ function useWebGLAvailable(): boolean {
   useEffect(() => {
     try {
       const canvas = document.createElement('canvas');
-      const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+      const gl = (canvas.getContext('webgl2') || canvas.getContext('webgl')) as WebGLRenderingContext | null;
+      gl?.getExtension('WEBGL_lose_context')?.loseContext(); // free the probe context right away
       setAvailable(!!gl);
     } catch {
       setAvailable(false);
