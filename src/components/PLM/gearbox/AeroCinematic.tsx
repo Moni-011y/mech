@@ -1361,7 +1361,7 @@ class FilmBoundary extends Component<{ children: ReactNode }, { failed: boolean 
   }
 }
 
-export default function AeroCinematic() {
+export default function AeroCinematic({ fitScreen }: { fitScreen?: number } = {}) {
   return (
     <FilmBoundary>
       <AnimationPlayer
@@ -1375,6 +1375,7 @@ export default function AeroCinematic() {
         backdrop="bg-[#060b14]"
         minDistance={0.5}
         maxPolarAngle={Math.PI * 0.6}
+        fitScreen={fitScreen}
       >
         <Stage />
       </AnimationPlayer>

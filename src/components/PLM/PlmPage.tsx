@@ -68,9 +68,7 @@ function Overview({ onPick }: { onPick: (id: string) => void }) {
         </div>
         <Suspense fallback={<div className="grid aspect-video w-full place-items-center rounded-2xl bg-[#05070b] text-sm text-slate-400">Loading 3D aircraft film…</div>}>
           {/* video + its control bar (~90px) fit one screen under the site header */}
-          <div className="mx-auto" style={{ maxWidth: 'min(100%, calc((100svh - 195px) * 16 / 9))' }}>
-            <AeroCinematic />
-          </div>
+          <AeroCinematic fitScreen={195} />
         </Suspense>
       </section>
 
@@ -97,7 +95,7 @@ function Overview({ onPick }: { onPick: (id: string) => void }) {
         {PARTS.map((p) => (
           <div key={p.id} className="space-y-3">
             <h3 className="text-[15px] font-semibold text-slate-500">{p.title}</h3>
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {p.chapters.map((c) => (
                 <button
                   key={c.id}
@@ -220,7 +218,7 @@ export default function PlmPage() {
 
   if (!current) {
     return (
-      <div className="sm-view mx-auto max-w-6xl py-2">
+      <div className="sm-view w-full py-2">
         <Overview onPick={pick} />
       </div>
     );

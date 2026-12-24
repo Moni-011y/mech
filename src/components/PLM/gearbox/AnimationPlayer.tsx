@@ -167,6 +167,7 @@ export default function AnimationPlayer({
   minDistance = 2.5,
   maxPolarAngle = Math.PI * 0.49,
   labels = { module: 'PLM', subject: 'the aircraft' },
+  fitScreen,
 }: {
   title: string;
   duration: number;
@@ -181,6 +182,8 @@ export default function AnimationPlayer({
   dark?: boolean;
   /** tailwind gradient classes replacing the default dark backdrop (only with `dark`) */
   backdrop?: string;
+  /** fill the available width but cap the viewport height to the screen minus this many px (so the controls stay visible) */
+  fitScreen?: number;
   /** custom camera path (overrides the keyframe interpolation of `camera`, which then only seeds the start) */
   cameraAt?: (t: number) => CamKey;
   minDistance?: number;
@@ -291,7 +294,7 @@ export default function AnimationPlayer({
 
   return (
     <div className="space-y-3">
-      <div ref={wrap} className={`overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-[0_18px_40px_-28px_rgba(15,40,80,.6)] ${fs ? 'flex flex-col bg-slate-50' : ''}`}>
+      <div ref={wrap} className={`@container overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-[0_18px_40px_-28px_rgba(15,40,80,.6)] ${fs ? 'flex flex-col bg-slate-50' : ''}`}>
         <div className="flex items-center justify-between gap-3 border-b border-blue-100 bg-gradient-to-r from-blue-50 to-white px-3.5 py-2">
           <div className="font-mono text-[11px] font-extrabold uppercase tracking-[0.12em] text-slate-600">{title}</div>
           <div className="flex items-center gap-3 font-mono text-[11px] font-bold text-blue-700">
@@ -300,7 +303,10 @@ export default function AnimationPlayer({
           </div>
         </div>
 
-        <div className={fs ? 'min-h-0 flex-1' : 'aspect-video w-full'}>
+        <div
+          className={fs ? 'min-h-0 flex-1' : fitScreen ? 'w-full [--ar:56.25cqw]' : 'aspect-video w-full'}
+          style={!fs && fitScreen ? { height: `min(var(--ar), calc(100svh - ${fitScreen}px))`, minHeight: 240 } : undefined}
+        >
           <div ref={viewRef} className={`relative h-full w-full ${dark ? (backdrop ?? 'bg-gradient-to-b from-[#04122a] via-[#071d3d] to-[#0b2c57]') : 'bg-gradient-to-b from-[#eaf3fd] to-[#d7e6f7]'}`}>
             {near && (
               <CtlCtx.Provider value={ctl}>
