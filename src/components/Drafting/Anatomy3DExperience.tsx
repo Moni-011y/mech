@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, Text, Line } from '@react-three/drei';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { OrbitControls, Text, Line, Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 
 // ─── TYPES & DATA ─────────────────────────────────────────────────────────────
@@ -128,6 +128,11 @@ export const ANATOMY_STEPS: AnatomyStepData[] = [
 ];
 
 // ─── 3D MACHINED COMPONENT ───────────────────────────────────────────────────
+
+const HOLE_WALL = '#1d4ed8';
+const HOLE_RIM = '#f59e0b';
+// the extrude bevels shrink each cut hole by up to 0.04, so the linings sit just inside that
+const HOLE_BEVEL = 0.045;
 
 function MachinedMechanicalBlock({
   step,
@@ -273,34 +278,29 @@ function MachinedMechanicalBlock({
         />
       </mesh>
 
-      {/* Bore cylinder lining with chamfered rim */}
+      {/* Hole walls in a contrasting blue, with amber rims, so every hole stands out from the steel body */}
       <mesh position={[0, 0.4, 0]}>
-        <cylinderGeometry
-          args={[holeRadius + 0.002, holeRadius + 0.002, 0.85, 36, 1, true]}
-        />
-        <meshStandardMaterial
-          color="#64748b"
-          metalness={0.92}
-          roughness={0.16}
-          side={THREE.DoubleSide}
-        />
+        <cylinderGeometry args={[holeRadius - HOLE_BEVEL, holeRadius - HOLE_BEVEL, 0.9, 48, 1, true]} />
+        <meshStandardMaterial color={HOLE_WALL} metalness={0} roughness={0.85} envMapIntensity={0.15} side={THREE.DoubleSide} />
       </mesh>
+      {[-0.85, 0.85].map((x) => (
+        <mesh key={x} position={[x, 0.275, 0]}>
+          <cylinderGeometry args={[0.12 - HOLE_BEVEL, 0.12 - HOLE_BEVEL, 0.66, 32, 1, true]} />
+          <meshStandardMaterial color={HOLE_WALL} metalness={0} roughness={0.85} envMapIntensity={0.15} side={THREE.DoubleSide} />
+        </mesh>
+      ))}
 
-      {/* Subtle chamfer rings on holes */}
-      <mesh position={[0, 0.83, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[holeRadius, holeRadius + 0.035, 36]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.95} roughness={0.1} />
+      {/* Rims (chamfers) round each opening */}
+      <mesh position={[0, 0.835, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[holeRadius - HOLE_BEVEL, holeRadius + 0.02, 48]} />
+        <meshStandardMaterial color={HOLE_RIM} metalness={0.3} roughness={0.35} side={THREE.DoubleSide} />
       </mesh>
-
-      <mesh position={[-0.85, 0.57, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.12, 0.15, 24]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.9} roughness={0.2} />
-      </mesh>
-
-      <mesh position={[0.85, 0.57, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.12, 0.15, 24]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.9} roughness={0.2} />
-      </mesh>
+      {[-0.85, 0.85].map((x) => (
+        <mesh key={x} position={[x, 0.595, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[0.12 - HOLE_BEVEL, 0.15, 32]} />
+          <meshStandardMaterial color={HOLE_RIM} metalness={0.3} roughness={0.35} side={THREE.DoubleSide} />
+        </mesh>
+      ))}
     </group>
   );
 }
@@ -318,7 +318,7 @@ function Step1DrawingSheetVisual({ progress }: { progress: number }) {
       {/* Outer standardized drawing sheet background */}
       <mesh position={[0, 0, -0.02]} receiveShadow>
         <planeGeometry args={[5.2, 3.6]} />
-        <meshStandardMaterial color="#070d18" roughness={0.8} />
+        <meshStandardMaterial color="#f8fafc" roughness={0.8} />
       </mesh>
 
       {/* Sheet Boundary & Zones (Glowing Cyan) */}
@@ -340,7 +340,7 @@ function Step1DrawingSheetVisual({ progress }: { progress: number }) {
                 ]}
               />
             </bufferGeometry>
-            <lineBasicMaterial color="#14b8a6" linewidth={2} />
+            <lineBasicMaterial color="#0d9488" linewidth={2} />
           </lineLoop>
 
           {/* Inner 20mm margin frame */}
@@ -359,7 +359,7 @@ function Step1DrawingSheetVisual({ progress }: { progress: number }) {
                 ]}
               />
             </bufferGeometry>
-            <lineBasicMaterial color="#0d9488" linewidth={1} />
+            <lineBasicMaterial color="#0f766e" linewidth={1} />
           </lineLoop>
 
           {/* Coordinate zoning marks */}
@@ -367,7 +367,7 @@ function Step1DrawingSheetVisual({ progress }: { progress: number }) {
             <Line
               key={`zone-col-${i}`}
               points={[[x, 1.6, 0.005], [x, 1.45, 0.005]]}
-              color="#0d9488"
+              color="#0f766e"
               lineWidth={1}
             />
           ))}
@@ -375,7 +375,7 @@ function Step1DrawingSheetVisual({ progress }: { progress: number }) {
             <Line
               key={`zone-row-${i}`}
               points={[[-2.4, y, 0.005], [-2.25, y, 0.005]]}
-              color="#0d9488"
+              color="#0f766e"
               lineWidth={1}
             />
           ))}
@@ -402,14 +402,14 @@ function Step1DrawingSheetVisual({ progress }: { progress: number }) {
                   ]}
                 />
               </bufferGeometry>
-              <lineBasicMaterial color="#38bdf8" linewidth={1.5} />
+              <lineBasicMaterial color="#0284c7" linewidth={1.5} />
             </lineLoop>
             {/* Center hole circle */}
             <mesh>
               <ringGeometry args={[0.16, 0.18, 24]} />
-              <meshBasicMaterial color="#38bdf8" />
+              <meshBasicMaterial color="#0284c7" />
             </mesh>
-            <Text position={[0, -0.55, 0]} fontSize={0.08} color="#94a3b8">
+            <Text position={[0, -0.55, 0]} fontSize={0.08} color="#475569">
               TOP VIEW
             </Text>
           </group>
@@ -431,15 +431,15 @@ function Step1DrawingSheetVisual({ progress }: { progress: number }) {
                   ]}
                 />
               </bufferGeometry>
-              <lineBasicMaterial color="#38bdf8" linewidth={1.5} />
+              <lineBasicMaterial color="#0284c7" linewidth={1.5} />
             </lineLoop>
             {/* Raised boss step */}
             <Line
               points={[[-0.35, 0.3, 0], [-0.35, 0.5, 0], [0.35, 0.5, 0], [0.35, 0.3, 0]]}
-              color="#38bdf8"
+              color="#0284c7"
               lineWidth={1.5}
             />
-            <Text position={[0, -0.45, 0]} fontSize={0.08} color="#94a3b8">
+            <Text position={[0, -0.45, 0]} fontSize={0.08} color="#475569">
               FRONT VIEW
             </Text>
           </group>
@@ -461,9 +461,9 @@ function Step1DrawingSheetVisual({ progress }: { progress: number }) {
                   ]}
                 />
               </bufferGeometry>
-              <lineBasicMaterial color="#38bdf8" linewidth={1.5} />
+              <lineBasicMaterial color="#0284c7" linewidth={1.5} />
             </lineLoop>
-            <Text position={[0, -0.45, 0]} fontSize={0.08} color="#94a3b8">
+            <Text position={[0, -0.45, 0]} fontSize={0.08} color="#475569">
               SIDE VIEW
             </Text>
           </group>
@@ -473,13 +473,13 @@ function Step1DrawingSheetVisual({ progress }: { progress: number }) {
       {/* Sheet Formats Badge (A0 to A4) */}
       {formatProgress > 0 && (
         <group position={[1.2, 1.2, 0.02]}>
-          <Text position={[0, 0, 0]} fontSize={0.11} color="#14b8a6">
+          <Text position={[0, 0, 0]} fontSize={0.11} color="#0f766e">
             ISO 5457 SHEET SIZES
           </Text>
-          <Text position={[0, -0.15, 0]} fontSize={0.08} color="#cbd5e1">
+          <Text position={[0, -0.15, 0]} fontSize={0.08} color="#1e293b">
             A0: 841×1189 | A1: 594×841 | A2: 420×594
           </Text>
-          <Text position={[0, -0.28, 0]} fontSize={0.08} color="#cbd5e1">
+          <Text position={[0, -0.28, 0]} fontSize={0.08} color="#1e293b">
             A3: 297×420 (CURRENT) | A4: 210×297 mm
           </Text>
         </group>
@@ -501,16 +501,16 @@ function Step2DimensionsVisual({ progress }: { progress: number }) {
       {p1 > 0 && (
         <group position={[0, 0, 1.0]}>
           {/* Extension witness lines */}
-          <Line points={[[-1.2, 0, -0.1], [-1.2, 0, 0.2]]} color="#38bdf8" lineWidth={1.2} />
-          <Line points={[[1.2, 0, -0.1], [1.2, 0, 0.2]]} color="#38bdf8" lineWidth={1.2} />
+          <Line points={[[-1.2, 0, -0.1], [-1.2, 0, 0.2]]} color="#0284c7" lineWidth={1.2} />
+          <Line points={[[1.2, 0, -0.1], [1.2, 0, 0.2]]} color="#0284c7" lineWidth={1.2} />
           {/* Dimension line */}
           <Line
             points={[[-1.2 * p1, 0, 0.15], [1.2 * p1, 0, 0.15]]}
-            color="#38bdf8"
+            color="#0284c7"
             lineWidth={1.5}
           />
           {p1 > 0.6 && (
-            <Text position={[0, 0.12, 0.15]} fontSize={0.13} color="#38bdf8" font={undefined}>
+            <Text position={[0, 0.12, 0.15]} fontSize={0.13} color="#0369a1" font={undefined}>
               120 ±0.2 mm
             </Text>
           )}
@@ -520,11 +520,11 @@ function Step2DimensionsVisual({ progress }: { progress: number }) {
       {/* 2. Overall Width: 80 mm (Side dimension) */}
       {p2 > 0 && (
         <group position={[1.4, 0, 0]}>
-          <Line points={[[-0.1, 0, -0.8], [0.2, 0, -0.8]]} color="#38bdf8" lineWidth={1.2} />
-          <Line points={[[-0.1, 0, 0.8], [0.2, 0, 0.8]]} color="#38bdf8" lineWidth={1.2} />
+          <Line points={[[-0.1, 0, -0.8], [0.2, 0, -0.8]]} color="#0284c7" lineWidth={1.2} />
+          <Line points={[[-0.1, 0, 0.8], [0.2, 0, 0.8]]} color="#0284c7" lineWidth={1.2} />
           <Line
             points={[[0.15, 0, -0.8 * p2], [0.15, 0, 0.8 * p2]]}
-            color="#38bdf8"
+            color="#0284c7"
             lineWidth={1.5}
           />
           {p2 > 0.6 && (
@@ -532,7 +532,7 @@ function Step2DimensionsVisual({ progress }: { progress: number }) {
               position={[0.15, 0.12, 0]}
               rotation={[0, Math.PI / 2, 0]}
               fontSize={0.13}
-              color="#38bdf8"
+              color="#0369a1"
             >
               80 ±0.15 mm
             </Text>
@@ -546,19 +546,19 @@ function Step2DimensionsVisual({ progress }: { progress: number }) {
           {/* Leader line from hole center */}
           <Line
             points={[[0, 0, 0], [0.55 * p3, 0.35 * p3, 0], [1.1 * p3, 0.35 * p3, 0]]}
-            color="#14b8a6"
+            color="#0d9488"
             lineWidth={2}
           />
           <mesh position={[0, 0, 0]}>
             <sphereGeometry args={[0.04, 16, 16]} />
-            <meshBasicMaterial color="#14b8a6" />
+            <meshBasicMaterial color="#0d9488" />
           </mesh>
           {p3 > 0.5 && (
             <group position={[1.15, 0.35, 0]}>
-              <Text position={[0, 0.08, 0]} fontSize={0.13} color="#14b8a6" anchorX="left">
+              <Text position={[0, 0.08, 0]} fontSize={0.13} color="#0f766e" anchorX="left">
                 ⌀20 ±0.1 mm
               </Text>
-              <Text position={[0, -0.06, 0]} fontSize={0.09} color="#94a3b8" anchorX="left">
+              <Text position={[0, -0.06, 0]} fontSize={0.09} color="#475569" anchorX="left">
                 Limit: [19.90 – 20.10 mm]
               </Text>
             </group>
@@ -585,7 +585,7 @@ function Step3GdtVisual({ progress }: { progress: number }) {
           <mesh rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[2.7 * p1, 1.9 * p1]} />
             <meshStandardMaterial
-              color="#14b8a6"
+              color="#0d9488"
               transparent
               opacity={0.25}
               side={THREE.DoubleSide}
@@ -593,7 +593,7 @@ function Step3GdtVisual({ progress }: { progress: number }) {
           </mesh>
           <Line
             points={[[-1.35, 0, 0.95], [-1.35, -0.4, 0.95]]}
-            color="#14b8a6"
+            color="#0d9488"
             lineWidth={2}
           />
           {p1 > 0.5 && (
@@ -601,9 +601,9 @@ function Step3GdtVisual({ progress }: { progress: number }) {
               {/* Datum Flag [A] */}
               <mesh>
                 <boxGeometry args={[0.3, 0.2, 0.05]} />
-                <meshStandardMaterial color="#0f172a" />
+                <meshStandardMaterial color="#ffffff" />
               </mesh>
-              <Text position={[0, 0, 0.03]} fontSize={0.12} color="#14b8a6">
+              <Text position={[0, 0, 0.03]} fontSize={0.12} color="#0f766e">
                 DATUM A
               </Text>
             </group>
@@ -617,7 +617,7 @@ function Step3GdtVisual({ progress }: { progress: number }) {
           <mesh rotation={[0, Math.PI / 2, 0]}>
             <planeGeometry args={[1.8 * p2, 0.8 * p2]} />
             <meshStandardMaterial
-              color="#38bdf8"
+              color="#0284c7"
               transparent
               opacity={0.25}
               side={THREE.DoubleSide}
@@ -627,9 +627,9 @@ function Step3GdtVisual({ progress }: { progress: number }) {
             <group position={[-0.2, 0.5, 0]}>
               <mesh>
                 <boxGeometry args={[0.3, 0.2, 0.05]} />
-                <meshStandardMaterial color="#0f172a" />
+                <meshStandardMaterial color="#ffffff" />
               </mesh>
-              <Text position={[0, 0, 0.03]} fontSize={0.12} color="#38bdf8">
+              <Text position={[0, 0, 0.03]} fontSize={0.12} color="#0369a1">
                 DATUM B
               </Text>
             </group>
@@ -652,7 +652,7 @@ function Step3GdtVisual({ progress }: { progress: number }) {
           <mesh>
             <cylinderGeometry args={[0.07, 0.07, 1.1 * p3, 24, 1, true]} />
             <meshStandardMaterial
-              color="#14b8a6"
+              color="#0d9488"
               transparent
               opacity={0.35}
               wireframe
@@ -664,16 +664,16 @@ function Step3GdtVisual({ progress }: { progress: number }) {
           {p3 > 0.5 && (
             <group position={[0.6, 0.6, 0]}>
               {/* Leader to hole axis */}
-              <Line points={[[-0.6, 0, 0], [0, 0, 0]]} color="#14b8a6" lineWidth={2} />
+              <Line points={[[-0.6, 0, 0], [0, 0, 0]]} color="#0d9488" lineWidth={2} />
               {/* FCF Box: [ ⌖ | ⌀0.05 Ⓜ | A | B ] */}
               <mesh position={[0.6, 0, 0]}>
                 <boxGeometry args={[1.2, 0.28, 0.04]} />
-                <meshStandardMaterial color="#020617" />
+                <meshStandardMaterial color="#e2e8f0" />
               </mesh>
-              <Text position={[0.6, 0, 0.03]} fontSize={0.11} color="#14b8a6">
+              <Text position={[0.6, 0, 0.03]} fontSize={0.11} color="#0f766e">
                 ⌖ | ⌀0.05 Ⓜ | A | B
               </Text>
-              <Text position={[0.6, -0.22, 0]} fontSize={0.08} color="#94a3b8">
+              <Text position={[0.6, -0.22, 0]} fontSize={0.08} color="#475569">
                 Cylindrical Zone ⌀0.05 mm
               </Text>
             </group>
@@ -700,12 +700,12 @@ function Step4MaterialVisual({ progress }: { progress: number }) {
             <group position={[0.7, 0, 0]}>
               <mesh position={[0.8, 0, 0]}>
                 <boxGeometry args={[1.7, 0.32, 0.04]} />
-                <meshStandardMaterial color="#0f172a" />
+                <meshStandardMaterial color="#ffffff" />
               </mesh>
-              <Text position={[0.8, 0.05, 0.03]} fontSize={0.11} color="#c084fc">
+              <Text position={[0.8, 0.05, 0.03]} fontSize={0.11} color="#7e22ce">
                 MATL: EN8 (080M40) CARBON STEEL
               </Text>
-              <Text position={[0.8, -0.07, 0.03]} fontSize={0.08} color="#94a3b8">
+              <Text position={[0.8, -0.07, 0.03]} fontSize={0.08} color="#475569">
                 Condition: Normalized / Quenched & Tempered
               </Text>
             </group>
@@ -718,18 +718,18 @@ function Step4MaterialVisual({ progress }: { progress: number }) {
         <group position={[-1.2, 0.2, 0]}>
           <mesh position={[0, 0, 0]}>
             <boxGeometry args={[1.6, 0.7, 0.04]} />
-            <meshStandardMaterial color="#090d16" />
+            <meshStandardMaterial color="#f1f5f9" />
           </mesh>
-          <Text position={[0, 0.24, 0.03]} fontSize={0.09} color="#c084fc">
+          <Text position={[0, 0.24, 0.03]} fontSize={0.09} color="#7e22ce">
             EN8 SPECIFICATIONS
           </Text>
-          <Text position={[0, 0.1, 0.03]} fontSize={0.075} color="#cbd5e1">
+          <Text position={[0, 0.1, 0.03]} fontSize={0.075} color="#1e293b">
             Tensile Strength: 550 – 700 MPa
           </Text>
-          <Text position={[0, -0.02, 0.03]} fontSize={0.075} color="#cbd5e1">
+          <Text position={[0, -0.02, 0.03]} fontSize={0.075} color="#1e293b">
             Yield Strength: 280 MPa min
           </Text>
-          <Text position={[0, -0.14, 0.03]} fontSize={0.075} color="#cbd5e1">
+          <Text position={[0, -0.14, 0.03]} fontSize={0.075} color="#1e293b">
             Hardness: 200 – 255 HB | Machinability: 60%
           </Text>
         </group>
@@ -758,10 +758,10 @@ function Step5ManufacturingNotesVisual({ progress }: { progress: number }) {
           />
           {p1 > 0.6 && (
             <group position={[0.35, 0.4, 0]}>
-              <Text position={[0, 0, 0]} fontSize={0.12} color="#10b981">
+              <Text position={[0, 0, 0]} fontSize={0.12} color="#047857">
                 Ra 3.2 µm
               </Text>
-              <Text position={[0, -0.12, 0]} fontSize={0.08} color="#94a3b8">
+              <Text position={[0, -0.12, 0]} fontSize={0.08} color="#475569">
                 (Face Milled)
               </Text>
             </group>
@@ -776,7 +776,7 @@ function Step5ManufacturingNotesVisual({ progress }: { progress: number }) {
             <Line
               key={`toolpath-${idx}`}
               points={[[-0.6 * p2, 0, z], [0.6 * p2, 0, z]]}
-              color="#34d399"
+              color="#059669"
               lineWidth={1}
             />
           ))}
@@ -793,18 +793,18 @@ function Step5ManufacturingNotesVisual({ progress }: { progress: number }) {
         <group position={[-1.1, 0.85, 0]}>
           <mesh position={[0, 0, 0]}>
             <boxGeometry args={[1.5, 0.6, 0.04]} />
-            <meshStandardMaterial color="#090d16" />
+            <meshStandardMaterial color="#f1f5f9" />
           </mesh>
-          <Text position={[0, 0.18, 0.03]} fontSize={0.09} color="#34d399">
+          <Text position={[0, 0.18, 0.03]} fontSize={0.09} color="#047857">
             SHOP NOTES
           </Text>
-          <Text position={[0, 0.04, 0.03]} fontSize={0.075} color="#cbd5e1">
+          <Text position={[0, 0.04, 0.03]} fontSize={0.075} color="#1e293b">
             1. All sharp edges broken 0.5 × 45°
           </Text>
-          <Text position={[0, -0.08, 0.03]} fontSize={0.075} color="#cbd5e1">
+          <Text position={[0, -0.08, 0.03]} fontSize={0.075} color="#1e293b">
             2. Bore finish Ra 1.6 µm (Reamed)
           </Text>
-          <Text position={[0, -0.2, 0.03]} fontSize={0.075} color="#cbd5e1">
+          <Text position={[0, -0.2, 0.03]} fontSize={0.075} color="#1e293b">
             3. Deburr & degrease prior to CMM
           </Text>
         </group>
@@ -827,7 +827,7 @@ function Step6TitleBlockVisual({ progress }: { progress: number }) {
         <group>
           <mesh position={[0, 0, 0]}>
             <boxGeometry args={[1.9 * p1, 1.0 * p1, 0.03]} />
-            <meshStandardMaterial color="#020617" />
+            <meshStandardMaterial color="#e2e8f0" />
           </mesh>
           <lineLoop>
             <bufferGeometry>
@@ -844,7 +844,7 @@ function Step6TitleBlockVisual({ progress }: { progress: number }) {
                 ]}
               />
             </bufferGeometry>
-            <lineBasicMaterial color="#38bdf8" linewidth={2} />
+            <lineBasicMaterial color="#0284c7" linewidth={2} />
           </lineLoop>
         </group>
       )}
@@ -852,13 +852,13 @@ function Step6TitleBlockVisual({ progress }: { progress: number }) {
       {/* 2. Title, Part No, Scale, Projection Fields */}
       {p2 > 0 && (
         <group position={[0, 0.15, 0.025]}>
-          <Text position={[0, 0.18, 0]} fontSize={0.1} color="#38bdf8">
+          <Text position={[0, 0.18, 0]} fontSize={0.1} color="#0369a1">
             MOUNTING BEARING BASE
           </Text>
-          <Text position={[0, 0.05, 0]} fontSize={0.08} color="#cbd5e1">
+          <Text position={[0, 0.05, 0]} fontSize={0.08} color="#1e293b">
             DWG NO: DWG-MBB-2026-001 | REV 01
           </Text>
-          <Text position={[0, -0.07, 0]} fontSize={0.075} color="#94a3b8">
+          <Text position={[0, -0.07, 0]} fontSize={0.075} color="#475569">
             SCALE: 1:1 | UNITS: mm | PROJ: 1st ANGLE [◎⊞]
           </Text>
         </group>
@@ -867,14 +867,14 @@ function Step6TitleBlockVisual({ progress }: { progress: number }) {
       {/* 3. Approvals and Sign-offs */}
       {p3 > 0 && (
         <group position={[0, -0.22, 0.025]}>
-          <Line points={[[-0.9, 0.08, 0], [0.9, 0.08, 0]]} color="#38bdf8" lineWidth={1} />
-          <Text position={[-0.55, -0.02, 0]} fontSize={0.07} color="#94a3b8">
+          <Line points={[[-0.9, 0.08, 0], [0.9, 0.08, 0]]} color="#0284c7" lineWidth={1} />
+          <Text position={[-0.55, -0.02, 0]} fontSize={0.07} color="#475569">
             DRAWN: J. MILLER
           </Text>
-          <Text position={[0, -0.02, 0]} fontSize={0.07} color="#94a3b8">
+          <Text position={[0, -0.02, 0]} fontSize={0.07} color="#475569">
             CHECKED: D. KUMAR
           </Text>
-          <Text position={[0.55, -0.02, 0]} fontSize={0.07} color="#94a3b8">
+          <Text position={[0.55, -0.02, 0]} fontSize={0.07} color="#475569">
             APPVD: M. ROSS
           </Text>
         </group>
@@ -906,10 +906,10 @@ function Step7RevisionVisual({ progress }: { progress: number }) {
           />
           {p1 > 0.6 && (
             <group position={[1.25, 0.4, 0]}>
-              <Text position={[0, 0.08, 0]} fontSize={0.12} color="#f97316" anchorX="left">
+              <Text position={[0, 0.08, 0]} fontSize={0.12} color="#c2410c" anchorX="left">
                 MODIFIED: ⌀18.0 → ⌀20.0 mm
               </Text>
-              <Text position={[0, -0.06, 0]} fontSize={0.085} color="#fdba74" anchorX="left">
+              <Text position={[0, -0.06, 0]} fontSize={0.085} color="#c2410c" anchorX="left">
                 REV 01: Increased for bearing press fit
               </Text>
             </group>
@@ -922,7 +922,7 @@ function Step7RevisionVisual({ progress }: { progress: number }) {
         <group position={[-1.1, 1.0, 0]}>
           <mesh position={[0, 0, 0]}>
             <boxGeometry args={[1.8 * p2, 0.7 * p2, 0.04]} />
-            <meshStandardMaterial color="#0f172a" />
+            <meshStandardMaterial color="#ffffff" />
           </mesh>
           <lineLoop>
             <bufferGeometry>
@@ -943,16 +943,16 @@ function Step7RevisionVisual({ progress }: { progress: number }) {
           </lineLoop>
           {p2 > 0.6 && (
             <group position={[0, 0, 0.03]}>
-              <Text position={[0, 0.22, 0]} fontSize={0.09} color="#f97316">
+              <Text position={[0, 0.22, 0]} fontSize={0.09} color="#c2410c">
                 REVISION TABLE (ASME Y14.35)
               </Text>
-              <Text position={[0, 0.08, 0]} fontSize={0.08} color="#fdba74">
+              <Text position={[0, 0.08, 0]} fontSize={0.08} color="#c2410c">
                 REV 01 | ZONE: B3 | ECO-2026-104
               </Text>
-              <Text position={[0, -0.06, 0]} fontSize={0.075} color="#cbd5e1">
+              <Text position={[0, -0.06, 0]} fontSize={0.075} color="#1e293b">
                 Desc: Bore enlarged ⌀18 to ⌀20 mm
               </Text>
-              <Text position={[0, -0.18, 0]} fontSize={0.07} color="#94a3b8">
+              <Text position={[0, -0.18, 0]} fontSize={0.07} color="#475569">
                 Date: 2026-10-24 | Appvd: M. Ross
               </Text>
             </group>
@@ -963,7 +963,7 @@ function Step7RevisionVisual({ progress }: { progress: number }) {
       {/* 3. ECO Reference Badge */}
       {p3 > 0 && (
         <group position={[0, -0.5, 1.2]}>
-          <Text position={[0, 0, 0]} fontSize={0.11} color="#f97316">
+          <Text position={[0, 0, 0]} fontSize={0.11} color="#c2410c">
             ENGINEERING CHANGE ORDER ECO-104 ACTIVE
           </Text>
         </group>
@@ -977,13 +977,23 @@ function Step7RevisionVisual({ progress }: { progress: number }) {
 function CameraRig({
   selectedStep,
   viewPreset,
+  resetNonce,
 }: {
   selectedStep: number;
   viewPreset: 'iso' | 'top' | 'front';
+  resetNonce: number;
 }) {
   const currentStepData = ANATOMY_STEPS.find((s) => s.id === selectedStep) || ANATOMY_STEPS[0];
+  const controls = useThree((s) => s.controls) as unknown as { target: THREE.Vector3; update: () => void } | null;
+  // frames left to glide; once it reaches 0 the camera is the user's (drag to rotate, scroll to zoom)
+  const gliding = useRef(90);
+  useEffect(() => {
+    gliding.current = 90;
+  }, [selectedStep, viewPreset, resetNonce]);
 
   useFrame(({ camera }) => {
+    if (gliding.current <= 0) return;
+    gliding.current -= 1;
     let targetPos: THREE.Vector3;
     let targetLook: THREE.Vector3;
 
@@ -999,8 +1009,11 @@ function CameraRig({
       targetLook = new THREE.Vector3(...currentStepData.cameraTarget);
     }
 
-    camera.position.lerp(targetPos, 0.06);
-    camera.lookAt(targetLook);
+    camera.position.lerp(targetPos, 0.08);
+    if (controls) {
+      controls.target.lerp(targetLook, 0.08);
+      controls.update();
+    } else camera.lookAt(targetLook);
   });
 
   return null;
@@ -1010,6 +1023,7 @@ function CameraRig({
 
 export default function Anatomy3DExperience() {
   const [selectedStep, setSelectedStep] = useState<number>(1);
+  const [resetNonce, setResetNonce] = useState(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [progress, setProgress] = useState<number>(0);
   const [viewPreset, setViewPreset] = useState<'iso' | 'top' | 'front'>('iso');
@@ -1075,11 +1089,11 @@ export default function Anatomy3DExperience() {
         {/* ─── LEFT COLUMN: 3D VIEWPORT & CONTROLS ─── */}
         <div className="lg:col-span-8 space-y-4">
           {/* Viewport Card */}
-          <div className="relative bg-[#050811] rounded-2xl border-2 border-accent/40 shadow-2xl overflow-hidden flex flex-col">
+          <div className="relative bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden flex flex-col">
             {/* Top Toolbar / Badge Bar */}
-            <div className="p-3 sm:p-4 bg-slate-900/90 backdrop-blur-md border-b border-border/70 flex flex-wrap items-center justify-between gap-2 z-10">
+            <div className="p-3 sm:p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 z-10">
               <div className="flex items-center gap-2.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-accent animate-pulse shadow-[0_0_8px_#14b8a6]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-accent animate-pulse " />
                 <span className="text-xs font-mono font-bold text-accent tracking-wider uppercase">
                   STEP {currentStep.marker} OF 7 · {currentStep.title}
                 </span>
@@ -1128,7 +1142,7 @@ export default function Anatomy3DExperience() {
                   onClick={() => setShow2dOverlay(!show2dOverlay)}
                   className={`px-2.5 py-1 rounded-lg border transition flex items-center gap-1 ${
                     show2dOverlay
-                      ? 'bg-sky-500/20 text-sky-300 border-sky-500/50'
+                      ? 'bg-sky-500/20 text-sky-700 border-sky-500/50'
                       : 'bg-surface-elevated text-text-secondary border-border'
                   }`}
                   title="Toggle 2D Blueprint Markers Overlay"
@@ -1141,7 +1155,7 @@ export default function Anatomy3DExperience() {
             </div>
 
             {/* Canvas Container with Overlaid Interactive 2D Blueprint Markers */}
-            <div className="relative w-full h-[380px] sm:h-[460px] bg-gradient-to-b from-slate-950 via-[#070b14] to-black">
+            <div className="relative w-full h-[380px] sm:h-[460px] bg-gradient-to-b from-white via-slate-50 to-sky-50 cursor-grab active:cursor-grabbing">
               {/* R3F Canvas */}
               <Canvas
                 shadows
@@ -1149,7 +1163,8 @@ export default function Anatomy3DExperience() {
                 gl={{ antialias: true }}
               >
                 {/* Studio Lighting */}
-                <ambientLight intensity={0.55} />
+                <ambientLight intensity={0.75} />
+                <hemisphereLight args={['#ffffff', '#cbd5e1', 0.6]} />
                 <directionalLight
                   position={[6, 9, 6]}
                   intensity={1.8}
@@ -1157,14 +1172,23 @@ export default function Anatomy3DExperience() {
                   shadow-mapSize-width={1024}
                   shadow-mapSize-height={1024}
                 />
-                <directionalLight position={[-6, 4, -4]} intensity={0.7} color="#38bdf8" />
-                <pointLight position={[0, 4, 3]} intensity={0.9} color="#14b8a6" />
+                <directionalLight position={[-6, 4, -4]} intensity={0.6} color="#e0f2fe" />
+                <pointLight position={[0, 4, 3]} intensity={0.5} color="#ffffff" />
+
+                {/* Soft studio reflections (built locally, nothing is downloaded) so the steel reads light, not black */}
+                <Environment resolution={256}>
+                  <color attach="background" args={['#d3dce7']} />
+                  <Lightformer intensity={2.4} rotation-x={Math.PI / 2} position={[0, 8, 0]} scale={[10, 10, 1]} color="#ffffff" />
+                  <Lightformer intensity={1.4} rotation-y={Math.PI / 2} position={[-8, 2, 0]} scale={[8, 2.5, 1]} color="#eef5ff" />
+                  <Lightformer intensity={1.1} rotation-y={-Math.PI / 2} position={[8, 2, 0]} scale={[8, 2.5, 1]} color="#ffffff" />
+                  <Lightformer intensity={0.4} position={[0, 2, -8]} scale={[12, 4, 1]} color="#dbe7f5" />
+                </Environment>
 
                 {/* Ground grid */}
-                <gridHelper args={[8, 16, '#0f2233', '#0a1a28']} position={[0, -0.65, 0]} />
+                <gridHelper args={[8, 16, '#94a3b8', '#cbd5e1']} position={[0, -0.65, 0]} />
 
                 {/* Camera Rig that smoothly shifts focus for each step */}
-                <CameraRig selectedStep={selectedStep} viewPreset={viewPreset} />
+                <CameraRig selectedStep={selectedStep} viewPreset={viewPreset} resetNonce={resetNonce} />
 
                 {/* Main 3D Component */}
                 <MachinedMechanicalBlock step={selectedStep} progress={progress} />
@@ -1179,6 +1203,9 @@ export default function Anatomy3DExperience() {
                 {selectedStep === 7 && <Step7RevisionVisual progress={progress} />}
 
                 <OrbitControls
+                  makeDefault
+                  enableDamping
+                  dampingFactor={0.08}
                   enablePan={true}
                   enableZoom={true}
                   enableRotate={true}
@@ -1191,7 +1218,7 @@ export default function Anatomy3DExperience() {
               {show2dOverlay && (
                 <div className="absolute inset-0 pointer-events-none p-4 flex flex-col justify-between">
                   {/* Top Bar with Drawing Grid Coordinates & Revision Marker (7) */}
-                  <div className="flex justify-between items-center text-[10px] font-mono text-accent/60 bg-slate-950/40 backdrop-blur-sm p-1.5 rounded-lg border border-accent/20">
+                  <div className="flex justify-between items-center text-[10px] font-mono text-slate-600 bg-white/80 backdrop-blur-sm p-1.5 rounded-lg border border-slate-200">
                     <div className="flex items-center gap-3">
                       <span className="text-accent font-bold">ZONE A1</span>
                       <span>ZONE B2</span>
@@ -1205,7 +1232,7 @@ export default function Anatomy3DExperience() {
                       className={`pointer-events-auto flex items-center gap-1.5 px-2 py-1 rounded-lg border transition ${
                         selectedStep === 7
                           ? 'bg-orange-500 text-slate-950 font-bold border-orange-400 shadow-[0_0_12px_#f97316]'
-                          : 'bg-slate-900/80 text-orange-400 border-orange-500/50 hover:bg-orange-500/20'
+                          : 'bg-white/90 text-orange-600 border-orange-500/50 hover:bg-orange-500/20'
                       }`}
                       title="Step 7: Revision Control (REV 01 • ECO-104)"
                     >
@@ -1224,7 +1251,7 @@ export default function Anatomy3DExperience() {
                       className={`absolute top-4 left-4 pointer-events-auto w-8 h-8 rounded-full flex items-center justify-center font-mono font-bold text-xs border-2 shadow-lg transition-transform hover:scale-110 ${
                         selectedStep === 1
                           ? 'bg-accent text-slate-950 border-white shadow-[0_0_15px_#14b8a6] scale-110'
-                          : 'bg-slate-900/90 text-accent border-accent hover:bg-accent/20'
+                          : 'bg-white/90 text-teal-700 border-accent hover:bg-accent/20'
                       }`}
                       title="Step 1: Drawing Sheet Standards"
                     >
@@ -1237,7 +1264,7 @@ export default function Anatomy3DExperience() {
                       className={`absolute top-4 pointer-events-auto w-8 h-8 rounded-full flex items-center justify-center font-mono font-bold text-xs border-2 shadow-lg transition-transform hover:scale-110 ${
                         selectedStep === 2
                           ? 'bg-sky-400 text-slate-950 border-white shadow-[0_0_15px_#38bdf8] scale-110'
-                          : 'bg-slate-900/90 text-sky-400 border-sky-400 hover:bg-sky-500/20'
+                          : 'bg-white/90 text-sky-700 border-sky-400 hover:bg-sky-500/20'
                       }`}
                       title="Step 2: Dimensions & Tolerances"
                     >
@@ -1250,7 +1277,7 @@ export default function Anatomy3DExperience() {
                       className={`absolute right-6 top-1/3 pointer-events-auto w-8 h-8 rounded-full flex items-center justify-center font-mono font-bold text-xs border-2 shadow-lg transition-transform hover:scale-110 ${
                         selectedStep === 3
                           ? 'bg-accent text-slate-950 border-white shadow-[0_0_15px_#14b8a6] scale-110'
-                          : 'bg-slate-900/90 text-accent border-accent hover:bg-accent/20'
+                          : 'bg-white/90 text-teal-700 border-accent hover:bg-accent/20'
                       }`}
                       title="Step 3: GD&T Feature Control"
                     >
@@ -1263,7 +1290,7 @@ export default function Anatomy3DExperience() {
                       className={`absolute bottom-6 left-6 pointer-events-auto flex items-center gap-1.5 px-2.5 py-1 rounded-xl font-mono text-xs border-2 shadow-lg transition-transform hover:scale-105 ${
                         selectedStep === 4
                           ? 'bg-purple-500 text-slate-950 font-bold border-white shadow-[0_0_15px_#a855f7]'
-                          : 'bg-slate-900/90 text-purple-300 border-purple-500/60 hover:bg-purple-500/20'
+                          : 'bg-white/90 text-purple-700 border-purple-500/60 hover:bg-purple-500/20'
                       }`}
                       title="Step 4: Material Specifications"
                     >
@@ -1279,7 +1306,7 @@ export default function Anatomy3DExperience() {
                       className={`absolute bottom-6 left-1/3 pointer-events-auto flex items-center gap-1.5 px-2.5 py-1 rounded-xl font-mono text-xs border-2 shadow-lg transition-transform hover:scale-105 ${
                         selectedStep === 5
                           ? 'bg-emerald-500 text-slate-950 font-bold border-white shadow-[0_0_15px_#10b981]'
-                          : 'bg-slate-900/90 text-emerald-300 border-emerald-500/60 hover:bg-emerald-500/20'
+                          : 'bg-white/90 text-emerald-700 border-emerald-500/60 hover:bg-emerald-500/20'
                       }`}
                       title="Step 5: Manufacturing Notes"
                     >
@@ -1295,7 +1322,7 @@ export default function Anatomy3DExperience() {
                       className={`absolute bottom-6 right-6 pointer-events-auto flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-mono text-xs border-2 shadow-lg transition-transform hover:scale-105 ${
                         selectedStep === 6
                           ? 'bg-sky-400 text-slate-950 font-bold border-white shadow-[0_0_15px_#38bdf8]'
-                          : 'bg-slate-900/90 text-sky-300 border-sky-400/60 hover:bg-sky-400/20'
+                          : 'bg-white/90 text-sky-700 border-sky-400/60 hover:bg-sky-400/20'
                       }`}
                       title="Step 6: Title Block (ISO 7200)"
                     >
@@ -1309,13 +1336,13 @@ export default function Anatomy3DExperience() {
               )}
 
               {/* Viewport instruction label */}
-              <div className="absolute bottom-2 left-3 text-[9px] font-mono text-accent/50 bg-black/60 px-2 py-0.5 rounded border border-accent/10 backdrop-blur pointer-events-none">
+              <div className="absolute bottom-2 left-3 text-[9px] font-mono text-slate-600 bg-white/85 px-2 py-0.5 rounded border border-slate-200 backdrop-blur pointer-events-none">
                 3D CAD · DRAG TO ROTATE · SCROLL TO ZOOM · CLICK ANY MARKER
               </div>
             </div>
 
             {/* Bottom Playback & Timeline Controls Bar */}
-            <div className="p-3 sm:p-4 bg-slate-950/95 border-t border-border flex flex-col gap-3">
+            <div className="p-3 sm:p-4 bg-slate-50 border-t border-slate-200 flex flex-col gap-3">
               {/* Timeline Progress Bar */}
               <div className="space-y-1">
                 <div className="flex justify-between items-center text-[11px] font-mono text-text-secondary">
@@ -1324,7 +1351,7 @@ export default function Anatomy3DExperience() {
                     {Math.round(progress * 100)}% COMPLETE
                   </span>
                 </div>
-                <div className="relative w-full h-2 bg-slate-800 rounded-full overflow-hidden cursor-pointer">
+                <div className="relative w-full h-2 bg-slate-200 rounded-full overflow-hidden cursor-pointer">
                   <div
                     className="h-full bg-gradient-to-r from-teal-500 via-sky-400 to-accent transition-all duration-100"
                     style={{ width: `${progress * 100}%` }}
@@ -1347,7 +1374,7 @@ export default function Anatomy3DExperience() {
 
                   <button
                     onClick={handleReplay}
-                    className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-border text-xs font-mono transition flex items-center gap-1"
+                    className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-mono transition flex items-center gap-1"
                     title="Replay Current Step Sequence"
                   >
                     <span>↺</span>
@@ -1356,7 +1383,7 @@ export default function Anatomy3DExperience() {
 
                   <button
                     onClick={handlePrev}
-                    className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-border text-xs font-mono transition"
+                    className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-mono transition"
                     title="Previous Step"
                   >
                     ← PREV
@@ -1364,7 +1391,7 @@ export default function Anatomy3DExperience() {
 
                   <button
                     onClick={handleNext}
-                    className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-accent border border-accent/40 text-xs font-mono transition"
+                    className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-accent border border-accent/40 text-xs font-mono transition"
                     title="Next Step"
                   >
                     NEXT →
@@ -1373,8 +1400,11 @@ export default function Anatomy3DExperience() {
 
                 {/* Reset Camera button */}
                 <button
-                  onClick={() => setViewPreset('iso')}
-                  className="px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-text-secondary hover:text-white border border-border text-xs font-mono transition flex items-center gap-1"
+                  onClick={() => {
+                    setViewPreset('iso');
+                    setResetNonce((n) => n + 1);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-mono transition flex items-center gap-1"
                   title="Reset Camera View to Default"
                 >
                   <span>⟲</span>
@@ -1430,7 +1460,7 @@ export default function Anatomy3DExperience() {
                 onClick={() => handleSelectStep(step.id)}
                 className={`p-3.5 rounded-xl border transition-all cursor-pointer group flex items-start gap-3 select-none ${
                   isSelected
-                    ? 'bg-gradient-to-r from-accent/20 via-slate-900 to-surface border-accent shadow-lg shadow-accent/10 scale-[1.01]'
+                    ? 'bg-accent/10 border-accent shadow-md scale-[1.01]'
                     : 'bg-surface hover:bg-surface-elevated border-border/80 hover:border-accent/40'
                 }`}
               >
