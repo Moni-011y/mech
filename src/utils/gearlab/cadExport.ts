@@ -16,6 +16,7 @@ import { circle } from './profile';
 import { stepFile, type PrismSpec } from './stepExport';
 import { getUploadedSpec, specToPrisms } from './drawingSpec';
 import { getUploadedSolid } from './uploadedSolid';
+import { connectorPrisms } from './generators/connector';
 
 export type CadTarget = 'solidworks' | 'creo';
 
@@ -278,6 +279,12 @@ export function buildCreoStep(p: Params): CadScript {
   return { fileName: `${name}_Creo.stp`, nativeName: `${name}.prt`, text: stepFile(name, solids), features: [], bodies: solids.length };
 }
 
+export function buildConnectorStep(p: Params): CadScript {
+  const solids = connectorPrisms(p);
+  const name = `Panel_Connector_${Math.round(num(p, 'pins'))}pin_${fix(num(p, 'W'))}mm`;
+  return { fileName: `${name}.stp`, nativeName: `${name}.prt`, text: stepFile(name, solids), features: [], bodies: solids.length };
+}
+
 export function buildUploadStep(): CadScript {
   const sol = getUploadedSolid();
   if (sol) {
@@ -292,10 +299,11 @@ export function buildUploadStep(): CadScript {
 }
 
 /** Which targets work for a model. */
-export const cadSupports = (modelId: string, target: CadTarget) => (modelId === 'upload' ? target === 'creo' : CAD_SUPPORTED_MODELS.includes(modelId));
+export const cadSupports = (modelId: string, target: CadTarget) => (modelId === 'upload' || modelId === 'connector' ? target === 'creo' : CAD_SUPPORTED_MODELS.includes(modelId));
 
 export function cadScriptFor(modelId: string, target: CadTarget, p: Params): CadScript {
   if (modelId === 'upload') return buildUploadStep();
+  if (modelId === 'connector') return buildConnectorStep(p);
   if (!CAD_SUPPORTED_MODELS.includes(modelId)) throw new Error('This model does not have a CAD feature recipe yet. Only the Spur gear is supported.');
   return target === 'creo' ? buildCreoStep(p) : buildSolidworksScript(p);
 }

@@ -21,7 +21,7 @@ function saveText(text: string, name: string) {
 export default function CadExportPanel({ def, params, stale }: { def: ModelDef; params: Params; stale: boolean }) {
   const [open, setOpen] = useState(false);
   const [pick, setTarget] = useState<CadTarget>('solidworks');
-  const target: CadTarget = def.id === 'upload' ? 'creo' : pick;
+  const target: CadTarget = def.id === 'upload' || def.id === 'connector' ? 'creo' : pick;
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const info = CAD_TARGETS.find((t) => t.id === target)!;
   const supported = cadSupports(def.id, target);

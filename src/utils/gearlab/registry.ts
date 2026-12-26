@@ -15,6 +15,7 @@ import { flange } from './generators/flange';
 import { coupling } from './generators/coupling';
 import { boltnut } from './generators/boltnut';
 import { housing } from './generators/housing';
+import { connector } from './generators/connector';
 import { upload } from './generators/upload';
 
 export const MODELS: ModelDef[] = [
@@ -35,6 +36,7 @@ export const MODELS: ModelDef[] = [
   coupling,
   boltnut,
   housing,
+  connector,
   upload,
 ];
 
@@ -76,5 +78,6 @@ export const PRESETS: Preset[] = [
   { id: 'pair', label: 'Gear pair 1:2.5 (Z16/Z40, shifted)', model: 'pair', params: { m: 2, z1: 16, z2: 40, x1: 0.3, x2: -0.1, b: 20, bore1: 10, bore2: 22, beta: 0 } },
   { id: 'helpair', label: 'Helical pair β=15° (Z20/Z45)', model: 'pair', params: { m: 2, z1: 20, z2: 45, x1: 0, x2: 0, b: 24, bore1: 12, bore2: 25, beta: 15 } },
   { id: 'planetary', label: 'Planetary 4.5:1 (24/30/84, 3 planets)', model: 'planetary', params: { m: 1.5, zs: 24, zp: 30, n: 3, b: 14, rim: 6, bore: 10 } },
+  { id: 'j3conn', label: '2-pin panel connector J3 (HARN-002-J3-2P)', model: 'connector', params: { W: 24, pitch: 18, hole: 3.2, t: 2, corner: 1.5, shellD: 22, boreD: 16, shellL: 6, keyW: 2, recess: 2, bodyD: 16, bodyL: 15, wall: 1.5, pins: 2, pinD: 1.6, pinPitch: 7, tail: 3.5 } },
   { id: 'worm', label: 'Worm drive 30:1', model: 'worm', params: { m: 2.5, starts: 1, q: 10, z2: 30, len: 50, b: 20 } },
 ];
