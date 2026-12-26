@@ -27,6 +27,7 @@ function friendly(msg: string): string {
   if (/password should be at least|weak password/i.test(msg)) return 'Password is too weak: use at least 8 characters with letters and numbers.';
   if (/should be different from the old/i.test(msg)) return 'Choose a password different from your old one.';
   if (/could not find the function|schema cache|PGRST202/i.test(msg)) return 'The account database is not set up yet: the site owner must run supabase/setup.sql in Supabase.';
+  if (/database error saving new user/i.test(msg)) return 'The account server could not save this sign-up. Please tell the site owner (run supabase/allow-duplicate-usernames.sql).';
   if (/rate limit|too many/i.test(msg)) return 'Too many attempts or emails. Please wait a while and try again.';
   if (/failed to fetch|network/i.test(msg)) return 'Could not reach the login server. Check your internet connection.';
   return msg;
@@ -59,9 +60,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const sb = need();
     const username = normUsername(rawUser);
     if (!USERNAME_RE.test(username)) throw new Error('Username must be 3–20 characters: letters, numbers or _.');
-    const { data: free, error: e1 } = await sb.rpc('username_available', { p_username: username });
-    if (e1) throw new Error(friendly(e1.message));
-    if (!free) throw new Error('That username is taken. Please choose another.');
     const { data, error } = await sb.auth.signUp({
       email: email.trim(),
       password,

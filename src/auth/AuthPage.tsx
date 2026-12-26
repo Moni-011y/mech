@@ -23,7 +23,7 @@ function Field({ label, icon, ...rest }: { label: string; icon: React.ReactNode 
 
 const TEXT: Record<Mode, { title: string; sub: string; button: string }> = {
   login: { title: 'Welcome back', sub: 'Log in with your email and password.', button: 'Log in' },
-  signup: { title: 'Create your account', sub: 'Choose a username, then sign up with your email and a password.', button: 'Create account' },
+  signup: { title: 'Create your account', sub: 'Choose a display name (username), then sign up with your email and a password.', button: 'Create account' },
   forgot: { title: 'Reset your password', sub: 'Enter your account email and we will send you a link to choose a new password.', button: 'Send reset link' },
   reset: { title: 'Choose a new password', sub: 'Enter a new password for your account.', button: 'Save new password' },
 };
