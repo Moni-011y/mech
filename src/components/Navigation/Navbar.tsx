@@ -5,8 +5,11 @@ import SearchModal from '../Search/SearchModal';
 import TopicsMegaMenu from './TopicsMegaMenu';
 import StandardsDropdown from './StandardsDropdown';
 import { JITTER_EASE } from '../Motion/MotionPrimitives';
+import { useAuth } from '../../auth/AuthProvider';
 
 export default function Navbar() {
+  const { username, session, signOut } = useAuth();
+  const accountName = username ?? session?.user.email ?? '';
   const location = useLocation();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -346,6 +349,21 @@ export default function Navbar() {
                 3D Gear Lab
               </Link>
 
+              {/* Account: who is signed in, and log out */}
+              {session && (
+                <div className="hidden md:flex items-center gap-2 pl-1">
+                  <span className="max-w-[9rem] truncate text-xs font-semibold text-slate-600" title={accountName}>
+                    {accountName}
+                  </span>
+                  <button
+                    onClick={() => signOut()}
+                    className="px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:border-red-300 hover:text-red-600 transition"
+                  >
+                    Log out
+                  </button>
+                </div>
+              )}
+
               {/* Mobile Menu Toggle */}
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -377,6 +395,14 @@ export default function Navbar() {
                 <Link to="/bom-calculator" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 hover:text-blue-600">BOM Lab</Link>
                 <Link to="/gear-lab" onClick={() => setIsMobileMenuOpen(false)} className="p-2.5 rounded-lg bg-blue-600 text-white text-center">3D Gear Lab</Link>
               </div>
+              {session && (
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs">
+                  <span className="truncate font-semibold text-slate-700">Signed in as {accountName}</span>
+                  <button onClick={() => { setIsMobileMenuOpen(false); signOut(); }} className="shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:text-red-600">
+                    Log out
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </nav>

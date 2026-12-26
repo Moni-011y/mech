@@ -21,39 +21,48 @@ import GdtSymbolPage from './pages/GdtSymbolPage';
 import StackedLimitPage from './pages/StackedLimitPage';
 import SingleLineLimitPage from './pages/SingleLineLimitPage';
 import ErrorBoundary from './components/ErrorBoundary';
+import { AuthProvider } from './auth/AuthProvider';
+import AuthPage from './auth/AuthPage';
+import RequireAuth from './auth/RequireAuth';
 
 function App() {
   return (
     <MotionConfig reducedMotion="user">
       <BrowserRouter>
+        <AuthProvider>
         <ErrorBoundary fallbackTitle="Application View Error">
           <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/workflow" element={<Workflow />} />
-          <Route path="/projects" element={<Projects />} />
-          <Route path="/topics" element={<Topics />} />
-          <Route path="/topics/*" element={<Topics />} />
-          <Route path="/gear-lab" element={<GearLab />} />
-          <Route path="/gdt-lab" element={<GdtLab />} />
-          <Route path="/bom-calculator" element={<BomLab />} />
+          <Route path="/login" element={<AuthPage mode="login" />} />
+          <Route path="/signup" element={<AuthPage mode="signup" />} />
+          <Route path="/forgot-password" element={<AuthPage mode="forgot" />} />
+          <Route path="/reset-password" element={<AuthPage mode="reset" />} />
+          <Route path="/" element={<RequireAuth><Home /></RequireAuth>} />
+          <Route path="/workflow" element={<RequireAuth><Workflow /></RequireAuth>} />
+          <Route path="/projects" element={<RequireAuth><Projects /></RequireAuth>} />
+          <Route path="/topics" element={<RequireAuth><Topics /></RequireAuth>} />
+          <Route path="/topics/*" element={<RequireAuth><Topics /></RequireAuth>} />
+          <Route path="/gear-lab" element={<RequireAuth><GearLab /></RequireAuth>} />
+          <Route path="/gdt-lab" element={<RequireAuth><GdtLab /></RequireAuth>} />
+          <Route path="/bom-calculator" element={<RequireAuth><BomLab /></RequireAuth>} />
           <Route path="/standards" element={<Navigate to="/standards/gdt" replace />} />
-          <Route path="/standards/gdt" element={<GdtFundamentals />} />
-          <Route path="/standards/tolerance" element={<ToleranceModule />} />
-          <Route path="/standards/tolerance/bilateral" element={<BilateralIntroductionPage />} />
-          <Route path="/standards/tolerance/bilateral/equal" element={<EqualBilateralPage />} />
-          <Route path="/standards/tolerance/bilateral/unequal" element={<UnequalBilateralPage />} />
-          <Route path="/standards/tolerance/unilateral" element={<UnilateralIntroductionPage />} />
-          <Route path="/standards/tolerance/unilateral/positive" element={<PositiveUnilateralPage />} />
-          <Route path="/standards/tolerance/unilateral/negative" element={<NegativeUnilateralPage />} />
-          <Route path="/standards/tolerance/limit" element={<LimitIntroductionPage />} />
-          <Route path="/standards/tolerance/geometrical/:symbolId" element={<GdtSymbolPage />} />
-          <Route path="/standards/tolerance/limit/stacked" element={<StackedLimitPage />} />
-          <Route path="/standards/tolerance/limit/single-line" element={<SingleLineLimitPage />} />
+          <Route path="/standards/gdt" element={<RequireAuth><GdtFundamentals /></RequireAuth>} />
+          <Route path="/standards/tolerance" element={<RequireAuth><ToleranceModule /></RequireAuth>} />
+          <Route path="/standards/tolerance/bilateral" element={<RequireAuth><BilateralIntroductionPage /></RequireAuth>} />
+          <Route path="/standards/tolerance/bilateral/equal" element={<RequireAuth><EqualBilateralPage /></RequireAuth>} />
+          <Route path="/standards/tolerance/bilateral/unequal" element={<RequireAuth><UnequalBilateralPage /></RequireAuth>} />
+          <Route path="/standards/tolerance/unilateral" element={<RequireAuth><UnilateralIntroductionPage /></RequireAuth>} />
+          <Route path="/standards/tolerance/unilateral/positive" element={<RequireAuth><PositiveUnilateralPage /></RequireAuth>} />
+          <Route path="/standards/tolerance/unilateral/negative" element={<RequireAuth><NegativeUnilateralPage /></RequireAuth>} />
+          <Route path="/standards/tolerance/limit" element={<RequireAuth><LimitIntroductionPage /></RequireAuth>} />
+          <Route path="/standards/tolerance/geometrical/:symbolId" element={<RequireAuth><GdtSymbolPage /></RequireAuth>} />
+          <Route path="/standards/tolerance/limit/stacked" element={<RequireAuth><StackedLimitPage /></RequireAuth>} />
+          <Route path="/standards/tolerance/limit/single-line" element={<RequireAuth><SingleLineLimitPage /></RequireAuth>} />
           <Route path="/sheet-metal" element={<Navigate to="/topics/sheet-metal" replace />} />
           {/* Catch-all route redirects to home */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </ErrorBoundary>
+        </AuthProvider>
       </BrowserRouter>
     </MotionConfig>
   );
