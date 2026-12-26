@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CircleAlert, CircleCheck, Download, Loader2 } from 'lucide-react';
 import type { ModelDef, Params } from '../../utils/gearlab/types';
-import { CAD_TARGETS, cadSupports, cadScriptFor, type CadTarget } from '../../utils/gearlab/cadExport';
+import { CAD_TARGETS, STEP_ONLY, cadSupports, cadScriptFor, type CadTarget } from '../../utils/gearlab/cadExport';
 
 type Status = { kind: 'idle' } | { kind: 'busy'; pct: number } | { kind: 'ok'; msg: string } | { kind: 'err'; msg: string };
 
@@ -21,7 +21,7 @@ function saveText(text: string, name: string) {
 export default function CadExportPanel({ def, params, stale }: { def: ModelDef; params: Params; stale: boolean }) {
   const [open, setOpen] = useState(false);
   const [pick, setTarget] = useState<CadTarget>('solidworks');
-  const target: CadTarget = def.id === 'upload' || def.id === 'connector' ? 'creo' : pick;
+  const target: CadTarget = STEP_ONLY.includes(def.id) ? 'creo' : pick;
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const info = CAD_TARGETS.find((t) => t.id === target)!;
   const supported = cadSupports(def.id, target);

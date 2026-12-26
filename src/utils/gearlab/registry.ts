@@ -16,6 +16,7 @@ import { coupling } from './generators/coupling';
 import { boltnut } from './generators/boltnut';
 import { housing } from './generators/housing';
 import { connector } from './generators/connector';
+import { clamp } from './generators/clamp';
 import { upload } from './generators/upload';
 
 export const MODELS: ModelDef[] = [
@@ -37,6 +38,7 @@ export const MODELS: ModelDef[] = [
   boltnut,
   housing,
   connector,
+  clamp,
   upload,
 ];
 
@@ -79,5 +81,6 @@ export const PRESETS: Preset[] = [
   { id: 'helpair', label: 'Helical pair β=15° (Z20/Z45)', model: 'pair', params: { m: 2, z1: 20, z2: 45, x1: 0, x2: 0, b: 24, bore1: 12, bore2: 25, beta: 15 } },
   { id: 'planetary', label: 'Planetary 4.5:1 (24/30/84, 3 planets)', model: 'planetary', params: { m: 1.5, zs: 24, zp: 30, n: 3, b: 14, rim: 6, bore: 10 } },
   { id: 'j3conn', label: '2-pin panel connector J3 (HARN-002-J3-2P)', model: 'connector', params: { W: 24, pitch: 18, hole: 3.2, t: 2, corner: 1.5, shellD: 22, boreD: 16, shellL: 6, keyW: 2, recess: 2, bodyD: 16, bodyL: 15, wall: 1.5, pins: 2, pinD: 1.6, pinPitch: 7, tail: 3.5 } },
+  { id: 'clmp', label: 'Saddle cable clamp (CLMP-SAD-01)', model: 'clamp', params: { L: 22, W: 10, H: 10.5, tb: 2.5, r: 1.5, ch: 7, wall: 2, pitch: 15, hole: 3.2 } },
   { id: 'worm', label: 'Worm drive 30:1', model: 'worm', params: { m: 2.5, starts: 1, q: 10, z2: 30, len: 50, b: 20 } },
 ];

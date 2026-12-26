@@ -17,6 +17,7 @@ import { stepFile, type PrismSpec } from './stepExport';
 import { getUploadedSpec, specToPrisms } from './drawingSpec';
 import { getUploadedSolid } from './uploadedSolid';
 import { connectorPrisms } from './generators/connector';
+import { clampPrisms } from './generators/clamp';
 
 export type CadTarget = 'solidworks' | 'creo';
 
@@ -285,6 +286,12 @@ export function buildConnectorStep(p: Params): CadScript {
   return { fileName: `${name}.stp`, nativeName: `${name}.prt`, text: stepFile(name, solids), features: [], bodies: solids.length };
 }
 
+export function buildClampStep(p: Params): CadScript {
+  const solids = clampPrisms(p);
+  const name = `Saddle_Cable_Clamp_${fix(num(p, 'L'))}x${fix(num(p, 'W'))}_Ch${fix(num(p, 'ch'))}`;
+  return { fileName: `${name}.stp`, nativeName: `${name}.prt`, text: stepFile(name, solids), features: [], bodies: solids.length };
+}
+
 export function buildUploadStep(): CadScript {
   const sol = getUploadedSolid();
   if (sol) {
@@ -298,12 +305,16 @@ export function buildUploadStep(): CadScript {
   return { fileName: `${base}.stp`, nativeName: `${base}.prt`, text: stepFile(base, solids), features: [], bodies: solids.length };
 }
 
+/** Models that export as a STEP solid only (no feature recipe). */
+export const STEP_ONLY = ['upload', 'connector', 'clamp'];
+
 /** Which targets work for a model. */
-export const cadSupports = (modelId: string, target: CadTarget) => (modelId === 'upload' || modelId === 'connector' ? target === 'creo' : CAD_SUPPORTED_MODELS.includes(modelId));
+export const cadSupports = (modelId: string, target: CadTarget) => (STEP_ONLY.includes(modelId) ? target === 'creo' : CAD_SUPPORTED_MODELS.includes(modelId));
 
 export function cadScriptFor(modelId: string, target: CadTarget, p: Params): CadScript {
   if (modelId === 'upload') return buildUploadStep();
   if (modelId === 'connector') return buildConnectorStep(p);
+  if (modelId === 'clamp') return buildClampStep(p);
   if (!CAD_SUPPORTED_MODELS.includes(modelId)) throw new Error('This model does not have a CAD feature recipe yet. Only the Spur gear is supported.');
   return target === 'creo' ? buildCreoStep(p) : buildSolidworksScript(p);
 }

@@ -407,7 +407,8 @@ export function textPasses(img: ImageData) {
   return [{ img, minN: 1, back: (b: Bx): Bx => ({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 }) }];
 }
 
-export async function readDimensions(img: ImageData): Promise<DimText[]> {
+/** `texts`, when given, collects every snippet read (words too), for recognising the kind of part. */
+export async function readDimensions(img: ImageData, texts?: string[]): Promise<DimText[]> {
   const T = await import('tesseract.js');
   const w = await getWorker();
   const dims: DimText[] = [];
@@ -417,6 +418,7 @@ export async function readDimensions(img: ImageData): Promise<DimText[]> {
       // text under 10 px high cannot be read reliably: stray digits from it would set a wrong scale
       if (b.y1 - b.y0 + 1 < 10) continue;
       const { text, conf } = await ocrBox(w, T, ps.img, b);
+      if (texts && text) texts.push(text);
       const fixed = fixText(text, b, conf);
       const digits = text.replace(/[^0-9]/g, '').length / Math.max(1, text.replace(/\s/g, '').length);
       // unsure reads are kept only with other evidence: mostly digits, a hole callout, or a diameter sign found by shape

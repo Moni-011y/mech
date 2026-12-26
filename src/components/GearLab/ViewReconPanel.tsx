@@ -13,6 +13,7 @@ import { rasterToDxf, traceLoops } from '../../utils/gearlab/rasterToDxf';
 import type { ReconInput, ReconResult, TurnedHoleMm, TurnedStepMm, ViewMm } from '../../utils/gearlab/solidFromViews';
 import { setUploadedSolid } from '../../utils/gearlab/uploadedSolid';
 import { useGearLab } from './useGearLabStore';
+import { detectPart, type PartHint } from '../../utils/gearlab/partHint';
 
 type Role = 'front' | 'side' | 'plan' | 'iso';
 const ROLES: Role[] = ['front', 'side', 'plan', 'iso'];
@@ -233,11 +234,21 @@ export default function ViewReconPanel({ data, base, onDxf, defaultWidthMm = 100
   // dimensions printed on the drawing (read in the browser)
   const [dims, setDims] = useState<DimText[] | null>(null);
   const [ocrErr, setOcrErr] = useState('');
+  const [connHint, setConnHint] = useState<PartHint | null>(null);
+  const applyConfig = useGearLab((s) => s.applyConfig);
   useEffect(() => {
     let live = true;
     setDims(null);
     setOcrErr('');
-    readDimensions(data).then((d) => live && setDims(d)).catch((e) => live && setOcrErr(String((e as Error).message || e)));
+    setConnHint(null);
+    const texts: string[] = [];
+    readDimensions(data, texts)
+      .then((d) => {
+        if (!live) return;
+        setDims(d);
+        setConnHint(detectPart(texts, d));
+      })
+      .catch((e) => live && setOcrErr(String((e as Error).message || e)));
     return () => {
       live = false;
     };
@@ -655,6 +666,20 @@ export default function ViewReconPanel({ data, base, onDxf, defaultWidthMm = 100
   return (
     <div className="flex flex-col gap-2 rounded border border-slate-200 bg-white p-2">
       <h4 className="flex items-center gap-1 text-[12px] font-semibold text-slate-700"><Box className="h-3.5 w-3.5" /> 3D solid from views</h4>
+      {connHint && (
+        <div className="rounded border border-blue-200 bg-blue-50 p-2 text-[11px] leading-snug text-slate-700" role="status">
+          <p className="font-semibold text-blue-900">This looks like {connHint.what} drawing</p>
+          <p className="mt-0.5">Tracing the picture cannot rebuild a part like this ({connHint.parts}) reliably. Gear Lab has a ready {connHint.modelName.toLowerCase()} model you can build from the drawing's sizes instead.</p>
+          <p className="mt-0.5 text-slate-500">
+            {connHint.fromDrawing.length
+              ? `Sizes taken from the drawing: ${connHint.fromDrawing.join(', ')}. The rest use typical values; check them on the right.`
+              : 'The printed sizes could not be read reliably, so typical values are used; check them on the right.'}
+          </p>
+          <button className="gl-btn gl-btn--primary mt-1.5" onClick={() => applyConfig(connHint.model, connHint.params)}>
+            Open the {connHint.modelName} model
+          </button>
+        </div>
+      )}
       <p className="text-[10px] leading-snug text-slate-500">Views were picked by matching sizes and alignment. If one is wrong, pick the correct view (Front, Back, Top, Bottom, Left side, Right side, Auxiliary, Isometric) in the list under its picture. Red outlines are holes.</p>
       <canvas ref={canvas} onClick={onCanvasClick} className="w-full cursor-pointer rounded border border-slate-200" />
       <div className="flex flex-wrap gap-1 text-[10px]">
