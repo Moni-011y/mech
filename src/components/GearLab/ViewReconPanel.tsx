@@ -587,9 +587,12 @@ export default function ViewReconPanel({ data, base, onDxf, defaultWidthMm = 100
   const run = (inp: ReconInput, items: SizeItem[], ctx: { views: number; roundSingle: boolean; isoMatch: number | null; conflicts?: string[] }) => {
     setSt({ kind: 'busy', msg: 'Building the 3D solid (first run loads the CAD kernel, about 20 MB)...' });
     const w = new Worker(new URL('../../utils/gearlab/reconWorker.ts', import.meta.url), { type: 'module' });
-    w.onmessage = (e: MessageEvent<{ ok: boolean; result?: ReconResult; error?: string }>) => {
+    w.onmessage = (e: MessageEvent<{ ok: boolean; result?: ReconResult; error?: string; stack?: string }>) => {
       w.terminate();
-      if (!e.data.ok || !e.data.result) return setSt({ kind: 'err', msg: `3D build failed: ${e.data.error}` });
+      if (!e.data.ok || !e.data.result) {
+        if (e.data.stack) console.error('3D build failed', e.data.stack);
+        return setSt({ kind: 'err', msg: `3D build failed: ${e.data.error}` });
+      }
       const r = e.data.result;
       const dc = document.createElement('canvas');
       dc.width = data.width;

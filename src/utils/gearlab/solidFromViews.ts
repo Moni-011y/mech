@@ -402,14 +402,18 @@ function finish(hull0: Shape3D, warnings: string[], report: string[], fuzz = 0.2
   const total = vols.reduce((a, b) => a + b, 0);
   const keep = parts.filter((_, i) => vols[i] >= 0.005 * total);
   const dropped = parts.length - keep.length;
+  // describe the bodies before any compound is made: makeCompound consumes (deletes) the shapes it is given
+  const bodyNotes = keep.length > 1
+    ? keep.map((b, i) => {
+        const bb = b.boundingBox.bounds;
+        return `Body ${i + 1}: volume ${Math.abs(measureVolume(b)).toFixed(1)} mm³, from (${bb[0].map((v) => v.toFixed(1)).join(', ')}) to (${bb[1].map((v) => v.toFixed(1)).join(', ')}).`;
+      })
+    : [];
   if (dropped > 0 && keep.length) {
-    hull = (keep.length === 1 ? keep[0] : makeCompound(keep)) as Shape3D;
+    hull = (keep.length === 1 ? keep[0] : makeCompound(keep.map((k) => k.clone() as Shape3D))) as Shape3D;
     report.push(`${dropped} tiny sliver bod${dropped === 1 ? 'y' : 'ies'} left by the cuts ${dropped === 1 ? 'was' : 'were'} removed.`);
   }
-  if (keep.length > 1) keep.forEach((b, i) => {
-    const bb = b.boundingBox.bounds;
-    report.push(`Body ${i + 1}: volume ${Math.abs(measureVolume(b)).toFixed(1)} mm³, from (${bb[0].map((v) => v.toFixed(1)).join(', ')}) to (${bb[1].map((v) => v.toFixed(1)).join(', ')}).`);
-  });
+  report.push(...bodyNotes);
   if (keep.length > 1) warnings.push(`The model has ${keep.length} separate solid bodies. Check that this matches the drawing (one part is usually one body).`);
   const valid = isValidShape(hull);
   if (!valid) warnings.push('The geometry checker found invalid faces or edges: the STEP file may not open cleanly in CAD.');

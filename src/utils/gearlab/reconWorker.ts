@@ -9,6 +9,6 @@ self.onmessage = async (e: MessageEvent<ReconInput>) => {
     const r = await buildFromViewsAsync(e.data);
     self.postMessage({ ok: true, result: r });
   } catch (err) {
-    self.postMessage({ ok: false, error: (err as Error).message || String(err) });
+    self.postMessage({ ok: false, error: (err as Error).message || String(err), stack: (err as Error).stack });
   }
 };
