@@ -32,11 +32,17 @@ const Lmc3DScene: React.FC = () => {
       <group position={[-1.1, 0, 0]}>
         <mesh position={[0, -0.1, 0]}>
           <boxGeometry args={[1.4, 0.45, 1.2]} />
-          <meshStandardMaterial color="#cbd5e1" metalness={0.82} roughness={0.22} />
+          <meshStandardMaterial color="#e2e8f0" metalness={0.15} roughness={0.55} />
         </mesh>
         <mesh ref={holeRef} position={[0, -0.09, 0]}>
           <cylinderGeometry args={[0.32, 0.32, 0.47, 32]} />
-          <meshStandardMaterial color="#0f172a" metalness={0.6} roughness={0.4} />
+          {/* hole bore: deep blue so it reads clearly against the light plate */}
+          <meshStandardMaterial color="#1d4ed8" metalness={0} roughness={0.8} />
+          {/* coloured rim marking the hole edge (scales with the hole) */}
+          <mesh position={[0, 0.236, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.3, 0.345, 48]} />
+            <meshStandardMaterial color="#f59e0b" metalness={0} roughness={0.5} side={THREE.DoubleSide} />
+          </mesh>
         </mesh>
         <Html position={[0, 0.55, 0]} center>
           <div className="rounded bg-slate-900/90 px-2 py-0.5 text-[10px] font-mono font-bold text-amber-300 border border-amber-400/50 whitespace-nowrap">
@@ -49,7 +55,7 @@ const Lmc3DScene: React.FC = () => {
       <group position={[1.1, 0, 0]}>
         <mesh ref={shaftRef} position={[0, 0.05, 0]}>
           <cylinderGeometry args={[0.35, 0.35, 1.1, 32]} />
-          <meshStandardMaterial color="#94a3b8" metalness={0.88} roughness={0.18} />
+          <meshStandardMaterial color="#38bdf8" metalness={0.15} roughness={0.45} />
         </mesh>
         <Html position={[0, 0.78, 0]} center>
           <div className="rounded bg-slate-900/90 px-2 py-0.5 text-[10px] font-mono font-bold text-cyan-300 border border-cyan-400/50 whitespace-nowrap">
@@ -112,8 +118,10 @@ export const LmcSection: React.FC = () => {
         <div className="aspect-video w-full overflow-hidden rounded-2xl border border-cyan-200 bg-sky-50">
           <Canvas camera={{ position: [0, 1.8, 3.8], fov: 42 }}>
             <color attach="background" args={['#f0f9ff']} />
-            <ambientLight intensity={0.85} />
-            <directionalLight position={[4, 6, 4]} intensity={1.3} />
+            <ambientLight intensity={0.7} />
+            <hemisphereLight args={['#ffffff', '#cbd5e1', 0.6]} />
+            <directionalLight position={[4, 6, 4]} intensity={1.4} />
+            <directionalLight position={[-4, 3, -2]} intensity={0.4} />
             <Lmc3DScene />
           </Canvas>
         </div>
